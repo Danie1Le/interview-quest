@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interview Quest</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">🏢 Interview Quest</div>
+  <div class="hud-stats">
+    <div class="pill" title="Level"><span id="hud-level">Lv 1</span> <span id="hud-title" class="muted"></span></div>
+    <div class="xpbar" title="XP to next level"><div id="hud-xpfill"></div><span id="hud-xp"></span></div>
+    <div class="pill" title="Study streak (days)">🔥 <span id="hud-streak">0</span></div>
+    <div class="pill" title="Days until Dec 14">🎯 <span id="hud-countdown"></span></div>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="office-wrap" aria-label="Your 3D office">
+    <canvas id="office" role="img" aria-label="3D office that gets furnished as you level up"></canvas>
+    <div class="office-caption" id="office-caption">Your office grows as you level up. Drag to look around.</div>
+    <div class="next-unlock" id="next-unlock"></div>
+  </section>
+
+  <section class="panel">
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tabbtn-today" aria-controls="tab-today" aria-selected="true" data-tab="today" class="active">Today</button>
+      <button role="tab" id="tabbtn-neetcode" aria-controls="tab-neetcode" aria-selected="false" tabindex="-1" data-tab="neetcode">NeetCode</button>
+      <button role="tab" id="tabbtn-sd" aria-controls="tab-sd" aria-selected="false" tabindex="-1" data-tab="sd">System design</button>
+      <button role="tab" id="tabbtn-trophies" aria-controls="tab-trophies" aria-selected="false" tabindex="-1" data-tab="trophies">Achievements</button>
+      <button role="tab" id="tabbtn-stats" aria-controls="tab-stats" aria-selected="false" tabindex="-1" data-tab="stats">Stats</button>
+    </nav>
+    <div id="tab-today" class="tab" role="tabpanel" aria-labelledby="tabbtn-today"></div>
+    <div id="tab-neetcode" class="tab hidden" role="tabpanel" aria-labelledby="tabbtn-neetcode"></div>
+    <div id="tab-sd" class="tab hidden" role="tabpanel" aria-labelledby="tabbtn-sd"></div>
+    <div id="tab-trophies" class="tab hidden" role="tabpanel" aria-labelledby="tabbtn-trophies"></div>
+    <div id="tab-stats" class="tab hidden" role="tabpanel" aria-labelledby="tabbtn-stats"></div>
+  </section>
+</main>
+
+<div id="toasts" role="status" aria-live="polite"></div>
+
+<!-- Classic scripts so the page works from file:// (office.js imports three dynamically). -->
+<script src="data.js"></script>
+<script src="game.js"></script>
+<script src="office.js"></script>
+</body>
+</html>
