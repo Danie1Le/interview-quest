@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerWarmup, nextWarmupDue, warmupDue, warmupList, warmupMinutes } from "../src/logic/warmup";
+import { answerWarmup, nextWarmupDue, warmupDue, warmupList, warmupMinutes, warmupSession, WARMUP_MAX } from "../src/logic/warmup";
 import { finishLesson } from "../src/logic/lesson";
 import type { RecallCard, StateV2 } from "../src/logic/state";
 import { LOAD_BALANCERS, lesson, lessons, state } from "./session";
@@ -178,5 +178,61 @@ describe("warmupDue and nextWarmupDue", () => {
 describe("warmupMinutes", () => {
   it("is ceil(n / 2)", () => {
     expect([0, 1, 2, 3, 4, 5].map(warmupMinutes)).toEqual([0, 1, 1, 2, 2, 3]);
+  });
+});
+
+describe("answerWarmup stale-write guard", () => {
+  const card = (due: string | null, extra: Partial<RecallCard> = {}): RecallCard => ({ box: 0, due, ...extra }) as RecallCard;
+
+  it("ignores a card already answered today (other tab)", () => {
+    const s = state({ recall: { [KEY]: card("2026-11-13", { seen: "2026-11-10" }) } });
+    expect(answerWarmup(s, KEY, "got", "2026-11-10")).toBe(s);
+  });
+
+  it("ignores an answer once 5 are used today", () => {
+    const recall: StateV2["recall"] = { [KEY]: card("2026-11-10", { box: 1 }) };
+    for (let i = 0; i < WARMUP_MAX; i++) recall[`x#${i}`] = card("2026-11-13", { seen: "2026-11-10" });
+    const s = state({ recall });
+    expect(answerWarmup(s, KEY, "got", "2026-11-10")).toBe(s);
+  });
+});
+
+describe("warmupSession", () => {
+  const many = lessons(8).map((l) => ({ ...l, recall: [{ id: "q" }] }));
+  const card = (due: string | null, extra: Partial<RecallCard> = {}): RecallCard => ({ box: 0, due, ...extra }) as RecallCard;
+  const TODAY = "2026-11-10";
+  const mk = (seen: number, due: number, retired = 0) => {
+    const recall: StateV2["recall"] = {};
+    many.forEach((l, i) => {
+      const k = `${l.id}#q`;
+      if (i < seen) recall[k] = card("2026-11-13", { seen: TODAY });
+      else if (i < seen + retired) recall[k] = { box: 2, due: null, seen: TODAY };
+      else if (i < seen + retired + due) recall[k] = card(TODAY);
+    });
+    return state({ recall });
+  };
+  const shape = (r: { items: unknown[]; answered: number; total: number }) => [r.items.length, r.answered, r.total];
+
+  it("fresh, 8 due: 5 items, 0 answered, total 5", () => {
+    expect(shape(warmupSession(mk(0, 8), many, TODAY))).toEqual([5, 0, 5]);
+  });
+  it("mid-session reload after 2 answers: 3 items, total 5", () => {
+    expect(shape(warmupSession(mk(2, 6), many, TODAY))).toEqual([3, 2, 5]);
+  });
+  it("5 answered: no items, total 5", () => {
+    expect(shape(warmupSession(mk(5, 3), many, TODAY))).toEqual([0, 5, 5]);
+  });
+  it("nothing due, nothing seen: total 0", () => {
+    expect(shape(warmupSession(state(), many, TODAY))).toEqual([0, 0, 0]);
+  });
+  it("retired-today card counts as answered", () => {
+    expect(shape(warmupSession(mk(1, 6, 1), many, TODAY))).toEqual([3, 2, 5]);
+  });
+  it("stale write: a second answer for the same card is ignored", () => {
+    const s = mk(0, 8);
+    const frozen = warmupSession(s, many, TODAY).items;
+    const after = answerWarmup(s, frozen[0].key, "got", TODAY);
+    expect(answerWarmup(after, frozen[0].key, "got", TODAY)).toBe(after);
+    expect(warmupSession(after, many, TODAY).answered).toBe(1);
   });
 });

@@ -15,10 +15,17 @@ export interface WarmupItem<L extends LessonRef> {
   card: RecallCard;
 }
 
-/** Apply a Warm-up answer. A missing card leaves the state unchanged. */
+function seenCount(state: StateV2, today: Day): number {
+  return Object.values(state.recall).filter((c) => c.seen === today).length;
+}
+
+/**
+ * Apply a Warm-up answer. Unchanged state when the card is missing, already answered today, or
+ * today's 5 answers are used up (another tab may have answered since this list was built).
+ */
 export function answerWarmup(state: StateV2, key: string, result: Mark, today: Day): StateV2 {
   const old = state.recall[key];
-  if (!old) return state;
+  if (!old || old.seen === today || seenCount(state, today) >= WARMUP_MAX) return state;
   const card: RecallCard =
     result === "missed"
       ? { box: 0, due: addDays(today, 1) }
@@ -55,8 +62,22 @@ export function warmupDue<L extends LessonRef>(state: StateV2, written: readonly
 
 /** Today's Warm-up: `warmupDue` capped at 5 minus the answers already given today. */
 export function warmupList<L extends LessonRef>(state: StateV2, written: readonly L[], today: Day): WarmupItem<L>[] {
-  const slots = Math.max(0, WARMUP_MAX - Object.values(state.recall).filter((c) => c.seen === today).length);
+  const slots = Math.max(0, WARMUP_MAX - seenCount(state, today));
   return slots === 0 ? [] : warmupDue(state, written, today).slice(0, slots);
+}
+
+/**
+ * The Warm-up screen's session: `answered` already given today, `items` still to ask (the list
+ * as of now), `total` = both. Reload mid-session resumes at "answered + 1 of total".
+ */
+export function warmupSession<L extends LessonRef>(
+  state: StateV2,
+  written: readonly L[],
+  today: Day,
+): { items: WarmupItem<L>[]; answered: number; total: number } {
+  const answered = seenCount(state, today);
+  const items = warmupList(state, written, today);
+  return { items, answered, total: answered + items.length };
 }
 
 /** Earliest `due` among shown, live cards not in today's due list; null when none. */
