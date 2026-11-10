@@ -1,4 +1,7 @@
 @import "tailwindcss";
+/* Build-time Lesson code and tests hold no class names; scanning them adds stray utilities. */
+@source not "./content";
+@source not "../test";
 
 /* Colour tokens: spec section 10.1 (Variant A "Editorial"). Teal (--accent) is used only in the six places listed there. */
 :root {
