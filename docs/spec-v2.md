@@ -1,0 +1,945 @@
+# Interview Quest v2: spec
+
+Status: draft for approval. Part of #15. Map: #9. Decisions: #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
+
+This spec is for builder agents. Every rule here is meant to be testable. Domain terms (Roadmap, Stage, Lesson, Recall check, Warm-up, Session, Phase, Streak, Shaky problem, Pace) follow `GLOSSARY.md`. Where this spec fills a gap the decisions left open, it says **Gap filled:**.
+
+## 1. Goal and user
+
+- One user: someone preparing for software engineering interviews.
+- Time: about 90 minutes a day. One Session = Warm-up (about 2 min) + NeetCode (about 60 min) + one Lesson (about 30 min).
+- Target: interview-ready by **2026-12-14**. Study days are Monday to Saturday. Sunday is a rest day.
+- v2 teaches system design as a Roadmap of 31 short Lessons split from [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer), and keeps NeetCode as a linked daily checklist.
+- Design principle (focus-friendly): open on the next action, short chunks, a time estimate on every action, instant visible wins (Roadmap node lights up, streak grows).
+
+## 2. Scope and non-goals
+
+In scope:
+
+- A local React app in `web/`, built to one HTML file.
+- 31 pre-written Lessons in `content/lessons/`.
+- Screens: Today, Lesson, Warm-up, Roadmap, NeetCode, Backup.
+- Browser storage with Export/Import, and carry-over of v1 NeetCode progress.
+- Deleting v1 (`app/`) once v2 works.
+
+Out of scope (do not build):
+
+- Cross-device sync (gist or any server).
+- Live AI tutor or any network API call from the app. The app makes no requests except the user clicking outbound links.
+- Hosting (GitHub Pages or similar).
+- XP, levels, achievements, the 3D office, the focus timer (all v1 features, dropped).
+- Scheduled daily check-in or notifications.
+- Automatic NeetCode sync. The user marks problems solved by hand.
+- Multiple-choice questions, timers, scores or penalties.
+- Anything after Lesson 31 or after 2026-12-14 (review weeks, more mocks). Not specified yet; the app only needs a sensible "all done" state.
+- Theme switcher UI. Dark mode follows the OS setting only.
+
+## 3. Stack and build
+
+- Vite + React + TypeScript (strict) + Tailwind CSS v4.
+- `vite-plugin-singlefile` inlines every asset. Output: `web/dist/index.html`, opened by double-click (`file://`). See ADR-0001.
+- Folder layout:
+
+```
+content/
+  roadmap.json            # 8 Stages, 31 Lesson ids in order (see section 9)
+  lessons/NN-slug.md      # one file per Lesson, NN = order, slug = id
+  diagrams/<id>.svg       # optional hand-drawn diagram (escape hatch)
+web/
+  package.json            # exact versions, no ^ or ~
+  vite.config.ts
+  index.html
+  src/
+    main.tsx, App.tsx     # hash router + shell
+    screens/              # Today, Lesson, Warmup, Roadmap, NeetCode, Backup
+    components/
+    logic/                # pure TS, no React, no DOM: dates, warmup, streak, pace, neetcode, state, migrate
+    data/neetcode.ts      # problem list ported from app/data.js
+    content/              # build-time lesson plugin + linter
+  test/                   # Vitest
+  dist/index.html         # build output, gitignored
+```
+
+- Root `.gitignore` adds `web/node_modules/` and `web/dist/`.
+- Scripts in `web/package.json`: `dev`, `build` (runs lesson lint, `tsc --noEmit`, then `vite build`), `test` (`vitest run`), `lint:lessons`.
+- Routing: hash routes only, so `file://` works: `#/` (Today), `#/lesson/<id>`, `#/warmup`, `#/roadmap`, `#/neetcode`, `#/backup`. Unknown route shows Today.
+- No runtime `fetch`. Lessons are compiled into the bundle at build time.
+- Fonts are bundled (`@fontsource/*`), never loaded from Google Fonts, so the app works offline.
+- Mermaid renders client-side on the Lesson page only. Its 1-2 MB in the bundle is accepted (#13).
+
+Pinned dependency versions (latest stable on npm at 2026-11-09; write them without `^` or `~`):
+
+| Package | Version | Kind |
+|---|---|---|
+| react, react-dom | 19.3.1 | runtime |
+| mermaid | 12.3.0 | runtime |
+| @fontsource/newsreader | 5.3.0 | runtime |
+| @fontsource/public-sans | 5.3.0 | runtime |
+| vite | 8.3.7 | dev |
+| @vitejs/plugin-react | 6.3.0 | dev |
+| vite-plugin-singlefile | 2.3.4 | dev |
+| typescript | 7.0.2 | dev |
+| tailwindcss, @tailwindcss/vite | 4.3.5 | dev |
+| vitest | 5.1.0 | dev |
+| yaml | 2.9.1 | dev (frontmatter parse at build time) |
+| jsdom | 28.1.0 | dev (lets `mermaid.parse` run in the lint step and its tests; the only DOM use. 28.x is the newest line that accepts Node 22.12) |
+| marked | 18.2.0 | dev (Markdown to HTML at build time) |
+| @types/react, @types/react-dom | 19.3.0 | dev |
+| @types/node | 22.20.5 | dev (optional peer of vitest; matches the Node 22 line) |
+
+The scaffold ticket must confirm `npm install` resolves these with no peer conflict (`vite-plugin-singlefile` 2.3.4 lists `vite ^8.0.0`). It also lists `rollup ^4.59.0` as a peer and Vite 8 does not ship rollup, so the scaffold ticket checks for an npm peer warning on `rollup` and, if npm reports one, adds `rollup` as an exactly pinned dev dependency (latest 4.x on 2026-11-09: 4.68.2). If a pin fails, use the nearest version that works, pin it exactly, and say so in the PR.
+
+**Node minimum: 22.12.0.** Engines of the pinned packages: vitest 5.1.0 `^22.12.0 || ^24.0.0 || >=26.0.0`, mermaid 12.3.0 `>=22.12.0`, vite 8.3.7 and @vitejs/plugin-react 6.3.0 `^20.19.0 || >=22.12.0`, jsdom 28.1.0 `^20.19.0 || ^22.12.0 || >=24.0.0`. The tightest is 22.12.0. `web/package.json` sets `"engines": {"node": ">=22.12.0"}`, `web/.nvmrc` holds `22`, and `web/.npmrc` sets `engine-strict=true`. The local machine runs Node 22.17.1, which satisfies this. If the machine ever has Node below 22.12.0, the scaffold ticket must tell the user to update Node instead of lowering pins. Tests are pure logic plus the lesson linter, so there are no component tests and no `@testing-library/*` packages.
+
+`yaml` and `marked` run only inside the build plugin. They must not end up in the browser bundle.
+
+## 4. Screens
+
+All screens share a top bar: app name left, nav right: **Today**, **Roadmap**, **NeetCode**, **Backup**. The current item has `aria-current="page"`. Nav is a `<nav>` with links, so Tab and Enter work. Content sits in a centred 1100 px column (Lesson: 680 px).
+
+Global a11y rules:
+
+- Every control is a real `<button>`, `<a>` or `<input>`. No click handlers on `div`.
+- Visible focus ring on every control: 2 px solid `--accent`, 2 px offset.
+- Text contrast at least 4.5:1 and meaningful non-text contrast at least 3:1 in light and dark (section 10.1).
+- Show/hide uses `aria-expanded` on the button and moves no focus.
+- Outbound links (`neetcode.io`, primer) open in a new tab with `rel="noopener noreferrer"`.
+- `prefers-reduced-motion: reduce` turns off all transitions.
+- The app re-renders when the local date changes while open (check once a minute).
+
+### 4.1 Today (`#/`)
+
+Purpose: open on the next action.
+
+Contents, top to bottom:
+
+1. **Backup reminder banner** (only when rule 6.7 says so): "No backup yet" or "Last backup was <date>". Buttons: **Export** (primary), **Not today**. Not today hides it until the date changes (key `interview-quest-v2-reminder-dismissed` = today).
+2. **Greeting h1** (Newsreader): date + next Lesson. Example: "Monday 9 November. Lesson 1: How to approach a system design interview."
+3. **Subline** (muted): the pace line (rule 6.5) + streak. Example: "31 Lessons left, 31 study days to 14 December: on pace. 0-day streak."
+4. Grid, row 1:
+   - **Next Lesson panel** (8 of 12 columns, largest). Label "Next lesson · Stage N, <Stage title>". Lesson title (Newsreader 30 px). `summary` line. Section pills (Idea, Picture it, Trade-offs, Recall check, Say it; design and mock kinds show their own sections). Primary button "Start lesson · 30 min".
+   - **Warm-up panel** (4 columns). Label "Warm-up · N questions · M min". Up to 5 question previews with "from <Lesson title>". Secondary button **Do warm-up** (goes to `#/warmup`), text button **Skip today**.
+5. Grid, row 2:
+   - **NeetCode today panel** (6 columns). Label "NeetCode today · 60 min · <Phase name>". One row per picked problem: link to neetcode.io, pill "<Difficulty> · <category>", checkbox "Solved". Then "Review" rows for Shaky problems due (rule 6.4) with a **Reviewed** button. Footer "41 of 68 solved" (tabular figures).
+   - **Roadmap panel** (6 columns). Big count "6 of 31 Lessons". Segmented bar: 8 Stage segments, each split into one cell per Lesson (done = ink, next = accent, other = track). Short Stage names under the bar. Whole panel links to `#/roadmap`.
+
+States:
+
+- **First run** (no progress): greeting names Lesson 1. Warm-up panel: "Nothing to warm up yet. Questions you miss in a Recall check come back here." A one-line note under the subline: "Progress is saved in this browser only. Export it from Backup."
+- **Resume**: the next Lesson has `at` set and is not done. Button reads "Resume lesson · <section name>". Opens the Lesson scrolled to that section.
+- **Warm-up empty**: "Nothing due today." No buttons.
+- **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
+- **Warm-up skipped**: panel collapses to one line "Warm-up skipped. N questions still due." with **Do it now**. Skip state is per day (key `interview-quest-v2-warmup-skipped` = today). Skipping changes no recall data.
+- **Next Lesson file not written yet** (content tickets land one Stage at a time): next Lesson = lowest-order not-done Lesson that has a file. If none have a file, the panel says "No Lessons written yet."
+- **All written Lessons done, fewer than 31**: `nextLesson` is null but `lessonsLeft > 0`. h1 "All N written Lessons done." (N = Lessons with a file). The Next Lesson panel says "All N written Lessons done. M more coming." with a link to the Roadmap. The pace line still counts all 31.
+- **All Lessons done**: h1 "All 31 Lessons done." Next Lesson panel becomes "Roadmap complete. Re-read any Lesson from the Roadmap." with a link. Warm-up and NeetCode panels keep working.
+- **All NeetCode done** (Phase 2 complete): NeetCode panel says "All 150 solved." Reviews still show.
+- **Sunday**: subline adds "Sunday is a rest day." Panels work as normal.
+- **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
+
+Keyboard: Tab order follows reading order (banner, Next Lesson, Warm-up, NeetCode, Roadmap). No custom shortcuts.
+
+On phones (< 820 px): one column, panels in the same order, h1 34 px.
+
+### 4.2 Lesson (`#/lesson/<id>`)
+
+Purpose: one ~30 minute Lesson in a single reading column.
+
+Layout (680 px column):
+
+1. Top line: link "← Today" left; "Stage N · <Stage title> · M min" right (muted).
+2. **Section strip**, sticky at the top: one segment per section, filled `--accent` up to and including the current section. It is a `<nav aria-label="Lesson sections">` of anchor links, so each segment jumps to its section. Each link has the section name as accessible text.
+3. h1 = `title` (Newsreader 40 px, 34 px on phones). Subline "Lesson N of 31 · Primer: <label>, <label>" with `primer` links, plus `links` as "Further reading".
+4. Sections by `kind`:
+   - `concept`: **Idea** → **Picture it** → **Trade-offs** (two panels side by side: Use when / Avoid when; stacked on phones) → **Recall check** → **Say it in an interview**.
+   - `design`: **The problem** → **Estimates** → **Picture it** → **Trade-offs** → **Recall check** → **Say it in an interview**.
+   - `mock`: **Prompt** → **Checklist** → **Model answer**.
+5. **Recall check**: one card per question, numbered. Card shows `q`. Button **Show answer** reveals `a` and two buttons **Missed it** (secondary) and **Got it** (primary). After marking, the card shows the mark ("Got it" / "Missed it") and a **Change** text button that clears the mark.
+6. **Say it in an interview**: callout with a 3 px `--accent` left rule showing `interview.prompt`. Button **Show model answer** reveals `interview.points` as a list. No marking, no timer.
+7. **Mock** (`kind: mock`): Prompt section shows `interview.prompt`. Checklist shows `interview.points` as checkboxes (in memory only, not saved). Model answer is the body's `## Model answer`, hidden behind **Show model answer**.
+8. **Finish lesson** (primary) at the end.
+
+Rules:
+
+- Finish lesson is disabled until every Recall check question has a mark. Next to it: "Mark all N questions to finish (k left)". For `mock`, it is always enabled.
+- Finish applies rule 6.1, then goes to Today and shows a short status message "Lesson N done." in an `aria-live="polite"` region.
+- Reading position: when a section heading scrolls above 40% of the viewport, set `lessons[id].at` to that section key if it is further than the stored one. Save at most once a second.
+- Marks are saved in `lessons[id].marks` as they happen, so a half-done Recall check survives a reload.
+- Any Lesson opens from the Roadmap (soft lock). Opening a Lesson ahead of the next one is allowed and changes nothing until marks or Finish.
+- **Re-reading a done Lesson**: everything is shown. Recall check works for practice but writes nothing to storage. Finish lesson is replaced by "Done on <date>".
+- Unknown id or file not written yet: "This Lesson isn't written yet." and a link to the Roadmap.
+
+Keyboard and a11y: Show answer, Missed it, Got it, Change and Finish are buttons in Tab order. Revealed answers are inserted after the button so screen readers read them next. Diagrams have a text alternative: the Mermaid block's first `%% alt: ...` comment line becomes the SVG's `aria-label` (linter warns if missing).
+
+### 4.3 Warm-up (`#/warmup`)
+
+- One question at a time, from the day's Warm-up list (rule 6.2). Header "Warm-up · 2 of 5" and "← Today".
+- Card: question, "from <Lesson title>", **Show answer**, then **Missed it** / **Got it**. Marking applies rule 6.2 and moves to the next question.
+- End screen: "Warm-up done." Primary button **Start lesson · M min** (or Resume), secondary "← Today".
+- Leaving midway keeps answered questions answered and leaves the rest due.
+- Empty (nothing due): "Nothing due today." and "← Today".
+
+### 4.4 Roadmap (`#/roadmap`)
+
+- h1 "Roadmap". Subline "6 of 31 Lessons done" + pace line.
+- 8 Stage blocks in order. Each: "Stage N · <title>", "k of n" count, then one row per Lesson:
+  - Node: circle with the Lesson number. Done = ink fill with a check; next = accent ring + "Next" tag; in progress (`at` set or marks exist, not done) = "Resume" tag; not started = `--control-border` outline; not written = muted, "Not written yet", not a link.
+  - Title (link to `#/lesson/<id>`), `minutes`, kind tag for `design` / `mock`.
+- All written Lessons are links (soft lock).
+- The Stage containing the next Lesson is expanded and scrolled into view on open; others are expanded too (31 rows is short; no accordion).
+- Keyboard: Lessons are links in a list (`<ol>`), so Tab moves through them.
+
+### 4.5 NeetCode (`#/neetcode`)
+
+- h1 "NeetCode". Subline "<Phase name> · 41 of 68 solved".
+- Phase switch: two buttons **Phase 1** / **Phase 2** (`aria-pressed`). Defaults to the current Phase (rule 6.4).
+- **Today** block at the top: the same picks and reviews as the Today panel.
+- Problem list grouped by category in `CATEGORY_ORDER`. Each row: checkbox **Solved** (label = problem name), link "Open" to `https://neetcode.io/problems/<slug>/question`, pill "<Difficulty>", toggle **Shaky** (`aria-pressed`, only enabled when solved). Category header shows "k of n".
+- Ticking Solved sets `solved[phase][slug] = today`. Unticking deletes the key. Problems solved before v1 (`"before"`) show as solved with no date.
+- Phase 2 is viewable before Phase 1 is done; its problems can be ticked.
+- Empty state impossible (the list is static). All solved: "Phase complete." at the top.
+
+### 4.6 Backup (`#/backup`)
+
+Contents:
+
+- "Your progress lives only in this browser." Last backup date or "Never".
+- **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
+- **Import** (secondary): file picker (`.json`). Applies rule 7.4. Shows result in an `aria-live` region.
+- **Reset progress** (text button, danger colour): confirm dialog "Reset all progress? This can't be undone. Export first if unsure." Then state = first-run seed (rule 7.5, without v1 carry-over).
+- Storage status: "Saved in this browser" or "Storage unavailable".
+- If any `interview-quest-v2-corrupt-*` keys exist: "N unreadable backups kept in browser storage under interview-quest-v2-corrupt-…".
+- Note: "Your v1 data (interview-quest-v1) is kept untouched."
+- Safety copies: if `interview-quest-v2-before-*` keys exist (rule 7.6), a line lists them: "Before your last import or reset a copy was kept under <key>."
+
+## 5. Lesson file format (from #13)
+
+One Markdown file per Lesson at `content/lessons/NN-slug.md`. `NN` = `order` as two digits. `slug` = `id`. The `id` is permanent: progress keys on it, never on order or filename.
+
+### 5.1 Frontmatter (YAML)
+
+| Field | Type | Required | Rule |
+|---|---|---|---|
+| `id` | string | yes | `^[a-z0-9]+(-[a-z0-9]+)*$`, equals the filename slug, listed in `content/roadmap.json` |
+| `stage` | integer 1-8 | yes | equals the Stage in `roadmap.json` |
+| `order` | integer 1-31 | yes | equals the position in `roadmap.json` and `NN` |
+| `kind` | `concept` \| `design` \| `mock` | yes | |
+| `title` | string | yes | |
+| `minutes` | integer > 0 | yes | estimated reading time |
+| `summary` | string | yes | one line, shown on the Today card |
+| `primer` | list of `{label, url}` | yes, ≥ 1 | `url` starts with `https://github.com/donnemartin/system-design-primer` |
+| `links` | list of `{label, url}` | no | outside links, `https://` only |
+| `recall` | list of `{id, q, a}` | yes for `concept`/`design`; must be absent or empty for `mock` | `id` matches the id regex and is unique within the file |
+| `interview` | `{prompt, points[]}` | yes | `points` is a list of strings |
+
+`q`, `a`, `prompt` and each point may use inline Markdown (code, bold, links).
+
+Global question id = `<lesson-id>#<question-id>`, for example `load-balancers#l4-vs-l7`.
+
+### 5.2 Body headings
+
+| `kind` | Required H2 headings, in this order |
+|---|---|
+| `concept` | `## Idea`, `## Picture it`, `## Trade-offs` (with `### Use when` and `### Avoid when`, each a bullet list) |
+| `design` | `## The problem`, `## Estimates`, `## Picture it`, `## Trade-offs` (same H3s) |
+| `mock` | `## Model answer` |
+
+Recall check and Say it come from frontmatter, so they have no body heading. Any other H2 is a lint warning and is not shown.
+
+**Gap filled:** #13 says `## The problem` replaces `## Idea` for design Lessons and adds `## Estimates`; it does not drop the other headings, so design Lessons keep `## Picture it` and `## Trade-offs`. #13 lists mock content as "prompt, checklist, model answer"; this spec maps prompt and checklist to `interview.prompt` and `interview.points`, and the model answer to the body heading `## Model answer`.
+
+### 5.3 Diagrams
+
+- One fenced ` ```mermaid ` block under `## Picture it`.
+- First line inside the block: `%% alt: <one sentence describing the diagram>`. Used as the accessible label.
+- Use the app's classes for colour, never inline colours: node classes `main` (teal main path) and `fail` (red dashed failure); edge classes `mainEdge` and `failEdge` via Mermaid edge ids (`A e1@--> B` then `class e1 mainEdge`). The app appends the `classDef` lines (section 10.5) before rendering.
+- Escape hatch: a hand-drawn SVG at `content/diagrams/<id>.svg`, referenced in the body as `![<alt text>](../diagrams/<id>.svg)`. Inlined at build time. Use only `currentColor` and the CSS variables from section 10 for colour. Counts as the one diagram.
+
+### 5.4 Lint rules
+
+Build **fails** (error) on:
+
+- Missing or wrongly typed required field (table 5.1).
+- `id` not matching the filename, or filename `NN` not matching `order`.
+- `id`, `stage`, `order` or `title` not matching `content/roadmap.json`.
+- Missing required heading for the `kind`, or headings out of order.
+- `### Use when` or `### Avoid when` missing under `## Trade-offs`.
+- Duplicate question `id` in one file, or a question id not matching the regex.
+- `recall` present and non-empty on a `mock` Lesson; empty `recall` on `concept` or `design`.
+- Mermaid block that fails `mermaid.parse` (run in the lint step with jsdom), or a referenced SVG file that does not exist.
+- Two files with the same `id` or `order`.
+
+Build **warns** (prints, does not fail) on:
+
+- `## Idea` (or `## The problem`) longer than 250 words.
+- Not exactly 1 diagram.
+- Use when / Avoid when with fewer than 2 or more than 4 bullets.
+- Fewer than 3 or more than 5 recall questions (`concept`, `design`).
+- Fewer than 3 or more than 6 `interview.points`.
+- Mermaid block without a `%% alt:` line.
+- Unknown H2 heading.
+
+A Lesson in `roadmap.json` without a file is **not** an error (content lands one Stage at a time). The lint step prints "N of 31 Lessons written".
+
+### 5.5 Sample file
+
+`content/lessons/08-load-balancers.md` (the content ticket for Stage 2 must check every claim against the primer before merging):
+
+````markdown
+---
+id: load-balancers
+stage: 2
+order: 8
+kind: concept
+title: Load balancers
+minutes: 30
+summary: How one address spreads traffic across many servers, and routes around the ones that die.
+primer:
+  - label: Load balancer
+    url: https://github.com/donnemartin/system-design-primer#load-balancer
+  - label: Layer 4 load balancing
+    url: https://github.com/donnemartin/system-design-primer#layer-4-load-balancing
+  - label: Layer 7 load balancing
+    url: https://github.com/donnemartin/system-design-primer#layer-7-load-balancing
+  - label: Horizontal scaling
+    url: https://github.com/donnemartin/system-design-primer#horizontal-scaling
+links:   # outside link, not yet opened: the Stage 2 ticket must open it or remove it
+  - label: NGINX HTTP load balancing
+    url: https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/
+recall:
+  - id: two-jobs
+    q: What two jobs does a load balancer do?
+    a: Spread requests across servers, and route around unhealthy ones using health checks.
+  - id: l4-vs-l7
+    q: Layer 4 vs layer 7 balancing. What can each one see?
+    a: Layer 4 sees IPs and ports only. Layer 7 reads the request (URL, headers, cookies), so it can route by content.
+  - id: lb-spof
+    q: How do you stop the load balancer being a single point of failure?
+    a: Run two or more in active-passive or active-active mode, with failover between them.
+  - id: algorithms
+    q: Name two ways a load balancer picks a server.
+    a: Any two of random, least loaded, session or cookies, round robin, or weighted round robin.
+interview:
+  prompt: "We expect 10k requests a second. How do you keep the web tier up if one server dies?"
+  points:
+    - Put a load balancer in front of a pool of stateless web servers.
+    - Health checks take a dead server out of rotation.
+    - Choose layer 4 for speed or layer 7 to route by URL or cookie.
+    - Run the balancer itself in a redundant pair so it is not a single point of failure.
+    - Keep session state out of the web servers so any server can take any request.
+---
+
+## Idea
+
+A load balancer sits in front of your servers and spreads incoming requests across them. Clients talk to one address. The balancer picks a healthy server for each request.
+
+That lets you add servers to scale out, and it stops sending traffic to a server that dies. It can also end TLS, so servers don't each decrypt, and keep a user on the same server when needed (sticky sessions).
+
+## Picture it
+
+```mermaid
+%% alt: Three clients send requests to one load balancer, which forwards them to two healthy servers; a third server fails its health check and gets no traffic.
+flowchart LR
+  C1[client] --> LB
+  C2[client] --> LB
+  C3[client] --> LB
+  LB[load balancer]:::main
+  LB e1@--> S1[server]
+  LB e2@--> S2[server]
+  LB e3@-.-> S3[server: health check fails]:::fail
+  class e1,e2 mainEdge
+  class e3 failEdge
+```
+
+## Trade-offs
+
+### Use when
+
+- Traffic is too much for one server.
+- You need no single point of failure in the app tier.
+- You want rolling deploys: drain one server at a time.
+
+### Avoid when
+
+- One server is plenty: a balancer adds a hop and a bill.
+- The balancer itself has no replica: now it is the single point of failure.
+- Servers keep session state locally: sticky sessions hide the problem.
+````
+
+## 6. Rules
+
+All rules are pure functions in `web/src/logic/`. They take the state and `today` (a local `Day` string) as arguments and never read the clock themselves.
+
+Definitions used below:
+
+- `Day` = local date `"YYYY-MM-DD"`. `addDays(d, n)`, `weekday(d)` (0 = Sunday), `daysBetween(a, b)` = whole days from a to b.
+- `isStudyDay(d)` = `weekday(d) != 0` (Monday to Saturday).
+- `TARGET = "2026-12-14"`. `TOTAL_LESSONS = 31`.
+- `Lessons` = the 31 entries of `roadmap.json` in order. `written` = the subset with a file.
+
+### 6.1 Lesson done
+
+A Lesson is done when every Recall check question is marked Got it or Missed it **and** Finish lesson was clicked. For `mock`, Finish alone is enough.
+
+```
+finishLesson(state, lesson, today):
+  require lesson not done
+  require kind == "mock" or every q in lesson.recall has state.lessons[id].marks[q.id]
+  for each q with mark "missed":
+    state.recall["<id>#<q.id>"] = { box: 0, due: addDays(today, 1) }
+  # "got" marks write nothing: those questions never enter the Warm-up
+  state.lessons[id] = { done: today }        # drops at and marks
+```
+
+- `nextLesson(state)` = first Lesson in `written` order with no `done`. Null if none.
+- `resumeSection(state, id)` = `state.lessons[id].at` when not done, else none.
+- Example: Lesson `load-balancers`, 4 questions. User marks `two-jobs` Got it, `l4-vs-l7` Missed it, `lb-spof` Got it, `algorithms` Missed it, and clicks Finish on 2026-11-18. Result: `lessons["load-balancers"] = { done: "2026-11-18" }`, `recall["load-balancers#l4-vs-l7"] = { box: 0, due: "2026-11-19" }`, same for `#algorithms`.
+- Example: user reads to Trade-offs and closes the tab. `lessons["load-balancers"] = { at: "tradeoffs" }`. Today shows "Resume lesson · Trade-offs".
+
+**Gap filled:** #14's storage shape has no place for marks on a half-done Lesson, which "keeps its position" requires. This spec adds optional `marks` to `LessonProgress`. It also writes recall entries at Finish, not at each click, so a changed mark never leaves a stray Warm-up card.
+
+### 6.2 Warm-up (Leitner-lite)
+
+Boxes: `0` = due tomorrow after a miss, `1` = due in 3 days, `2` = retired (`due: null`).
+
+```
+answerWarmup(state, gid, result, today):
+  card = state.recall[gid]
+  if result == "missed": card = { box: 0, due: addDays(today, 1) }
+  else if card.box == 0: card = { box: 1, due: addDays(today, 3) }
+  else if card.box == 1: card = { box: 2, due: null }        # retired
+  card.seen = today
+  state.recall[gid] = card
+
+warmupList(state, today):
+  answeredToday = count of cards with seen == today
+  slots = max(0, 5 - answeredToday)
+  due = cards with box in {0, 1} and due <= today and seen != today
+  sort due by: due ascending, then Lesson order, then question position in the file
+  return first `slots` of due
+```
+
+- Max 5 questions answered per day. Oldest due first.
+- Skippable. Skipping writes nothing. Skipped questions stay due and come back the next day (still sorted oldest first).
+- Minutes shown = `ceil(n / 2)` for `n` questions (about 30 s each).
+- Recall keys whose Lesson or question no longer exists are kept in storage but never shown.
+
+Worked example:
+
+| Day | Event | Card `load-balancers#l4-vs-l7` |
+|---|---|---|
+| Wed 11-18 | Missed in Lesson, Finish | `{box 0, due 11-19}` |
+| Thu 11-19 | Warm-up: Got it | `{box 1, due 11-22, seen 11-19}` |
+| Sun 11-22 | Warm-up: Missed it | `{box 0, due 11-23, seen 11-22}` |
+| Mon 11-23 | Warm-up: Got it | `{box 1, due 11-26, seen 11-23}` |
+| Thu 11-26 | Warm-up: Got it | `{box 2, due null, seen 11-26}` (retired) |
+
+Cap example: 8 cards due on Monday. Warm-up shows the 5 oldest. User answers all 5. `warmupList` now returns `[]` ("Warm-up done"). Tuesday: the 3 left over plus any newly due, oldest first, up to 5.
+
+Sunday is not special: due cards show on Sunday too. Warm-up is optional every day.
+
+**Gap filled:** #14's recall shape is `{box, due}`. Enforcing "max 5 a day" needs to know what was answered today, so this spec adds optional `seen` (last Warm-up answer day). Retired is `box: 2, due: null`.
+
+### 6.3 Streak
+
+An **active day** has at least one Lesson finished that day (`lessons[*].done`) or at least one NeetCode problem solved that day (`solved.p1[*]` or `solved.p2[*]`, ignoring `"before"`). Warm-up answers and Shaky reviews do not count.
+
+```
+streak(state, today):
+  A = set of active days
+  d = today if today in A else addDays(today, -1)   # today still open
+  n = 0
+  loop:
+    if d in A: n += 1; d = addDays(d, -1)
+    else if weekday(d) == 0: d = addDays(d, -1)     # empty Sunday: skip, no break, no count
+    else: break
+  return n
+```
+
+- An active Sunday counts +1. An empty Sunday is skipped.
+- Examples (A = active):
+  - Fri 11-13 A, Sat 11-14 A, Sun 11-15 empty, Mon 11-16 A, today Mon 11-16 → **3**.
+  - Same, but today Mon 11-16 not active yet → start at Sun (empty, skip) → Sat, Fri → **2**.
+  - Sat 11-14 A, Sun 11-15 A, Mon 11-16 A, today Mon → **3**.
+  - Thu 11-12 A, Fri 11-13 empty, Sat 11-14 A, today Sat → **1**.
+  - Nothing ever → **0**.
+
+**Gap filled:** v1 also counted Shaky reviews and timer minutes. #14 names only Lessons and solves, so reviews do not count in v2.
+
+### 6.4 NeetCode daily pick
+
+Data: `PROBLEMS`, `PHASES`, `CATEGORY_ORDER` ported unchanged from `app/data.js` (150 problems; Phase 1 = Blind 75 without Hards = 68; Phase 2 = all 150; 21 Hards). Points: Easy 1, Medium 2, Hard 3. Budget: weekday (Mon-Fri) 4, weekend (Sat, Sun) 3.
+
+```
+currentPhase(state) = p2 if every Phase 1 problem is in state.solved.p1 else p1
+
+todayPicks(state, today):
+  ph = currentPhase(state); done = state.solved[ph.id]
+  budget = weekday(today) in {0, 6} ? 3 : 4
+  picks = problems of ph (in order) with done[slug] == today     # solved today stay listed
+  used = sum of points of picks
+  for p in ph.problems in order:
+    if done[p.slug]: continue
+    if picks not empty and used + points(p) > budget: break      # stop, do not skip ahead
+    picks.append(p); used += points(p)
+  return picks
+
+reviewQueue(state, today):   # Shaky problems due for review, max 3
+  out = []
+  for p in PROBLEMS (in order):
+    if not state.shaky[p.slug]: continue
+    last = latest dated solve of p in p1 or p2, or "before" if only "before", or none
+    if last is none: continue
+    if last != "before" and daysBetween(last, today) < 2: continue
+    lastReview = latest state.reviews[*].date for p.slug
+    if lastReview and daysBetween(lastReview, today) < 3: continue
+    out.append(p); if len(out) == 3: break
+  return out
+```
+
+- Clicking **Reviewed** appends `{slug, date: today}` to `reviews`.
+- The first pick is always added even if it alone exceeds the budget.
+- Worked example (real data, seeded state on 2026-11-09): Phase 1 has 32 solved before v1, so 36 left. The next unsolved are "Construct Binary Tree From Preorder And Inorder Traversal" (M), "Implement Trie Prefix Tree" (M), "Design Add And Search Words Data Structure" (M).
+  - Monday (budget 4): picks = first two Mediums (2 + 2 = 4).
+  - User solves the first one on Monday: it stays in the list (solved today), `used` = 2, then the second Medium fits (4). Still two rows; no third problem is pulled in.
+  - Saturday (budget 3): first Medium (2), next Medium would make 4 > 3 → stop. One pick.
+  - If the next two were Easy then Medium on Saturday: 1 + 2 = 3 → both.
+- Review example: problem X solved 11-10, marked Shaky. On 11-11 not due (1 day). On 11-12 due. Reviewed 11-12. Due again 11-15.
+
+### 6.5 Pace
+
+```
+studyDaysLeft(state, today):
+  start = today if no Lesson has done == today else addDays(today, 1)
+  count d from start to TARGET inclusive where isStudyDay(d)
+  (0 if start > TARGET)
+
+lessonsLeft(state) = TOTAL_LESSONS - number of Lessons with done
+delta = studyDaysLeft - lessonsLeft
+```
+
+Pace line text:
+
+- `lessonsLeft == 0`: "All 31 Lessons done."
+- `today > TARGET`: "<L> Lessons left, past 14 December."
+- `delta == 0`: "<L> Lessons left, <D> study days to 14 December: on pace."
+- `delta > 0`: "...: <delta> ahead."
+- `delta < 0`: "...: <-delta> behind."
+
+Use "Lesson" / "study day" in the singular when the number is 1.
+
+Worked examples:
+
+| Today | Lessons done | Done today? | Study days left | Lessons left | Line |
+|---|---|---|---|---|---|
+| Mon 2026-11-09 | 0 | no | 31 | 31 | on pace |
+| Mon 2026-11-09 | 1 | yes | 30 | 30 | on pace |
+| Wed 2026-11-18 | 6 | no | 23 | 25 | 2 behind |
+| Wed 2026-11-18 | 7 | yes | 22 | 24 | 2 behind |
+| Sun 2026-11-15 | 6 | no | 25 | 25 | on pace |
+| Mon 2026-11-09 | 2 | yes | 30 | 29 | 1 ahead |
+| Mon 2026-12-14 | 30 | no | 1 | 1 | on pace |
+| Tue 2026-12-15 | 29 | no | 0 | 2 | 2 Lessons left, past 14 December |
+
+(31 study days from Mon 11-09 to Mon 12-14: 5 full Mon-Sat weeks = 30, plus Mon 12-14.)
+
+### 6.6 Missed days
+
+- Lessons are a queue, not dated. Missing a day shifts every later Lesson by one. Nothing is marked "late".
+- No penalties, no automatic double days, no catch-up prompts. The only signal is the honest pace line (6.5).
+- NeetCode picks are always computed fresh for today; missed picks are not carried over.
+
+### 6.7 Backup reminder (kept from v1)
+
+```
+needsBackupReminder(state, today):
+  since = state.lastExport ?? min(activeDays(state) ∪ { r.date for r in state.reviews })   # activeDays as in 6.3
+  if since is none: false
+  else daysBetween(since, today) >= (state.lastExport ? 8 : 7)
+```
+
+Hidden for the rest of the day after **Not today**. The minimum is over both sets together: whichever dated thing is oldest wins, whether a Lesson finish, a NeetCode solve or a Shaky review. Example: last export Mon 11-09 → shows from Tue 11-17. Never exported, first solve 11-09 → shows from Mon 11-16. Never exported, solve 11-09 and a Shaky review dated 11-05 (the oldest dated thing) → `since` = 11-05, shows from Thu 11-12.
+
+## 7. Data model
+
+### 7.1 Types
+
+Storage key: `interview-quest-v2` in `localStorage`. Value: JSON of `StateV2`.
+
+```ts
+type Day = string; // "YYYY-MM-DD", a real local calendar date
+
+type SectionKey =
+  | "idea" | "problem" | "estimates" | "picture" | "tradeoffs" | "recall" | "say" // concept, design
+  | "prompt" | "checklist" | "answer";                                             // mock
+
+interface LessonProgress {
+  done?: Day;                                   // set by Finish lesson
+  at?: SectionKey;                              // furthest section reached, while not done
+  marks?: Record<string, "got" | "missed">;     // question id -> mark, while not done
+}
+
+interface RecallCard {
+  box: 0 | 1 | 2;     // 2 = retired
+  due: Day | null;    // null only when box == 2
+  seen?: Day;         // last Warm-up answer
+}
+
+interface StateV2 {
+  version: 2;
+  lessons: Record<string, LessonProgress>;            // key: Lesson id
+  recall: Record<string, RecallCard>;                 // key: "<lesson-id>#<question-id>"
+  solved: {
+    p1: Record<string, Day | "before">;               // key: NeetCode slug
+    p2: Record<string, Day | "before">;
+  };
+  shaky: Record<string, true>;                        // key: NeetCode slug
+  reviews: { slug: string; date: Day }[];
+  lastExport: Day | null;
+}
+```
+
+Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
+
+**Several tabs.** The state provider listens to the `storage` event. When `event.key === "interview-quest-v2"` it runs `validateV2` on `event.newValue` and, if valid, replaces its in-memory state and re-renders (an invalid or null value is ignored). Writes are otherwise last-write-wins: a tab that was open before another tab changed anything reloads on that change, so a stale tab rarely overwrites newer progress. A unit test with a fake `localStorage` and a dispatched storage event covers this.
+
+### 7.2 Validation (`validateV2(raw): StateV2 | null`)
+
+Runs on load and on import. Returns `{state, dropped}` or `null`. It returns `null` (reject the whole value) only when the top level is wrong: `raw` is not a plain object, `version !== 2`, or `solved` is missing or not an object with `p1` and `p2` objects. Anything else is salvaged per entry: an invalid entry is dropped (per Lesson id, per recall key, per NeetCode slug, per review) and the rest is kept. `dropped` counts removed entries. Unknown NeetCode slugs are dropped silently and are not counted.
+
+- Top level: `raw` is a plain object with `version === 2` (else reject).
+- `lessons`: object. Each value is an object; `done` if present is a valid `Day`; `at` if present is a `SectionKey`; `marks` if present is an object of `"got" | "missed"`. Unknown Lesson ids are **kept** (content may land later or be renamed back).
+- `recall`: object. Keys match `^[a-z0-9-]+#[a-z0-9-]+$`. `box` is 0, 1 or 2. `due` is a `Day` when box is 0 or 1, `null` when box is 2. `seen` if present is a `Day`. Unknown keys kept.
+- `solved.p1`, `solved.p2`: objects of `Day | "before"`. Unknown slugs dropped.
+- `shaky`: object of `true`. Unknown slugs dropped.
+- `reviews`: array of `{slug: string, date: Day}`. Unknown slugs dropped.
+- `lastExport`: `Day` or `null`; any other value becomes `null` (counts as dropped).
+- Missing optional containers (`lessons`, `recall`, `shaky`, `reviews`) default to empty. A container of the wrong type (for example `recall` is an array) is replaced by empty and counts as dropped. A missing or malformed `solved` rejects the whole value (top level).
+- An unknown `at` value is treated as absent for that Lesson (the rest of that `lessons[id]` is kept; it counts as one dropped value). An invalid mark inside `marks` is dropped, not the Lesson.
+- Worked example: a later release removes the section key `"estimates"`. Stored: `lessons: {"a": {at: "estimates", marks: {"q1": "got"}}, "b": {done: "2026-02-30"}, "c": {done: "2026-11-12"}}`, `recall: {"c#q1": {box: 1, due: "2026-11-20"}, "c#q2": {box: 7, due: null}}`. Result: `a` kept as `{marks: {q1: "got"}}` (unknown `at` treated as absent), `b` dropped (invalid date), `c` kept, `recall["c#q1"]` kept, `recall["c#q2"]` dropped (box 7). `dropped = 3`. The whole state is **not** rejected.
+- A `Day` is valid only if it matches `^\d{4}-\d{2}-\d{2}$` and round-trips through the local calendar (so `2026-02-30` is invalid).
+
+### 7.3 Load and first run
+
+```
+load():
+  try raw = localStorage.getItem("interview-quest-v2") catch → storageOk = false; return firstRun()
+  if raw is null: s = firstRun(); save(s); return s
+  v = validateV2(JSON.parse(raw))           # parse errors count as invalid → v = null
+  if v and v.dropped == 0: return v.state
+  key = "interview-quest-v2-corrupt-" + Date.now()
+  try localStorage.setItem(key, raw)        # the raw original, whenever anything was dropped or rejected
+  catch: key = none
+  if v:                                     # salvaged: keep the rest
+    warn("N saved entries were unreadable and were dropped. " + (key ? "A copy of the original is kept under <key>." : "They could not be backed up."))
+    save(v.state); return v.state
+  warn("Saved progress was unreadable. " + (key ? "A copy is kept under <key>." : "It could not be backed up.") + " Starting fresh.")
+  s = firstRun(); save(s); return s
+
+firstRun():
+  try v1raw = localStorage.getItem("interview-quest-v1") catch → v1raw = null    # storage unavailable: no v1 data
+  c = v1raw ? carryV1(JSON.parse(v1raw)) : null       # errors → null
+  return c ?? seed()
+
+seed(): empty StateV2, with solved.p1[slug] = "before" for every Phase 1 problem marked solvedBefore in the data (32 problems)
+```
+
+**Gap filled:** when the whole value is rejected the fallback is `firstRun()`, so v1 NeetCode progress is carried over again instead of being lost.
+
+### 7.4 v1 carry-over, export, import
+
+`carryV1(raw)`: accepts a v1 state (plain object with a `solved` object, no `version` field). Copies only `solved`, `shaky`, `reviews`, `lastExport`, validated with the same field rules as 7.2. Ignores XP, `achievements`, `timer`, `timerStart`, `sd`, `longest`, `early`, `owl`, `lastLevel` entirely, even if they are malformed. Returns a `StateV2` with empty `lessons` and `recall`, or `null` if a carried field is malformed. The `interview-quest-v1` key is never written or deleted.
+
+Export:
+
+- File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving.
+
+Import (`parseImport(text, current): {kind, state} | error`). Before an import is applied, write the safety copy (rule 7.6):
+
+| File | Detected by | Result |
+|---|---|---|
+| v2 export | `version === 2` | `validateV2`. Replaces the whole state after confirm "Replace your current progress with this file?" |
+| v1 export | no `version`, has `solved` object | `carryV1`. Replaces `solved`, `shaky`, `reviews`, `lastExport`; keeps current `lessons` and `recall`. Confirm "Replace your NeetCode progress with this v1 file? Lesson progress is kept." |
+| anything else | | "Import failed: not a valid progress file. Nothing changed." |
+
+**Gap filled:** #14 says import accepts v1 files. A v1 file has no Lesson progress, so replacing the whole state would wipe it; this spec merges only the NeetCode fields.
+
+### 7.5 Reset
+
+Reset first writes the safety copy (rule 7.6), then sets the state to `seed()` (not `firstRun()`: v1 is not re-imported) and saves.
+
+### 7.6 Safety copy before Import and Reset
+
+Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. Best effort: if `setItem` throws, continue and tell the user "Could not keep a safety copy." Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest epoch ms). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule.
+
+## 8. NeetCode data
+
+`web/src/data/neetcode.ts` ports from `app/data.js`: `CATEGORY_ORDER`, the 150-line problem list (category, name, difficulty, slug, solvedBefore), the Blind 75 slug set, `PROBLEMS` sorted by category order then source order, and `PHASES` (`p1` = Blind 75 without Hards, `p2` = all 150). Phase names: "Phase 1 · Blind 75 (no Hards)", "Phase 2 · NeetCode 150 from scratch". Problem URL: `https://neetcode.io/problems/<slug>/question`. A unit test asserts 150 problems, 68 in Phase 1, 21 Hards, 32 `solvedBefore` in Phase 1.
+
+## 9. Roadmap content
+
+`content/roadmap.json` (shape; the scaffold ticket writes all 8 Stages and 31 Lessons from the table below):
+
+```json
+{
+  "target": "2026-12-14",
+  "stages": [
+    {
+      "n": 1,
+      "title": "Foundations and interview method",
+      "short": "Foundations",
+      "lessons": [
+        { "id": "interview-approach", "title": "How to approach a system design interview" },
+        { "id": "performance-scalability", "title": "Performance, scalability, latency, throughput" }
+      ]
+    }
+  ]
+}
+```
+
+Lesson order = position across all Stages (1-31). The linter checks each Lesson file's `id`, `stage`, `order` and `title` against this file.
+
+Full table (from `docs/research/primer-split.md` on branch `research/primer-split`; primer anchors are in that doc and go into each Lesson's `primer` field):
+
+| # | id | File | Stage | Title | Kind | Goal |
+|---|---|---|---|---|---|---|
+| 1 | `interview-approach` | `01-interview-approach.md` | 1 | How to approach a system design interview | concept | Recite the 4-step framework and what each step produces. |
+| 2 | `performance-scalability` | `02-performance-scalability.md` | 1 | Performance, scalability, latency, throughput | concept | Tell a performance problem from a scalability problem; pick latency or throughput. |
+| 3 | `back-of-envelope` | `03-back-of-envelope.md` | 1 | Back-of-the-envelope numbers | concept | Estimate QPS, storage, bandwidth from user counts in 5 minutes. |
+| 4 | `cap-consistency` | `04-cap-consistency.md` | 1 | CAP theorem and consistency patterns | concept | Choose CP or AP for a given system and name the consistency level. |
+| 5 | `availability-patterns` | `05-availability-patterns.md` | 1 | Availability patterns | concept | Compute availability in parallel vs sequence; explain active-passive vs active-active. |
+| 6 | `dns` | `06-dns.md` | 2 | DNS | concept | Trace a lookup; name DNS-based routing options. |
+| 7 | `cdn` | `07-cdn.md` | 2 | CDN | concept | Choose push vs pull CDN for a workload. |
+| 8 | `load-balancers` | `08-load-balancers.md` | 2 | Load balancers | concept | Explain L4 vs L7 and how the LB removes a single point of failure. |
+| 9 | `reverse-proxy` | `09-reverse-proxy.md` | 2 | Reverse proxy | concept | State when a reverse proxy beats an LB and vice versa. |
+| 10 | `application-layer` | `10-application-layer.md` | 2 | Application layer, microservices, service discovery | concept | Split web tier from app tier; justify (or reject) microservices. |
+| 11 | `rdbms-acid` | `11-rdbms-acid.md` | 3 | RDBMS and ACID | concept | Define ACID and say when an RDBMS is the default pick. |
+| 12 | `replication` | `12-replication.md` | 3 | Replication | concept | Describe failure and lag behavior of each replication mode. |
+| 13 | `federation-sharding` | `13-federation-sharding.md` | 3 | Federation and sharding | concept | Pick a shard key; list the costs (joins, rebalancing, hot keys). |
+| 14 | `denormalization-sql-tuning` | `14-denormalization-sql-tuning.md` | 3 | Denormalization and SQL tuning | concept | Trade write cost for read speed; name 5 tuning moves. |
+| 15 | `nosql-families` | `15-nosql-families.md` | 3 | NoSQL families | concept | Match each NoSQL type to a use case. |
+| 16 | `sql-or-nosql` | `16-sql-or-nosql.md` | 3 | SQL or NoSQL | concept | Justify a store choice in one minute using the primer's reasons. |
+| 17 | `where-to-cache` | `17-where-to-cache.md` | 4 | Where to cache | concept | List cache layers; prefer object-level over query-level caching. |
+| 18 | `cache-update-strategies` | `18-cache-update-strategies.md` | 4 | Cache update strategies | concept | Pick a strategy per workload; name invalidation and staleness risks. |
+| 19 | `queues-back-pressure` | `19-queues-back-pressure.md` | 5 | Queues and back pressure | concept | Decide what to move off the request path; explain back pressure. |
+| 20 | `http-tcp-udp` | `20-http-tcp-udp.md` | 6 | HTTP, TCP, UDP | concept | Pick TCP vs UDP; name HTTP verbs and idempotency. |
+| 21 | `rpc-vs-rest` | `21-rpc-vs-rest.md` | 6 | RPC vs REST | concept | Choose RPC for internal, REST for public APIs, with reasons. |
+| 22 | `security-basics` | `22-security-basics.md` | 6 | Security basics | concept | State the 4 baseline practices and where they apply in a design. |
+| 23 | `pastebin-url-shortener` | `23-pastebin-url-shortener.md` | 7 | Pastebin / URL shortener | design | Run the 4 steps end to end on a read-heavy service. |
+| 24 | `twitter-timeline-search` | `24-twitter-timeline-search.md` | 7 | Twitter timeline and search | design | Explain fan-out on write vs read. |
+| 25 | `web-crawler` | `25-web-crawler.md` | 7 | Web crawler | design | Design a crawl queue with dedupe and politeness. |
+| 26 | `mint` | `26-mint.md` | 7 | Mint.com | design | Design an async pipeline with per-user data and budgets. |
+| 27 | `social-graph` | `27-social-graph.md` | 8 | Social graph data structures | design | Model friends and shortest path across sharded users. |
+| 28 | `search-kv-store` | `28-search-kv-store.md` | 8 | Key-value store for a search engine | design | Design an LRU query cache with a sharded memory tier. |
+| 29 | `sales-rank` | `29-sales-rank.md` | 8 | Amazon sales rank | design | Design batch aggregation with MapReduce-style ranking. |
+| 30 | `scale-on-aws` | `30-scale-on-aws.md` | 8 | Scale to millions of users on AWS | design | Walk 1 user to 10M+ users, adding one component per step. |
+| 31 | `mock-interview` | `31-mock-interview.md` | 8 | Mock interview and review | mock | Time-boxed solo run on one unseen question from the additional list, then self-review. |
+
+Stages:
+
+| n | Title | Short (Roadmap bar) | Lessons |
+|---|---|---|---|
+| 1 | Foundations and interview method | Foundations | 1-5 |
+| 2 | Edge and application tier | Edge & app | 6-10 |
+| 3 | Databases | Databases | 11-16 |
+| 4 | Caching | Caching | 17-18 |
+| 5 | Asynchronism | Async | 19 |
+| 6 | Communication and security | Comms & security | 20-22 |
+| 7 | Interview problems I | Problems I | 23-26 |
+| 8 | Interview problems II and capstone | Problems II | 27-31 |
+
+Content rules for every Stage PR (from #11 and #13):
+
+- Each claim matches the linked primer section. No invented numbers.
+- Every primer anchor opens the right heading.
+- Outside links (the "thin sections" list in the research doc) are opened and confirmed before use; the research doc did not re-fetch them.
+- Skip what the research doc lists under "Skip for new-grad interviews".
+- `minutes`: target 30. Design Lessons may go to 45, the mock to 60. Say the real estimate.
+
+## 10. Design baseline (Variant A "Editorial", #12)
+
+Source: branch `prototype/visual-style`, `prototype/visual-style/index.html`, `.A` rules. Do not merge the prototype.
+
+### 10.1 Colour tokens
+
+Defined as CSS variables on `:root`, mapped into Tailwind theme colours. Dark values apply under `@media (prefers-color-scheme: dark)`.
+
+| Role | Variable | Light | Dark | Used for |
+|---|---|---|---|---|
+| Ground | `--ground` | `#ffffff` | `#161615` | page background |
+| Surface | `--surface` | `#f4f3f1` | `#21211f` | panels, recall cards |
+| Border | `--border` | `#e8e6e1` | `#34332f` | row rules, panel separators (decorative) |
+| Control border | `--control-border` | `#8a8984` | `#75746f` | secondary button border, checkbox and toggle outline, not-started Roadmap node outline |
+| Track | `--track` | `#e2e0da` | `#3a3934` | empty progress cells and strip segments |
+| Text (ink) | `--text` | `#1f201d` | `#ecebe7` | body text, done cells, primary button fill |
+| Muted | `--muted` | `#636361` | `#a3a29d` | labels, sublines |
+| Accent (teal) | `--accent` | `#1b6e66` | `#5fb3a8` | the teal list below |
+| Danger | `--danger` | `#c4242a` | `#f0706b` | diagram failure path, Reset text |
+| On ink | `--on-ink` | `#ffffff` | `#161615` | text on the primary button |
+
+- Teal is the only accent. This list is complete; teal appears nowhere else (acceptance criterion 12 checks it):
+  1. Section strip filled segments (Lesson page).
+  2. Roadmap next node ring and the Roadmap panel's segmented-bar "next" cell.
+  3. **Show answer** and **Show model answer** text buttons.
+  4. The interview callout's 3 px left rule.
+  5. The focus ring on every control.
+  6. Diagram main path: the `main` node class and the `mainEdge` class (section 10.5).
+  There is no accent tint colour: do not define one.
+- No gradients anywhere. No shadows on panels.
+- Dark values are starting points derived from the same roles. The scaffold ticket recomputes every ratio below with the WCAG formula and adjusts a value only if a ratio fails.
+- Contrast rules (WCAG 2.2 1.4.3 and 1.4.11):
+  - Text: at least 4.5:1 against the background it sits on. Computed for the values above: muted on surface 5.43 (light), accent on surface 5.46 (light) and 6.53 (dark), accent on ground 6.05 (light) and 7.33 (dark).
+  - Filled progress marks and done-state marks (done cells and strip segments in `--text`, next cell and strip segments in `--accent`, check marks): at least 3:1 against their background. Computed: `--text` on ground 16.37 / surface 14.76 (light), 15.18 / 13.52 (dark); `--accent` on ground 6.05 / surface 5.46 (light), 7.33 / 6.53 (dark).
+  - The focus ring (`--accent`, same ratios) and the boundary of any control needed to identify it: at least 3:1 against the adjacent background. The old `--border` fails this (about 1.25:1 on white), so controls use `--control-border`. Computed: light `#8a8984` is 3.50 on ground and 3.16 on surface; dark `#75746f` is 3.87 on ground and 3.44 on surface.
+  - Exempt (decorative, no information lost without them): unfilled `--track` cells and strip segments, `--border` row rules and panel separators. Their meaning is also given by text ("6 of 31 Lessons", link names).
+
+### 10.2 Type
+
+- `Newsreader` (400, 500): greeting h1 44 px / 1.15 (34 px under 820 px), Lesson h1 40 px (34 px phones), Lesson card title on Today 30 px / 1.2, section h2 22 px / 1.3 weight 500. Nowhere else.
+- `Public Sans` (400, 500, 600): everything else, 15 px / 1.55.
+- Labels 13 px muted. Pills 12 px. Stage short names under the bar 12 px (prototype used 11 px; raised for legibility).
+- Tabular figures (`font-variant-numeric: tabular-nums`) for every count, date and minute value.
+- Letter spacing on h1: -0.01em.
+
+### 10.3 Spacing, layout, shape
+
+- Spacing scale (px): 4, 6, 8, 12, 16, 20, 24, 32, 40, 48.
+- Page padding: 40 px top, 16 px sides, 120 px bottom. Top bar margin-bottom 48 px.
+- Today: centred column max 1100 px, 12-column grid, 16 px gutter. Row 1 spans 8/4, row 2 spans 6/6. Under 820 px every panel spans 12.
+- Lesson and Warm-up: 680 px reading column. Section h2 margin-top 40 px.
+- Panel: `--surface`, radius 22 px, padding 24 px, no border, no shadow.
+- Inner cards (recall, trade-off panels): radius 16 px, padding 16 px 20 px.
+- Buttons and pills: fully rounded (999 px), 40 px tall, padding 0 20 px, weight 500.
+  - Primary: `--text` fill, `--on-ink` text.
+  - Secondary: `--ground` fill, 1 px `--control-border`, `--text` text.
+  - Text button: no fill, `--accent` text (Show answer) or `--muted` (Skip today, Change).
+- Small pill (difficulty, kind): 12 px text, padding 2 px 8 px, `--ground` fill, `--muted` text.
+- Row lists: 12 px vertical padding, 1 px `--border` top rule except the first row.
+- Section strip: 4 px tall segments, radius 2 px, 6 px gap, sticky top with `--ground` behind it.
+- Segmented Roadmap bar: 8 Stage groups, 6 px gap between groups, 2 px gap between cells, cells 8 px tall, radius 4 px.
+
+### 10.4 Components
+
+Shell (top bar + nav), Panel, Button (primary/secondary/text), Pill, SectionStrip, SegmentedBar, RecallCard (question, reveal, marks, Change), TradeoffPanels, InterviewCallout, LessonNode (Roadmap), ProblemRow (NeetCode), Banner (backup / storage / corrupt), LiveRegion (status messages), MermaidDiagram.
+
+### 10.5 Mermaid theme
+
+```ts
+mermaid.initialize({
+  startOnLoad: false,
+  securityLevel: "strict",
+  theme: "base",
+  themeVariables: {
+    fontFamily: "Public Sans, system-ui, sans-serif",
+    fontSize: "14px",
+    background: tokens.ground,
+    primaryColor: tokens.ground,        // node fill
+    primaryBorderColor: tokens.text,    // ink node borders
+    primaryTextColor: tokens.text,
+    secondaryColor: tokens.surface,
+    tertiaryColor: tokens.surface,
+    lineColor: tokens.text,             // ink lines
+    edgeLabelBackground: tokens.ground,
+  },
+});
+```
+
+Appended to every flowchart before render:
+
+```
+classDef main fill:<accent>,stroke:<accent>,color:<on-ink>
+classDef fail fill:<ground>,stroke:<danger>,color:<danger>,stroke-dasharray:4 3
+classDef mainEdge stroke:<accent>,stroke-width:2px,fill:none
+classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
+```
+
+`tokens` are read from the CSS variables at render time. Diagrams re-render when the colour scheme changes. A render error shows the alt text in a muted panel instead of the diagram.
+
+## 11. Testing
+
+- Vitest, in `web/test/`. Pure logic needs only Node. The lesson linter test uses jsdom (for `mermaid.parse`). There are no component or DOM tests.
+- Required unit tests (every worked example in section 6 is a test case):
+  - `dates`: `addDays` across month and DST boundaries, `weekday`, `isDay` rejects `2026-02-30`.
+  - `warmup`: each row of the 6.2 table; cap of 5; `seen` excludes cards answered today; sort order; skipped cards stay due.
+  - `nextLesson`: skips Lessons with no file; null when every written Lesson is done (the "All written Lessons done" state with 12 of 31 written, and "No Lessons written yet" with 0 written).
+  - `finishLesson`: missed marks create box-0 cards due tomorrow; got marks create nothing; refuses when a mark is missing; mock needs no marks.
+  - `streak`: every example in 6.3.
+  - `pace`: every row of the 6.5 table, plus singular wording.
+  - `neetcode`: `todayPicks` examples in 6.4 (weekday, Saturday, solved-today stays listed, first pick over budget), `currentPhase` switch, `reviewQueue` (2-day and 3-day gaps, max 3, `"before"` counts as old).
+  - `validate`: accepts a full valid state; rejects the whole value only for a bad top level (not an object, wrong `version`, missing `solved`); for every other wrong type drops just the bad entry, including the 7.2 worked example (`dropped = 3`); drops unknown slugs; keeps unknown Lesson ids and recall keys.
+  - `migrate`: v1 carry-over copies the 4 fields and ignores malformed XP fields; malformed carried field → null; bad top level → copy saved under `-corrupt-` key and `firstRun` used (with a fake `localStorage`); partly bad state → rest kept and raw original saved under `-corrupt-`; `getItem` that always throws → `load()` returns a seed with `storageOk = false`; v1 key unchanged. `storage`: a dispatched `storage` event for `interview-quest-v2` replaces state; an invalid value is ignored.
+  - `import`: v2 file replaces all; v1 file keeps `lessons` and `recall`; junk rejected; a `-before-import-` safety copy is written first, and only the newest 3 `-before-` keys remain (also for Reset).
+  - `backupReminder`: all three examples in 6.7 (including the one where a review is the oldest dated thing).
+  - `neetcode data`: counts in section 8.
+- **Lesson linter** (`web/src/content/lint.ts`): runs in `npm run build` and `npm run lint:lessons`, and a Vitest test runs it over `content/lessons/` and fails on any error. Its own tests use fixture files under `web/test/fixtures/lessons/`, one per error and warning rule in 5.4, plus the sample file in 5.5 as the valid fixture.
+- Manual check per UI ticket (orchestrator, in the browser): open `web/dist/index.html` by double-click (`file://`), light and dark, 375 px and 1280 px wide, keyboard only.
+
+## 12. Acceptance criteria
+
+- [ ] `cd web && npm ci && npm run build` produces one file `web/dist/index.html` with no other files needed.
+- [ ] Double-clicking `web/dist/index.html` opens the app with no network access and no console errors.
+- [ ] `npm test` passes, covering every worked example in section 6.
+- [ ] Build fails on a Lesson file with a missing required field, missing heading or duplicate question id; warns on length limits.
+- [ ] First run with v1 data present: NeetCode solved, Shaky and reviews match v1; `interview-quest-v1` unchanged.
+- [ ] First run with no v1 data: Phase 1 shows 32 solved.
+- [ ] Today opens on the next action: greeting names the next Lesson, pace line and streak are correct.
+- [ ] Half-read Lesson shows Resume and reopens at the saved section with marks kept.
+- [ ] Finish lesson is disabled until all questions are marked; after Finish the Roadmap node shows done.
+- [ ] Missed questions appear in the Warm-up the next day; Got it twice retires them; max 5 per day.
+- [ ] Warm-up can be skipped; skipped questions stay due.
+- [ ] NeetCode picks match the v1 rule (budget 4 weekdays, 3 weekends) and up to 3 Shaky reviews show.
+- [ ] Streak counts Lesson or solve days and survives an empty Sunday.
+- [ ] Export downloads a v2 file; Import accepts v2 and v1 files and rejects junk with "Nothing changed".
+- [ ] Corrupt `interview-quest-v2` data is copied to a `-corrupt-` key and the user is told; one bad entry does not discard the rest.
+- [ ] Import and Reset first keep a safety copy (newest 3 kept).
+- [ ] Backup reminder shows after 7 days without export and hides on Not today.
+- [ ] All 31 Lessons written and lint-clean; every Stage PR passed the accuracy checklist.
+- [ ] Light and dark modes meet 4.5:1 text contrast and 3:1 for progress marks, focus ring and control borders (section 10.1); no gradients; teal used only in the six places listed in 10.1.
+- [ ] Every screen works by keyboard alone with visible focus; works at 375 px with no horizontal scroll.
+- [ ] v1 `app/` deleted; README and CLAUDE.md point to `web/`.
+
+## 13. Proposed implementation tickets
+
+In order. Model and effort follow `CLAUDE.md` (docs/small: Sonnet low-medium; large UI/logic: Opus high). Each ticket is one PR through the builder → reviewer → fixer → merge flow.
+
+1. **Scaffold the v2 web app** — Opus, high. Create `web/` with the pinned stack, `engines.node` `>=22.12.0`, `web/.nvmrc`, `web/.npmrc` with `engine-strict=true` (if Node is older than 22.12.0, tell the user to update Node), the `rollup` peer check, `vite-plugin-singlefile`, bundled fonts, CSS tokens (light + dark, section 10, with the contrast ratios checked), Tailwind theme mapping, shell with top bar and hash router, empty screens for all 6 routes, Vitest set up with one smoke test, root `.gitignore` entries, and `content/roadmap.json` with all 8 Stages and 31 Lesson ids and titles (section 9). Also update the `CLAUDE.md` "Decisions locked" tracker line to say v2 opens from `web/dist/index.html` (`cd web && npm run build`; spec `docs/spec-v2.md`) and v1 from `app/index.html` until removed; this PR does not touch that line, because `web/` does not exist until this ticket. Done when `npm run build` gives a single `index.html` that opens by double-click and shows the shell. Depends on: none.
+
+2. **State, storage and v1 migration** — Opus, high. `logic/dates.ts`, `logic/state.ts` (types 7.1, `seed`, per-entry `validateV2` with the 7.2 worked example), `logic/migrate.ts` (`load`, `firstRun` with guarded v1 read, `carryV1`, corrupt backup), export/import parsing (7.4), reset, safety copies before Import and Reset (7.6), a React state provider that saves on every change and listens to the `storage` event (section 7.1), and the NeetCode data port (section 8). Unit tests per section 11, except the session rules. Depends on: 1.
+
+3. **Lesson loader and linter** — Opus, high. Build-time Vite plugin that reads `content/lessons/*.md`, parses frontmatter (`yaml`) and body (`marked`), splits sections by kind, inlines escape-hatch SVGs, and exposes typed Lesson objects (including `recall` and roadmap `order`); lint rules in 5.4 wired into `build` and `lint:lessons` (jsdom for `mermaid.parse`); fixture tests; the sample Lesson from 5.5 as a fixture. Depends on: 1.
+
+4. **MermaidDiagram component** — Opus, medium. `MermaidDiagram` with the theme and class defs in 10.5, `%% alt:` to `aria-label`, re-render on colour-scheme change, render-error fallback to the alt text. Manual check by rendering the 5.5 sample diagram on a throwaway route. Depends on: 1, 3.
+
+5. **Session rules** — Opus, high. Pure functions and tests for `finishLesson`, `nextLesson` (with the "all written done" case), Warm-up (6.2), streak and the active-day set (6.3), NeetCode picks and reviews (6.4), pace (6.5), and the backup reminder (6.7, which uses the active-day set). No UI. Depends on: 2, 3.
+
+6. **Today screen** — Opus, high. Section 4.1: greeting, pace line, all four panels, every listed state, backup and storage banners, phone layout. Depends on: 2, 3, 5.
+
+7. **Lesson page** — Opus, high. Section 4.2: section strip, kind-specific sections, Recall check cards with marks saved, Say it reveal, mock layout, Finish rule, reading position, re-read mode. Depends on: 2, 3, 4, 5.
+
+8. **Warm-up screen** — Sonnet, medium. Section 4.3: one question at a time, marking per rule 6.2, end and empty screens. Depends on: 2, 3, 5.
+
+9. **Roadmap screen** — Sonnet, medium. Section 4.4: 8 Stage blocks, Lesson node states, soft lock, not-written state. Depends on: 3, 5.
+
+10. **NeetCode tab** — Sonnet, medium. Section 4.5: Phase switch, Today block, grouped list with Solved and Shaky, links. Depends on: 2, 5.
+
+11. **Backup screen** — Sonnet, medium. Section 4.6: Export, Import (v1 and v2) with confirm and result messages, Reset, storage, corrupt-key and safety-copy status. Depends on: 2.
+
+12. **Content: Stage 1, Foundations and interview method (L1-5)** — Sonnet, medium. Five `concept` Lessons per section 5 and 9, lint-clean, with the accuracy checklist in the PR body. Depends on: 3.
+
+13. **Content: Stage 2, Edge and application tier (L6-10)** — Sonnet, medium. Includes the sample `load-balancers` Lesson, re-checked against the primer, and the NGINX link opened or removed. Depends on: 3.
+
+14. **Content: Stage 3, Databases (L11-16)** — Sonnet, medium. Depends on: 3.
+
+15. **Content: Stage 4, Caching (L17-18)** — Sonnet, medium. Depends on: 3.
+
+16. **Content: Stage 5, Asynchronism (L19)** — Sonnet, low. Depends on: 3.
+
+17. **Content: Stage 6, Communication and security (L20-22)** — Sonnet, medium. Depends on: 3.
+
+18. **Content: Stage 7, Interview problems I (L23-26)** — Opus, high. Four `design` Lessons with `## The problem` and `## Estimates`; estimates checked against the primer solutions. Depends on: 3.
+
+19. **Content: Stage 8, Interview problems II and capstone (L27-31)** — Opus, high. Four `design` Lessons and the `mock` Lesson 31. Depends on: 3.
+
+20. **Delete v1 and update docs** — Sonnet, low. Delete `app/`, `scripts/selfcheck.js`, `scripts/build-schedule.js` and `docs/schedule.md` (all depend on `app/`; the Roadmap and NeetCode tab replace the schedule). Update `README.md` (how to build and open v2) and remove the v1 mention from the `CLAUDE.md` "Decisions locked" line (ticket 1 already added the v2 opener). Depends on: 6-11 merged and the user confirming v2 works on real data.
+
+Content tickets 12-19 can run in parallel after ticket 3. UI tickets 6-11 can run in parallel after their dependencies. Tickets 4 and 5 can run in parallel after tickets 2 and 3.
