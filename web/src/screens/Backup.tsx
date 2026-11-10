@@ -12,6 +12,7 @@ import {
 } from "../logic/backup";
 import { CORRUPT_PREFIX } from "../logic/state";
 import { dayOf } from "../logic/dates";
+import { downloadText } from "../download";
 
 type Pending = { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string } | { kind: "reset" };
 
@@ -86,14 +87,7 @@ export function Backup() {
 
   const doExport = () => {
     const file = store.exportNow(dayOf(new Date()));
-    const url = URL.createObjectURL(new Blob([file.text], { type: "application/json" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    downloadText(file.filename, file.text);
     say(`Exported ${file.filename}.`);
   };
 
