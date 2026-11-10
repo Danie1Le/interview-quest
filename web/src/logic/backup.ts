@@ -10,6 +10,21 @@ export const CONFIRM_V1 = "Replace your NeetCode progress with this v1 file? Les
 export const SAFETY_COPY_FAILED = "Could not keep a safety copy.";
 /** Safety copies kept after pruning. */
 export const SAFETY_KEEP = 3;
+export const MAX_IMPORT_BYTES = 5_000_000;
+export const NOT_SAVED = "Not saved: progress is only in this tab.";
+
+/** True when a file is too big to be a real progress file (read nothing). */
+export function tooLarge(size: number): boolean {
+  return size > MAX_IMPORT_BYTES;
+}
+
+/** Result line for Import/Reset: failed save or safety copy → error-styled. */
+export function resultMessage(base: string, safetyCopy: unknown, storageOk: boolean): { text: string; error: boolean } {
+  const parts = [base];
+  if (!safetyCopy) parts.push(SAFETY_COPY_FAILED);
+  if (!storageOk) parts.push(NOT_SAVED);
+  return { text: parts.join(" "), error: !safetyCopy || !storageOk };
+}
 
 export interface ExportFile {
   /** The state with `lastExport = today`; the caller saves it. */

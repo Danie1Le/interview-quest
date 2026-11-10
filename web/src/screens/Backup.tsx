@@ -1,10 +1,229 @@
-export function Backup() {
+// Backup screen (spec 4.6): export, import (v1 and v2), reset, storage and safety-copy status.
+import { useEffect, useId, useRef, useState } from "react";
+import { useAppState, useStore } from "../StateProvider";
+import {
+  corruptKeys,
+  IMPORT_FAILED,
+  parseImport,
+  resultMessage,
+  safetyCopyKeys,
+  tooLarge,
+  type ImportResult,
+} from "../logic/backup";
+import { CORRUPT_PREFIX } from "../logic/state";
+import { dayOf } from "../logic/dates";
+
+type Pending = { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string } | { kind: "reset" };
+
+const btn = "inline-flex h-10 cursor-pointer items-center rounded-full px-5 font-medium";
+const primary = `${btn} border-0 bg-text text-on-ink`;
+const secondary = `${btn} border border-control-border bg-ground text-text`;
+
+function ConfirmDialog({
+  title,
+  body,
+  confirmLabel,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
   return (
-    <section aria-labelledby="backup-h1">
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault();
+        onCancel();
+      }}
+      className="m-auto max-w-[min(440px,calc(100vw-32px))] rounded-panel border border-control-border bg-ground p-6 text-text backdrop:bg-black/50"
+    >
+      <h2 id={titleId} className="m-0 text-[18px] font-semibold">
+        {title}
+      </h2>
+      <p className="mt-3 mb-5">{body}</p>
+      <div className="flex flex-wrap justify-end gap-3">
+        <button type="button" className={secondary} onClick={onCancel} autoFocus>
+          Cancel
+        </button>
+        <button type="button" className={primary} onClick={onConfirm}>
+          {confirmLabel}
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+export function Backup() {
+  const store = useStore();
+  const { state, storageOk } = useAppState();
+  const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const importBtnRef = useRef<HTMLButtonElement>(null);
+  const resetBtnRef = useRef<HTMLButtonElement>(null);
+  const fileId = useId();
+
+  const say = (text: string, error = false) => {
+    setMessage(text);
+    setIsError(error);
+  };
+  const closeDialog = (returnTo: React.RefObject<HTMLButtonElement | null>) => {
+    setPending(null);
+    setTimeout(() => returnTo.current?.focus(), 0);
+  };
+
+  const doExport = () => {
+    const file = store.exportNow(dayOf(new Date()));
+    const url = URL.createObjectURL(new Blob([file.text], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    say(`Exported ${file.filename}.`);
+  };
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (tooLarge(file.size)) {
+      input.value = "";
+      say(IMPORT_FAILED, true);
+      importBtnRef.current?.focus();
+      return;
+    }
+    let text: string | null = null;
+    try {
+      text = await file.text();
+    } catch {
+      text = null;
+    }
+    input.value = ""; // allow choosing the same file again
+    const result = text === null ? null : parseImport(text, store.getSnapshot().state);
+    if (!result || !result.ok) {
+      say(result ? result.error : IMPORT_FAILED, true);
+      importBtnRef.current?.focus();
+      return;
+    }
+    say("");
+    setPending({ kind: "import", result, name: file.name });
+  };
+
+  const confirmImport = (p: Extract<Pending, { kind: "import" }>) => {
+    const { safetyCopy } = store.applyImport(p.result);
+    const dropped = p.result.dropped;
+    const what =
+      p.result.kind === "v1"
+        ? "Imported NeetCode progress from the v1 file. Lesson progress kept."
+        : "Imported progress from the v2 file.";
+    const skipped = dropped > 0 ? ` ${dropped} invalid ${dropped === 1 ? "entry was" : "entries were"} skipped.` : "";
+    const r = resultMessage(what + skipped, safetyCopy, store.getSnapshot().storageOk);
+    say(r.text, r.error);
+    closeDialog(importBtnRef);
+  };
+
+  const confirmReset = () => {
+    const { safetyCopy } = store.reset();
+    const r = resultMessage("Progress reset.", safetyCopy, store.getSnapshot().storageOk);
+    say(r.text, r.error);
+    closeDialog(resetBtnRef);
+  };
+
+  const corrupt = corruptKeys(store.storage);
+  const safety = safetyCopyKeys(store.storage);
+
+  return (
+    <section aria-labelledby="backup-h1" className="max-w-[680px]">
       <h1 id="backup-h1" className="text-[28px] leading-[1.2] font-semibold">
         Backup
       </h1>
-      <p className="text-muted">Backup screen coming soon.</p>
+      <p className="mt-3 mb-0">Your progress lives only in this browser.</p>
+      <p className="mt-1 text-[13px] text-muted tabular-nums">Last backup: {state.lastExport ?? "Never"}</p>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <button type="button" className={primary} onClick={doExport}>
+          Export
+        </button>
+        <button type="button" ref={importBtnRef} className={secondary} onClick={() => fileRef.current?.click()}>
+          Import
+        </button>
+        <label htmlFor={fileId} className="sr-only">
+          Import progress file (.json)
+        </label>
+        <input
+          id={fileId}
+          ref={fileRef}
+          type="file"
+          accept=".json,application/json"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={onFile}
+        />
+        <button
+          type="button"
+          ref={resetBtnRef}
+          className="inline-flex h-10 cursor-pointer items-center border-0 bg-transparent px-2 font-medium text-danger underline"
+          onClick={() => setPending({ kind: "reset" })}
+        >
+          Reset progress
+        </button>
+      </div>
+
+      <div role={isError ? "alert" : "status"} className={`mt-4 min-h-[1.55em] ${isError ? "text-danger" : ""}`}>
+        {message}
+      </div>
+
+      <div className="mt-6 rounded-panel bg-surface p-6">
+        <p className="m-0">{storageOk ? "Saved in this browser" : "Storage unavailable"}</p>
+        {corrupt.length > 0 && (
+          <p className="mt-3 mb-0 text-[13px] text-muted">
+            {corrupt.length} unreadable {corrupt.length === 1 ? "backup" : "backups"} kept in browser storage under{" "}
+            <code className="break-all">{CORRUPT_PREFIX}…</code>
+          </p>
+        )}
+        {safety.length > 0 && (
+          <p className="mt-3 mb-0 text-[13px] text-muted">
+            Before your last import or reset a copy was kept under <code className="break-all">{safety[0]}</code>.
+            {safety.length > 1 &&
+              ` ${safety.length - 1} older ${safety.length === 2 ? "copy is" : "copies are"} also kept.`}
+          </p>
+        )}
+        <p className="mt-3 mb-0 text-[13px] text-muted">Your v1 data (interview-quest-v1) is kept untouched.</p>
+      </div>
+
+      {pending?.kind === "import" && (
+        <ConfirmDialog
+          title="Import progress"
+          body={`${pending.result.confirm} (${pending.name})`}
+          confirmLabel="Import"
+          onConfirm={() => confirmImport(pending)}
+          onCancel={() => closeDialog(importBtnRef)}
+        />
+      )}
+      {pending?.kind === "reset" && (
+        <ConfirmDialog
+          title="Reset progress"
+          body="Reset all progress? This can't be undone. Export first if unsure."
+          confirmLabel="Reset"
+          onConfirm={confirmReset}
+          onCancel={() => closeDialog(resetBtnRef)}
+        />
+      )}
     </section>
   );
 }
