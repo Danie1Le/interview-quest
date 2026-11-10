@@ -1,0 +1,92 @@
+{
+  "target": "2026-12-14",
+  "stages": [
+    {
+      "n": 1,
+      "title": "Foundations and interview method",
+      "short": "Foundations",
+      "lessons": [
+        { "id": "interview-approach", "title": "How to approach a system design interview" },
+        { "id": "performance-scalability", "title": "Performance, scalability, latency, throughput" },
+        { "id": "back-of-envelope", "title": "Back-of-the-envelope numbers" },
+        { "id": "cap-consistency", "title": "CAP theorem and consistency patterns" },
+        { "id": "availability-patterns", "title": "Availability patterns" }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "Edge and application tier",
+      "short": "Edge & app",
+      "lessons": [
+        { "id": "dns", "title": "DNS" },
+        { "id": "cdn", "title": "CDN" },
+        { "id": "load-balancers", "title": "Load balancers" },
+        { "id": "reverse-proxy", "title": "Reverse proxy" },
+        { "id": "application-layer", "title": "Application layer, microservices, service discovery" }
+      ]
+    },
+    {
+      "n": 3,
+      "title": "Databases",
+      "short": "Databases",
+      "lessons": [
+        { "id": "rdbms-acid", "title": "RDBMS and ACID" },
+        { "id": "replication", "title": "Replication" },
+        { "id": "federation-sharding", "title": "Federation and sharding" },
+        { "id": "denormalization-sql-tuning", "title": "Denormalization and SQL tuning" },
+        { "id": "nosql-families", "title": "NoSQL families" },
+        { "id": "sql-or-nosql", "title": "SQL or NoSQL" }
+      ]
+    },
+    {
+      "n": 4,
+      "title": "Caching",
+      "short": "Caching",
+      "lessons": [
+        { "id": "where-to-cache", "title": "Where to cache" },
+        { "id": "cache-update-strategies", "title": "Cache update strategies" }
+      ]
+    },
+    {
+      "n": 5,
+      "title": "Asynchronism",
+      "short": "Async",
+      "lessons": [
+        { "id": "queues-back-pressure", "title": "Queues and back pressure" }
+      ]
+    },
+    {
+      "n": 6,
+      "title": "Communication and security",
+      "short": "Comms & security",
+      "lessons": [
+        { "id": "http-tcp-udp", "title": "HTTP, TCP, UDP" },
+        { "id": "rpc-vs-rest", "title": "RPC vs REST" },
+        { "id": "security-basics", "title": "Security basics" }
+      ]
+    },
+    {
+      "n": 7,
+      "title": "Interview problems I",
+      "short": "Problems I",
+      "lessons": [
+        { "id": "pastebin-url-shortener", "title": "Pastebin / URL shortener" },
+        { "id": "twitter-timeline-search", "title": "Twitter timeline and search" },
+        { "id": "web-crawler", "title": "Web crawler" },
+        { "id": "mint", "title": "Mint.com" }
+      ]
+    },
+    {
+      "n": 8,
+      "title": "Interview problems II and capstone",
+      "short": "Problems II",
+      "lessons": [
+        { "id": "social-graph", "title": "Social graph data structures" },
+        { "id": "search-kv-store", "title": "Key-value store for a search engine" },
+        { "id": "sales-rank", "title": "Amazon sales rank" },
+        { "id": "scale-on-aws", "title": "Scale to millions of users on AWS" },
+        { "id": "mock-interview", "title": "Mock interview and review" }
+      ]
+    }
+  ]
+}

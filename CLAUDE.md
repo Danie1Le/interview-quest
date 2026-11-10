@@ -24,6 +24,6 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
   - review: Sonnet medium; Opus for big diffs.
 - Output style: caveman + ponytail.
 - Decisions locked:
-  - Tracker is local-only (open `app/index.html`).
+  - Tracker is local-only. v2 opens from `web/dist/index.html` (`cd web && npm run build`; spec `docs/spec-v2.md`). v1 opens from `app/index.html` until removed.
   - NeetCode sync is manual.
   - No scheduled daily check-in.
