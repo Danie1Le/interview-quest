@@ -96,6 +96,7 @@ td:last-child, th:last-child { text-align: right; }
 .ladder li.locked { color: var(--muted); }
 .ladder li.locked::before { content: "🔒 "; }
 .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.banner { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; border-color: var(--mid); }
 .warn { color: var(--mid); }
 
 /* Toasts */

@@ -143,6 +143,20 @@ assert.ok(rt && rt.solved.p1["is-anagram"] === "2026-11-09");
 assert.deepStrictEqual(Object.keys(G.validateState({ solved: { p1: { "not-a-problem": "before" } } }).solved.p1), []);
 assert.ok(G.validateState(JSON.parse(JSON.stringify(seeded))));
 
+// export reminder
+const br = G.blankState();
+assert.strictEqual(G.needsBackupReminder(br, "2026-11-20"), false, "new user: no reminder");
+br.solved.p1["is-anagram"] = "2026-11-10";
+assert.strictEqual(G.needsBackupReminder(br, "2026-11-16"), false, "6 days of activity, never exported");
+assert.strictEqual(G.needsBackupReminder(br, "2026-11-17"), true, "never exported, 7 days old activity");
+br.lastExport = "2026-11-14";
+assert.strictEqual(G.needsBackupReminder(br, "2026-11-17"), false, "exported 3 days ago");
+assert.strictEqual(G.needsBackupReminder(br, "2026-11-21"), false, "exported 7 days ago");
+assert.strictEqual(G.needsBackupReminder(br, "2026-11-22"), true, "exported 8 days ago");
+assert.strictEqual(G.validateState({ solved: { p1: {} }, lastExport: "2026-11-14" }).lastExport, "2026-11-14");
+assert.strictEqual(G.validateState({ solved: { p1: {} } }).lastExport, null);
+["2026-13-40", "yesterday", 5, {}, "<b>"].forEach((v) => assert.strictEqual(G.validateState({ solved: { p1: {} }, lastExport: v }), null));
+
 // escaping
 assert.strictEqual(G.escHtml(`<img src=x onerror="a('b')">&`), "&lt;img src=x onerror=&quot;a(&#39;b&#39;)&quot;&gt;&amp;");
 

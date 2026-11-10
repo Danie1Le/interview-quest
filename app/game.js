@@ -32,7 +32,7 @@ const daysBetween = (a, b) => Math.round((parseDay(b) - parseDay(a)) / 864e5);
 // ---- state ----
 function blankState() {
   return { solved: { p1: {}, p2: {} }, shaky: {}, reviews: [], sd: {}, timer: {}, longest: 0,
-    early: null, owl: null, timerStart: null, achievements: {}, lastLevel: 0 };
+    early: null, owl: null, timerStart: null, achievements: {}, lastLevel: 0, lastExport: null };
 }
 // Phase 1 problems already solved on neetcode.io count as solved "before" (XP yes, streak no).
 function seed() {
@@ -92,6 +92,8 @@ function validateState(raw) {
   if (raw.longest !== undefined && !isNum(raw.longest)) return null;
   if (raw.timerStart != null && !isNum(raw.timerStart)) return null;
   if (raw.lastLevel !== undefined && !(Number.isInteger(raw.lastLevel) && raw.lastLevel >= 0 && raw.lastLevel <= MAX_LEVEL)) return null;
+  if (raw.lastExport != null && !isDay(raw.lastExport)) return null;
+  s.lastExport = raw.lastExport || null;
   s.longest = raw.longest || 0; s.timerStart = raw.timerStart || null; s.lastLevel = raw.lastLevel || 0;
   return s;
 }
@@ -275,6 +277,12 @@ function newAchievements(s, today) {
   return ACH.filter((a) => !s.achievements[a.id] && a.test(c)).map((a) => a.id);
 }
 
+// Backup nudge: last Export >7 days ago, or never exported and the earliest dated activity is >=7 days old.
+function needsBackupReminder(s, today) {
+  const since = s.lastExport || Object.keys(activityByDay(s)).sort()[0];
+  return !!since && daysBetween(since, today) >= (s.lastExport ? 8 : 7);
+}
+
 function snapshot(s) {
   return { level: levelFor(xpBreakdown(s).total), sdWeeksDone: sdWeeksDone(s).length,
     categoriesDone: catsAny(s).size, trophies: Object.keys(s.achievements).length,
@@ -285,7 +293,7 @@ if (typeof module !== "undefined") module.exports = {
   D, PTS, PROB_XP, SD_XP, TITLES, UNLOCKS, ACH, SD_ITEMS, MAX_LEVEL,
   dayKey, addDays, daysBetween, blankState, seed, normalize, xpBreakdown, levelXp, levelFor,
   activityByDay, streak, bestStreak, currentPhase, budgetFor, quest, sdStatus, reviewQueue,
-  projections, catsDone, validateState, escHtml, splitSession, sdWeeksDone, newAchievements, snapshot,
+  projections, needsBackupReminder, catsDone, validateState, escHtml, splitSession, sdWeeksDone, newAchievements, snapshot,
 };
 
 // ================= browser UI =================
@@ -307,6 +315,9 @@ if (typeof document !== "undefined") (function ui() {
     s = seed();
   }
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); storageOk = true; } catch (e) { storageOk = false; } };
+  const DISMISS_KEY = STORE_KEY + "-reminder-dismissed";
+  let dismissedOn = null;
+  try { dismissedOn = localStorage.getItem(DISMISS_KEY); } catch (e) { /* in-memory fallback */ }
   let tab = "today", viewPhase = currentPhase(s).id, lastDay = today();
 
   function toast(msg) {
@@ -363,7 +374,10 @@ if (typeof document !== "undefined") (function ui() {
     const qDone = q.problems.every((p) => s.solved[ph.id][p.slug]);
     const sdLine = sd.offset === 0 ? "✅ on track" : sd.offset < 0 ? `⚠️ ${-sd.offset} day${sd.offset === -1 ? "" : "s"} behind` : `🚀 ${sd.offset} day${sd.offset === 1 ? "" : "s"} ahead`;
     const mins = Number(s.timer[t]) || 0;
-    return `<h2>${esc(fmt(t))}</h2>
+    const backup = dismissedOn !== t && needsBackupReminder(s, t)
+      ? `<section class="card banner" role="region" aria-label="Backup reminder"><span>💾 ${s.lastExport ? "Last backup was " + esc(fmt(s.lastExport)) : "No backup yet"}. Progress lives only in this browser.</span>
+        <span class="btns"><button id="bk-exp" data-act="export" class="primary">Export</button><button id="bk-no" data-act="dismiss">Not today</button></span></section>` : "";
+    return `${backup}<h2 id="today-h" tabindex="-1">${esc(fmt(t))}</h2>
       <p class="muted">${esc(ph.name)} · ${n}/${ph.problems.length} done · ${daysBetween(t, D.PLAN.target)} days to ${fmt(D.PLAN.target)}</p>
       <section class="card"><h3>⚔️ NeetCode quest <span class="muted small">${q.used}/${q.budget} pts${qDone ? " · complete! 🎉" : ""}</span></h3>
         <ul class="rows">${q.problems.map((p) => probRow(p, ph.id, "t")).join("")}</ul></section>
@@ -464,6 +478,7 @@ if (typeof document !== "undefined") (function ui() {
       $("tab-" + b.dataset.tab).classList.toggle("hidden", !on);
     });
     if (focus && $(focus)) $(focus).focus();
+    else if (focus && focus.startsWith("bk-")) $("today-h").focus();
   }
 
   // ---- actions ----
@@ -496,13 +511,14 @@ if (typeof document !== "undefined") (function ui() {
         if (h >= 22) s.owl = today();
       }
     },
+    dismiss() { dismissedOn = today(); try { localStorage.setItem(DISMISS_KEY, dismissedOn); } catch (e) { /* in-memory only */ } },
     export() {
+      s.lastExport = today();
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2)], { type: "application/json" }));
       a.download = `interview-quest-${today()}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      return false;
     },
     import() { $("import-file").click(); return false; },
     reset() {
