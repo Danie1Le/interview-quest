@@ -78,7 +78,11 @@ export function MermaidDiagram({ code, alt }: { code: string; alt: string | null
 
   useLayoutEffect(() => {
     const svg = box.current?.querySelector("svg");
-    if (!svg || !alt) return; // no alt: the linter already warned (5.4)
+    if (!svg) return;
+    // Floor the width so a wide diagram scrolls in its wrapper instead of shrinking to unreadable labels.
+    const w = svg.viewBox.baseVal?.width;
+    if (w) svg.style.minWidth = `${Math.round(w * 0.75)}px`;
+    if (!alt) return; // no alt: the linter already warned (5.4)
     svg.setAttribute("role", "img");
     svg.setAttribute("aria-label", alt);
   }, [view, alt]);
@@ -93,7 +97,10 @@ export function MermaidDiagram({ code, alt }: { code: string; alt: string | null
   return (
     <div
       ref={box}
-      className="my-6 flex justify-center overflow-x-auto"
+      tabIndex={0}
+      role="group"
+      aria-label={alt ?? "Diagram"}
+      className="my-6 flex overflow-x-auto [justify-content:safe_center]"
       aria-busy={view.kind === "loading"}
       dangerouslySetInnerHTML={{ __html: view.kind === "svg" ? view.svg : "" }}
     />
