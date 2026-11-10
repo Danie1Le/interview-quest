@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { formatReport, loadLessons, readRoadmap, type LoadResult, type SourceFile } from "../src/content/load";
 import { lintLessons, lintSources } from "../src/content/lint";
 import { lessonsPlugin } from "../src/content/plugin";
@@ -22,6 +22,11 @@ function lint(...files: SourceFile[]): Promise<LoadResult> {
 }
 const lintFixture = (name: string, as = LB) => lint({ name: as, text: fixture(name) });
 
+// Cold jsdom + Mermaid import can take >10 s under parallel load; pay it once, outside any test.
+beforeAll(() => lintFixture("valid-concept.md"), 60_000);
+// Backstop for the Mermaid-dependent tests in this file.
+vi.setConfig({ testTimeout: 20_000 });
+
 const errors = (r: LoadResult) => r.diagnostics.filter((d) => d.level === "error").map((d) => d.message);
 const warnings = (r: LoadResult) => r.diagnostics.filter((d) => d.level === "warning").map((d) => d.message);
 
@@ -30,7 +35,7 @@ describe("content/lessons (the real files)", () => {
     const r = await lintLessons(contentDir);
     expect(errors(r), formatReport(r)).toEqual([]);
     expect(formatReport(r)).toMatch(new RegExp(`^${r.written} of 31 Lessons written\\.`, "m"));
-  });
+  }, 120_000); // mermaid.parse per real Lesson; grows with content
 
   it("is what the app imports through virtual:lessons", () => {
     expect(lessons).toEqual(loadLessons(contentDir).lessons);
