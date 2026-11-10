@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { Lesson } from "../../content/lessons";
 import type { Quest } from "../../logic/game";
 import { warmupMinutes } from "../../logic/warmup";
 import { formatDay, plural, type WarmupView } from "../../logic/today";
 import { BoltIcon } from "../../components/icons";
+import { href } from "../../router";
 import { QuestCard } from "./QuestCard";
 import { secondary, textBtn } from "./ui";
 
@@ -20,17 +21,20 @@ function statusText(quest: Quest<Lesson>): string {
   }
 }
 
-/** Warm-up quest (spec 4.1 Warm-up states): due questions with Do warm-up / Skip today, or the done, empty, skipped states. */
+/** Warm-up quest (spec 4.1 Warm-up states): due questions with Do warm-up / Skip today, or the done, empty, skipped states.
+ * `onGo` sees clicks on the links to the Warm-up (the office walks to the flashcard corner first). */
 export function WarmupQuest({
   quest,
   view,
   onSkip,
   onUnskip,
+  onGo,
 }: {
   quest: Quest<Lesson>;
   view: WarmupView<Lesson>;
   onSkip: () => void;
   onUnskip: () => void;
+  onGo?: (e: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const doNowRef = useRef<HTMLAnchorElement>(null);
   const [skippedHere, setSkippedHere] = useState(false);
@@ -51,7 +55,15 @@ export function WarmupQuest({
   if (view.kind === "skipped") {
     return card(
       <p className="m-0 text-muted tabular-nums">Warm-up skipped. {plural(view.count, "question")} still due.</p>,
-      <a ref={doNowRef} href="#/warmup" className={secondary} onClick={onUnskip}>
+      <a
+        ref={doNowRef}
+        href={href({ name: "warmup" })}
+        className={secondary}
+        onClick={(e) => {
+          onUnskip();
+          onGo?.(e);
+        }}
+      >
         Do it now
       </a>,
     );
@@ -85,7 +97,7 @@ export function WarmupQuest({
       </ul>
     </>,
     <>
-      <a href="#/warmup" className={secondary}>
+      <a href={href({ name: "warmup" })} className={secondary} onClick={onGo}>
         Do warm-up
       </a>
       <button

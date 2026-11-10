@@ -1,12 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { STATIONS, STATION_IDS, statusText, trophyCount, type StationId } from "./path";
 import type { OfficeHandle, OfficeProps } from "./scene";
 
 export type { StationId } from "./path";
 
+/** Lets the host start a walk, e.g. from a quest card's link. */
+export type OfficeControl = {
+  /** Walk to `s`, then call onArrive(s). Returns false, doing nothing, when no walk would show
+   * (no WebGL, still loading, character or station scrolled out of view, hidden tab, reduced motion, already there): the host acts at once. */
+  walkTo(s: StationId): boolean;
+};
+
 export type OfficeSceneProps = OfficeProps & {
   /** Called when the character reaches a station the user picked; the host navigates there. */
   onArrive: (s: StationId) => void;
+  ref?: Ref<OfficeControl>;
 };
 
 type GlState = "loading" | "ready" | "failed";
@@ -22,7 +30,7 @@ function warnOnce(e: unknown) {
  * The 3D office at the top of Today (issue #58). three.js loads lazily; with no
  * WebGL the canvas is left out and the status line and station buttons still work.
  */
-export function OfficeScene({ level, badges, active, doneToday, onArrive }: OfficeSceneProps) {
+export function OfficeScene({ level, badges, active, doneToday, onArrive, ref }: OfficeSceneProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const handle = useRef<OfficeHandle | null>(null);
   const [gl, setGl] = useState<GlState>("loading");
@@ -53,6 +61,18 @@ export function OfficeScene({ level, badges, active, doneToday, onArrive }: Offi
   };
   const actions = useRef({ go, arrive });
   actions.current = { go, arrive };
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      walkTo(s) {
+        if (!handle.current?.canWalk(s)) return false;
+        actions.current.go(s);
+        return true;
+      },
+    }),
+    [],
+  );
 
   // Mount the scene on a canvas of its own, so a remount never reuses a lost context.
   useEffect(() => {

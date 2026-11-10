@@ -1,5 +1,5 @@
 // Today screen (spec 4.1, #57 quest board): open on the next action, as three daily quests.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { lessons } from "../content/lessons";
 import { needsBackupReminder } from "../logic/reminder";
@@ -17,7 +17,9 @@ import {
   xpBreakdown,
   xpToday,
 } from "../logic/game";
+import { arriveAction, clickIntent, officeQuests, type Intent } from "../logic/office";
 import { useToday } from "../hooks/useToday";
+import { OfficeScene, type OfficeControl, type StationId } from "../office/OfficeScene";
 import { takeFlash } from "../flash";
 import { downloadText } from "../download";
 import { Banner } from "./today/Banner";
@@ -32,6 +34,16 @@ import { link, primary, textBtn } from "./today/ui";
 
 // The load warning (unreadable data) is shown until dismissed once per page load.
 let warningDismissed = false;
+
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/** Bring a Today panel into view and focus its heading. */
+function focusPanel(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView?.({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+  el.focus({ preventScroll: true });
+}
 
 export function Today() {
   const store = useStore();
@@ -58,6 +70,33 @@ export function Today() {
   const worlds = worldMap(state, lessons, view.kind === "next" ? view.lesson.id : null);
   const here = worlds.flatMap((w) => w.nodes).find((n) => n.here) ?? null;
   const showReminder = needsBackupReminder(state, today) && !reminderDismissed;
+  const warmup = warmupView(state, lessons, today, warmupSkipped);
+  const lvl = levelOf(xp.total);
+  const allBadges = badges(state);
+  const office = officeQuests(qs);
+
+  // Office scene (#58): a quest card link walks the character to its station first,
+  // then follows the link on arrival. `intent` is that link, until a walk ends.
+  const officeRef = useRef<OfficeControl>(null);
+  const intent = useRef<Intent | null>(null);
+  const walkThen = (s: StationId) => (e: MouseEvent<HTMLAnchorElement>) => {
+    const i = clickIntent(s, e.currentTarget.getAttribute("href"), e);
+    if (!i) return;
+    intent.current = i;
+    // No visible walk (no WebGL, off-screen, reduced motion, already there): the link works as usual.
+    if (officeRef.current?.walkTo(s)) e.preventDefault();
+    else intent.current = null;
+  };
+  const onArrive = (s: StationId) => {
+    const a = arriveAction(s, {
+      intent: intent.current,
+      nextLesson: view.kind === "next" ? view.lesson.id : null,
+      warmupDue: warmup.kind === "due",
+    });
+    intent.current = null;
+    if ("go" in a) window.location.hash = a.go;
+    else focusPanel(a.focus);
+  };
 
   // A banner button removes its banner: move focus to the h1.
   const focusH1 = () => setTimeout(() => h1Ref.current?.focus(), 0);
@@ -127,9 +166,18 @@ export function Today() {
         </Banner>
       )}
 
-      {/* Office scene (#58) mounts here */}
+      <div className="mb-4">
+        <OfficeScene
+          ref={officeRef}
+          level={lvl.level}
+          badges={allBadges.filter((b) => b.earned).length}
+          active={office.active}
+          doneToday={office.doneToday}
+          onArrive={onArrive}
+        />
+      </div>
 
-      <Hud xp={xp.total} lvl={levelOf(xp.total)} streak={streak(state, today)} />
+      <Hud xp={xp.total} lvl={lvl} streak={streak(state, today)} />
 
       <div className="mt-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div>
@@ -167,19 +215,20 @@ export function Today() {
         ))}
       </div>
       <ol aria-label="Today's quests" className="mt-5 mb-0 grid list-none grid-cols-1 gap-4 p-0 min-[960px]:grid-cols-3">
-        <LessonQuest quest={lessonQ} view={view} />
+        <LessonQuest quest={lessonQ} view={view} onGo={walkThen("lesson")} />
         <WarmupQuest
           quest={warmupQ}
-          view={warmupView(state, lessons, today, warmupSkipped)}
+          view={warmup}
           onSkip={() => setWarmupSkipped(true)}
           onUnskip={() => setWarmupSkipped(false)}
+          onGo={walkThen("warmup")}
         />
         <NeetCodeQuest quest={neetcodeQ} today={today} onStatus={setStatus} />
       </ol>
       <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">{subline(state, today)}</p>
 
       <div className="mt-10 grid grid-cols-1 gap-4 min-[820px]:grid-cols-12">
-        <TrophyShelf badges={badges(state)} xp={xp} />
+        <TrophyShelf badges={allBadges} xp={xp} />
         <RoadmapStrip worlds={worlds} done={lessonsDone(state)} here={here} boss={nextBoss(worlds, nextOrder)} />
       </div>
     </section>

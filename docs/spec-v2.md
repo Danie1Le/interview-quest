@@ -27,7 +27,7 @@ Out of scope (do not build):
 - Cross-device sync (gist or any server).
 - Live AI tutor or any network API call from the app. The app makes no requests except the user clicking outbound links.
 - Hosting (GitHub Pages or similar).
-- XP, levels, achievements, the 3D office, the focus timer (all v1 features, dropped).
+- The focus timer (v1 feature, dropped). XP, levels, Badges and the 3D office came back as the game layer (#57, #58; section 4.1).
 - Scheduled daily check-in or notifications.
 - Automatic NeetCode sync. The user marks problems solved by hand.
 - Multiple-choice questions, timers, scores or penalties.
@@ -114,7 +114,7 @@ Purpose: open on the next action, as a quest board (#57). XP, levels, quests and
 Contents, top to bottom:
 
 1. **Banners** (only when needed): storage unavailable, unreadable saved data (Dismiss), backup reminder (rule 6.7): "No backup yet" or "Last backup was <date>", buttons **Export** (primary) and **Not today** (hides it until the date changes; key `interview-quest-v2-reminder-dismissed` = today).
-2. Slot for the office scene (#58), empty for now.
+2. **Office scene** (#58, `web/src/office/`): a small 3D office (three.js, loaded lazily, inlined in the build) with four stations: NeetCode desk, Whiteboard (system design = Lesson), Flashcard corner (Warm-up), Trophy shelf (one cup per earned Badge, up to 6). The room gains extras as the level rises. The character idles at the station of the first open Quest, in the order Lesson, Warm-up, NeetCode (a skipped Warm-up is passed over); with none open it takes a break in the middle of the room. Stations done today get a tick. Status line ("Working on NeetCode", "Walking to the whiteboard…") and one button per station under the canvas. Picking a station (click in 3D or its button) walks the character there, then: Whiteboard opens the next Lesson (same link as the Lesson quest, resume included), Flashcard corner opens `#/warmup` when questions are due, else focuses the Warm-up card; NeetCode desk focuses the NeetCode card (problems never open by themselves); Trophy shelf focuses the trophy shelf. A plain left click on **Start / Resume lesson**, **Keep going**, **Do warm-up** or **Do it now** walks to that station first and follows the link on arrival; middle and modified clicks, and any case with no visible walk (no WebGL, off-screen, hidden tab, reduced motion, already standing there), follow the link at once. Colours follow the theme toggle. Without WebGL the canvas is left out and the status line and buttons still work.
 3. **HUD** (panel): level badge and title (Intern, Junior, Engineer, Senior, Staff, Principal), total XP, XP bar (`role=progressbar`), "N XP to Level n+1", streak flame and count.
 4. Date (muted, "Tuesday 10 November") and **h1** (Newsreader): "Today's quests", or "Day cleared." when every Quest is done or a free clear. Right of it: "k of 3 done · +N XP today".
 5. First-run note and the `role=status` line (flash messages such as "Lesson 3 done.", export, Reviewed).
@@ -143,7 +143,7 @@ States:
 
 **Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today."), only when XP, level or Day cleared goes up in this tab during the session, including after Finish on the Lesson page. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
 
-Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, Lesson, Warm-up, NeetCode, trophy shelf, Roadmap strip). No custom shortcuts.
+Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, office station buttons, Lesson, Warm-up, NeetCode, trophy shelf, Roadmap strip). No custom shortcuts.
 
 On phones (< 820 px): one column in the same order, h1 34 px.
 

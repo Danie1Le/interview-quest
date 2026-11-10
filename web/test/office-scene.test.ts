@@ -2,9 +2,9 @@
 // jsdom has no WebGL, so this exercises the fallback: no canvas, but the
 // status line and station buttons still work and onArrive fires at once.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { act, createElement } from "react";
+import { act, createElement, createRef } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { OfficeScene, type OfficeSceneProps } from "../src/office/OfficeScene";
+import { OfficeScene, type OfficeControl, type OfficeSceneProps } from "../src/office/OfficeScene";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -77,5 +77,13 @@ describe("OfficeScene without WebGL", () => {
     await mount();
     expect(warn.mock.calls.length).toBeLessThanOrEqual(1);
     expect(error).not.toHaveBeenCalled();
+  });
+
+  it("refuses walks requested through the ref, so links work as plain links", async () => {
+    const onArrive = vi.fn();
+    const ref = createRef<OfficeControl>();
+    await mount({ onArrive, ref });
+    expect(ref.current!.walkTo("lesson")).toBe(false);
+    expect(onArrive).not.toHaveBeenCalled();
   });
 });

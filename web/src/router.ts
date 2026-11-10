@@ -34,6 +34,11 @@ export function parseRoute(hash: string): Route {
   }
 }
 
+/** The hash link for a Route, the inverse of parseRoute. */
+export function href(route: Route): string {
+  return route.name === "lesson" ? `#/lesson/${encodeURIComponent(route.id)}` : route.name === "today" ? "#/" : `#/${route.name}`;
+}
+
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash));
   useEffect(() => {

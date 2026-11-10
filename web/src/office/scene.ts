@@ -59,6 +59,9 @@ export type OfficeHandle = {
   update(p: OfficeProps): void;
   /** Walk to `to`, then call `done`. Off-screen, hidden or with reduced motion, it arrives at once. A later walk cancels this one's `done`. */
   walkTo(to: StationId, done: () => void): void;
+  /** True when walkTo(to) would show a walk: tab visible, motion allowed, not already standing there, and both
+   * the character and station `to` inside the viewport. */
+  canWalk(to: StationId): boolean;
   dispose(): void;
 };
 
@@ -664,6 +667,17 @@ export function createOffice(canvas: HTMLCanvasElement, events: { onPick(s: Stat
 
   resize();
 
+  // True when floor point p, at chest height, is inside the browser viewport (not scrolled away).
+  const probe = new Vector3();
+  const inView = (p: Pt) => {
+    camera.updateMatrixWorld(); // project() reads matrixWorldInverse, refreshed only by render()
+    probe.set(p.x, 0.9, p.z).project(camera);
+    const r = canvas.getBoundingClientRect();
+    const x = r.left + ((probe.x + 1) / 2) * r.width;
+    const y = r.top + ((1 - probe.y) / 2) * r.height;
+    return x >= 0 && x <= window.innerWidth && y >= 0 && y <= window.innerHeight;
+  };
+
   return {
     update(p) {
       const placeChanged = p.active !== props.active;
@@ -694,6 +708,9 @@ export function createOffice(canvas: HTMLCanvasElement, events: { onPick(s: Stat
       at = null;
       refreshRings();
       invalidate();
+    },
+    canWalk(to) {
+      return canRun() && !reducedMotion() && (walking !== null || at !== to) && inView(pos) && inView(STATIONS[to].spot);
     },
     dispose() {
       disposed = true;

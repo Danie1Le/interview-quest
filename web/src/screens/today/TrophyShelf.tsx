@@ -1,15 +1,15 @@
-import { useId } from "react";
 import { nextUnlocks, type Badge, type XpBreakdown } from "../../logic/game";
 import { BadgeIcon, XpRules } from "../../components/game";
+import { PANEL_ID } from "../../logic/office";
 
 /** Earned badges, the next three closest to unlocking, and the XP rules. */
 export function TrophyShelf({ badges, xp }: { badges: Badge[]; xp: XpBreakdown }) {
-  const id = useId();
+  const id = PANEL_ID.trophies; // focus target for the office scene
   const earned = badges.filter((b) => b.earned);
   const next = nextUnlocks(badges);
   return (
     <section aria-labelledby={id} className="rounded-panel bg-surface p-6 min-[820px]:col-span-5">
-      <h2 id={id} className="m-0 mb-4 text-[13px] leading-[1.55] font-normal text-muted tabular-nums">
+      <h2 id={id} tabIndex={-1} className="m-0 mb-4 text-[13px] leading-[1.55] font-normal text-muted tabular-nums">
         Trophy shelf · {earned.length} of {badges.length}
       </h2>
       {earned.length === 0 ? (

@@ -1,12 +1,14 @@
+import type { MouseEvent } from "react";
 import type { Lesson } from "../../content/lessons";
 import { ROADMAP } from "../../content/roadmap";
 import type { Quest } from "../../logic/game";
 import { SECTION_LABEL, lessonHeading, sectionPills, type NextView } from "../../logic/today";
 import { BookIcon, CrownIcon, DiamondIcon } from "../../components/icons";
+import { href } from "../../router";
 import { QuestCard } from "./QuestCard";
 import { link, pill, primary, secondary } from "./ui";
 
-const lessonHref = (l: Lesson) => `#/lesson/${encodeURIComponent(l.id)}`;
+const lessonHref = (l: Lesson) => href({ name: "lesson", id: l.id });
 
 function stageLabel(l: Lesson): string {
   const stage = ROADMAP.stages.find((s) => s.n === l.stage);
@@ -25,8 +27,17 @@ function BossTag({ l }: { l: Lesson }) {
   );
 }
 
-/** Lesson quest (spec 4.1 Next Lesson states): the next Lesson, the Lesson cleared today, or nothing next. */
-export function LessonQuest({ quest, view }: { quest: Quest<Lesson>; view: NextView<Lesson> }) {
+/** Lesson quest (spec 4.1 Next Lesson states): the next Lesson, the Lesson cleared today, or nothing next.
+ * `onGo` sees clicks on the links to a Lesson (the office walks to the whiteboard first). */
+export function LessonQuest({
+  quest,
+  view,
+  onGo,
+}: {
+  quest: Quest<Lesson>;
+  view: NextView<Lesson>;
+  onGo?: (e: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   // Cleared today: name the Lesson finished, offer the next one.
   if (quest.status === "done" && quest.lesson) {
     const l = quest.lesson;
@@ -39,7 +50,7 @@ export function LessonQuest({ quest, view }: { quest: Quest<Lesson>; view: NextV
         status="Cleared"
         actions={
           view.kind === "next" && (
-            <a href={lessonHref(view.lesson)} className={`${secondary} tabular-nums`}>
+            <a href={lessonHref(view.lesson)} className={`${secondary} tabular-nums`} onClick={onGo}>
               Keep going · Lesson {view.lesson.order}
             </a>
           )
@@ -80,7 +91,7 @@ export function LessonQuest({ quest, view }: { quest: Quest<Lesson>; view: NextV
       heading={lessonHeading(view)}
       status={resume ? "In progress" : "Not started"}
       actions={
-        <a href={lessonHref(lesson)} className={`${primary} tabular-nums`}>
+        <a href={lessonHref(lesson)} className={`${primary} tabular-nums`} onClick={onGo}>
           {resume ? `Resume lesson · ${SECTION_LABEL[resume]}` : `Start lesson · ${lesson.minutes} min`}
         </a>
       }

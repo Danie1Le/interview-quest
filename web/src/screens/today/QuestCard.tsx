@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode, Ref } from "react";
 import type { Quest } from "../../logic/game";
 import { QuestDot, XpChip } from "../../components/game";
+import { PANEL_ID } from "../../logic/office";
 
 /** One of the three quest cards on Today: label row with status dot, h2, body, then XP chip, status and actions. */
 export function QuestCard({
@@ -13,7 +14,7 @@ export function QuestCard({
   actions,
   children,
 }: {
-  quest: Pick<Quest, "status" | "xp">;
+  quest: Pick<Quest, "id" | "status" | "xp">;
   Icon: ComponentType<{ className?: string }>;
   label: ReactNode;
   heading: ReactNode;
@@ -35,7 +36,8 @@ export function QuestCard({
       </div>
       <h2
         ref={headingRef}
-        tabIndex={headingRef ? -1 : undefined}
+        id={PANEL_ID[quest.id]}
+        tabIndex={-1}
         className="mt-2 mb-1 font-serif text-[24px] leading-[1.2] font-normal"
       >
         {heading}

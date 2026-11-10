@@ -2,7 +2,7 @@
 // The walk state machine in OfficeScene, against a fake scene handle that
 // records walkTo callbacks, so the test decides when a walk ends.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, createElement } from "react";
+import { act, createElement, createRef, type RefObject } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { StationId } from "../src/office/path";
 
@@ -10,6 +10,7 @@ const fake = vi.hoisted(() => ({
   walks: [] as { to: string; done: () => void }[],
   events: null as null | { onPick(s: string): void; onLost(): void },
   disposed: 0,
+  canWalk: true,
 }));
 
 vi.mock("../src/office/scene", () => ({
@@ -20,6 +21,7 @@ vi.mock("../src/office/scene", () => ({
       walkTo(to: string, done: () => void) {
         fake.walks.push({ to, done });
       },
+      canWalk: () => fake.canWalk,
       dispose() {
         fake.disposed++;
       },
@@ -28,21 +30,23 @@ vi.mock("../src/office/scene", () => ({
 }));
 
 const { OfficeScene } = await import("../src/office/OfficeScene");
+type OfficeControl = import("../src/office/OfficeScene").OfficeControl;
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let host: HTMLDivElement;
 let root: Root | null;
 
-async function mount(onArrive: (s: StationId) => void) {
+async function mount(onArrive: (s: StationId) => void, ref?: RefObject<OfficeControl | null>) {
   fake.walks = [];
   fake.events = null;
   fake.disposed = 0;
+  fake.canWalk = true;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
   await act(async () =>
-    root!.render(createElement(OfficeScene, { level: 1, badges: 0, active: "neetcode", doneToday: {}, onArrive })),
+    root!.render(createElement(OfficeScene, { level: 1, badges: 0, active: "neetcode", doneToday: {}, onArrive, ref })),
   );
   await vi.waitFor(() => expect(fake.events).not.toBeNull());
   await act(async () => {}); // flush setGl("ready")
@@ -122,5 +126,30 @@ describe("OfficeScene walking", () => {
     expect(onArrive).toHaveBeenLastCalledWith("trophies");
     expect(fake.walks).toHaveLength(1);
     warn.mockRestore();
+  });
+
+  it("walks on request from the host through the ref", async () => {
+    const onArrive = vi.fn();
+    const ref = createRef<OfficeControl>();
+    await mount(onArrive, ref);
+    let started = false;
+    await act(async () => {
+      started = ref.current!.walkTo("lesson");
+    });
+    expect(started).toBe(true);
+    expect(status()).toBe("Walking to the whiteboard…");
+    expect(onArrive).not.toHaveBeenCalled();
+    await finish(0);
+    expect(onArrive).toHaveBeenCalledWith("lesson");
+  });
+
+  it("refuses a walk the scene cannot show, so the host acts at once", async () => {
+    const onArrive = vi.fn();
+    const ref = createRef<OfficeControl>();
+    await mount(onArrive, ref);
+    fake.canWalk = false; // off-screen, reduced motion or already there
+    expect(ref.current!.walkTo("lesson")).toBe(false);
+    expect(fake.walks).toHaveLength(0);
+    expect(onArrive).not.toHaveBeenCalled();
   });
 });
