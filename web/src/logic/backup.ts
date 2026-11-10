@@ -1,0 +1,98 @@
+// Export, import, reset and safety copies (spec 7.4, 7.5, 7.6).
+import { CORRUPT_PREFIX, SAFETY_PREFIX, isPlainObject, validateV2, type StateV2 } from "./state";
+import { carryV1 } from "./migrate";
+import { keysWithPrefix, writeKey, type StorageLike } from "./storage";
+import type { Day } from "./dates";
+
+export const IMPORT_FAILED = "Import failed: not a valid progress file. Nothing changed.";
+export const CONFIRM_V2 = "Replace your current progress with this file?";
+export const CONFIRM_V1 = "Replace your NeetCode progress with this v1 file? Lesson progress is kept.";
+export const SAFETY_COPY_FAILED = "Could not keep a safety copy.";
+/** Safety copies kept after pruning. */
+export const SAFETY_KEEP = 3;
+
+export interface ExportFile {
+  /** The state with `lastExport = today`; the caller saves it. */
+  state: StateV2;
+  filename: string;
+  text: string;
+}
+
+/** Build the export file: `interview-quest-v2-YYYY-MM-DD.json`, pretty JSON, `lastExport = today`. */
+export function exportFile(current: StateV2, today: Day): ExportFile {
+  const state = { ...current, lastExport: today };
+  return { state, filename: `interview-quest-v2-${today}.json`, text: JSON.stringify(state, null, 2) };
+}
+
+export type ImportResult =
+  | { ok: true; kind: "v2"; state: StateV2; dropped: number; confirm: string }
+  | { ok: true; kind: "v1"; state: StateV2; dropped: 0; confirm: string }
+  | { ok: false; error: string };
+
+/**
+ * Parse an import file against the current state. Pure: writes nothing.
+ * v2 file → the whole state is replaced. v1 file → only the NeetCode fields are replaced;
+ * the current `lessons` and `recall` are kept. Anything else → `IMPORT_FAILED`.
+ */
+export function parseImport(text: string, current: StateV2): ImportResult {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return { ok: false, error: IMPORT_FAILED };
+  }
+  if (isPlainObject(raw) && raw.version === 2) {
+    const v = validateV2(raw);
+    if (!v) return { ok: false, error: IMPORT_FAILED };
+    return { ok: true, kind: "v2", state: v.state, dropped: v.dropped, confirm: CONFIRM_V2 };
+  }
+  const v1 = carryV1(raw);
+  if (!v1) return { ok: false, error: IMPORT_FAILED };
+  const { solved, shaky, reviews, lastExport } = v1;
+  return {
+    ok: true,
+    kind: "v1",
+    state: { ...current, solved, shaky, reviews, lastExport },
+    dropped: 0,
+    confirm: CONFIRM_V1,
+  };
+}
+
+const epochOf = (key: string) => {
+  const n = Number(key.slice(key.lastIndexOf("-") + 1));
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Safety copies, newest first. */
+export function safetyCopyKeys(storage: StorageLike | null): string[] {
+  return keysWithPrefix(storage, SAFETY_PREFIX).sort((a, b) => epochOf(b) - epochOf(a));
+}
+
+/** Raw copies of unreadable data (never pruned). */
+export function corruptKeys(storage: StorageLike | null): string[] {
+  return keysWithPrefix(storage, CORRUPT_PREFIX).sort((a, b) => epochOf(b) - epochOf(a));
+}
+
+/**
+ * Write `current` to `interview-quest-v2-before-<reason>-<epoch ms>` (best effort), then keep only
+ * the newest 3 safety copies. Returns the key written, or null when the write failed
+ * (tell the user `SAFETY_COPY_FAILED` and continue).
+ */
+export function writeSafetyCopy(
+  storage: StorageLike | null,
+  current: StateV2,
+  reason: "import" | "reset",
+  now: () => number = Date.now,
+): string | null {
+  const key = `${SAFETY_PREFIX}${reason}-${now()}`;
+  const ok = writeKey(storage, key, JSON.stringify(current));
+  for (const old of safetyCopyKeys(storage).slice(SAFETY_KEEP)) {
+    try {
+      storage?.removeItem(old);
+    } catch {
+      // best effort
+    }
+  }
+  return ok ? key : null;
+}
+
