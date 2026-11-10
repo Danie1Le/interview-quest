@@ -13,3 +13,17 @@ Default five labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for
 ### Domain docs
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Workflow
+
+- Main session = orchestrator. Never edits main directly.
+- Per task: builder subagent (own worktree, feature branch, opens PR) -> reviewer subagent runs `/code-review`, posts ONE GitHub review with inline comments -> fixer subagent fixes, replies in-thread, resolves threads -> orchestrator verifies (diff + tests/browser) -> `gh pr merge --squash`. One squash commit per PR on main.
+- Orchestrator picks model + effort per task by size:
+  - docs/small: Sonnet, low-medium.
+  - large UI/logic: Opus, high.
+  - review: Sonnet medium; Opus for big diffs.
+- Output style: caveman + ponytail.
+- Decisions locked:
+  - Tracker is local-only (open `app/index.html`).
+  - NeetCode sync is manual.
+  - No scheduled daily check-in.
