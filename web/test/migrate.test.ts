@@ -169,9 +169,11 @@ describe("storage event (several tabs)", () => {
     let renders = 0;
     store.subscribe(() => renders++);
 
+    expect(store.getSnapshot().external).toBe(0);
     const other = { ...seed(), lessons: { dns: { done: "2026-11-10" } } };
     target.dispatchEvent(storageEvent(STORAGE_KEY, JSON.stringify(other)));
     expect(store.getSnapshot().state).toEqual(other);
+    expect(store.getSnapshot().external).toBe(1); // Rewards rebaselines on this (#57)
     expect(renders).toBe(1);
 
     for (const ev of [
@@ -184,6 +186,7 @@ describe("storage event (several tabs)", () => {
       target.dispatchEvent(ev);
     }
     expect(store.getSnapshot().state).toEqual(other);
+    expect(store.getSnapshot().external).toBe(1); // ignored events do not count
     expect(renders).toBe(1);
 
     stop();
@@ -200,5 +203,6 @@ describe("storage event (several tabs)", () => {
     store.update((s) => ({ ...s, shaky: {} }));
     expect(store.getSnapshot().storageOk).toBe(false);
     expect(store.getSnapshot().state.shaky).toEqual({}); // kept in memory
+    expect(store.getSnapshot().external).toBe(0); // this tab's own writes are not external
   });
 });

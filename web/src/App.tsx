@@ -1,4 +1,5 @@
 import { TopBar } from "./components/TopBar";
+import { Rewards } from "./components/Rewards";
 import { useRoute, type Route } from "./router";
 import { Today } from "./screens/Today";
 import { Lesson } from "./screens/Lesson";
@@ -32,6 +33,7 @@ export function App() {
       <main>
         <Screen route={route} />
       </main>
+      <Rewards quiet={route.name === "backup"} />
     </div>
   );
 }

@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDay,
-  greeting,
+  lessonHeading,
   isFirstRun,
   lessonsDone,
   nextView,
-  roadmapBar,
   sectionPills,
   subline,
   warmupView,
   type TodayLesson,
 } from "../src/logic/today";
 import { setSolved } from "../src/logic/neetcode-list";
+import { worldMap } from "../src/logic/game";
+import { lessons } from "../src/content/lessons";
 import { ROADMAP } from "../src/content/roadmap";
 import { done, state } from "./session";
 
@@ -37,13 +38,13 @@ describe("formatDay", () => {
   });
 });
 
-describe("nextView and greeting (spec 4.1 states)", () => {
+describe("nextView and lessonHeading (spec 4.1 states)", () => {
   const MON = "2026-11-09";
 
   it("first run names Lesson 1", () => {
     const v = nextView(state(), written(10));
     expect(v).toMatchObject({ kind: "next", resume: null });
-    expect(greeting(v, MON)).toBe("Monday 9 November. Lesson 1: How to approach a system design interview.");
+    expect(lessonHeading(v)).toBe("Lesson 1: How to approach a system design interview");
   });
 
   it("resume: next Lesson has `at` and is not done", () => {
@@ -54,13 +55,13 @@ describe("nextView and greeting (spec 4.1 states)", () => {
   it("skips done Lessons", () => {
     const s = state({ lessons: done(["interview-approach", MON]) });
     const v = nextView(s, written(10));
-    expect(greeting(v, MON)).toBe("Monday 9 November. Lesson 2: Performance, scalability, latency, throughput.");
+    expect(lessonHeading(v)).toBe("Lesson 2: Performance, scalability, latency, throughput");
   });
 
   it("no Lessons written yet", () => {
     const v = nextView(state(), []);
     expect(v).toEqual({ kind: "none-written" });
-    expect(greeting(v, MON)).toBe("Monday 9 November. No Lessons written yet.");
+    expect(lessonHeading(v)).toBe("No Lessons written yet");
   });
 
   it("all written Lessons done, fewer than 31", () => {
@@ -68,13 +69,13 @@ describe("nextView and greeting (spec 4.1 states)", () => {
     const s = state({ lessons: done(...ten.map((l): [string, string] => [l.id, MON])) });
     const v = nextView(s, ten);
     expect(v).toEqual({ kind: "written-done", written: 10, more: 21 });
-    expect(greeting(v, MON)).toBe("Monday 9 November. All 10 written Lessons done.");
+    expect(lessonHeading(v)).toBe("All 10 written Lessons done");
   });
 
   it("all 31 done", () => {
     const v = nextView(state({ lessons: allDone() }), written(31));
     expect(v).toEqual({ kind: "all-done" });
-    expect(greeting(v, MON)).toBe("Monday 9 November. All 31 Lessons done.");
+    expect(lessonHeading(v)).toBe("All 31 Lessons done");
   });
 });
 
@@ -152,14 +153,18 @@ describe("warmupView", () => {
   });
 });
 
-describe("roadmapBar", () => {
-  it("one group per Stage, one cell per Lesson, done / next / todo", () => {
+describe("Roadmap strip (worldMap)", () => {
+  it("one group per Stage, one node per Lesson, done / here / todo", () => {
     const s = state({ lessons: done(["interview-approach", "2026-11-09"]) });
-    const bar = roadmapBar(s, "performance-scalability");
-    expect(bar).toHaveLength(8);
-    expect(bar.flatMap((g) => g.cells)).toHaveLength(31);
-    expect(bar[0].cells.slice(0, 3).map((c) => c.status)).toEqual(["done", "next", "todo"]);
-    expect(bar[0].short).toBe("Foundations");
+    const worlds = worldMap(s, lessons, "performance-scalability");
+    expect(worlds).toHaveLength(8);
+    expect(worlds.flatMap((w) => w.nodes)).toHaveLength(31);
+    expect(worlds[0].nodes.slice(0, 3).map((n) => [n.status, n.here])).toEqual([
+      ["done", false],
+      ["next", true],
+      ["todo", false],
+    ]);
+    expect(worlds[0].short).toBe("Foundations");
     expect(lessonsDone(s)).toBe(1);
   });
 });

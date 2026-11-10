@@ -1,11 +1,17 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="data:," />
     <title>Interview Quest</title>
+    <!-- Theme before first paint (src/theme.ts): dark unless this browser saved "light", so neither theme flashes. -->
+    <script>
+      try {
+        if (localStorage.getItem("interview-quest-v2-theme") === "light") document.documentElement.setAttribute("data-theme", "light");
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

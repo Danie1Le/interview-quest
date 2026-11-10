@@ -12,6 +12,11 @@ export interface Snapshot {
   readonly storageOk: boolean;
   /** Load warning (unreadable data), shown once to the user; null if none. */
   readonly warning: string | null;
+  /**
+   * Bumped each time a `storage` event from another tab replaces the state. Lets the UI tell an
+   * outside write (import, reset or work done elsewhere) from a change made in this tab.
+   */
+  readonly external: number;
 }
 
 /** Result of Import or Reset: the safety copy key, or null when it could not be written. */
@@ -54,14 +59,15 @@ function parseJson(text: string): unknown {
 
 export function createStore(storage: StorageLike | null, now: () => number = Date.now): Store {
   const loaded = load(storage, now);
-  let snap: Snapshot = { state: loaded.state, storageOk: loaded.storageOk, warning: loaded.warning };
+  let snap: Snapshot = { state: loaded.state, storageOk: loaded.storageOk, warning: loaded.warning, external: 0 };
   // Initial read failed: stored data may exist. Keep state in memory, never overwrite it.
   const readFailed = loaded.readFailed === true;
   const subs = new Set<() => void>();
 
   const set = (state: StateV2, persist: boolean) => {
     const storageOk = persist && !readFailed ? save(storage, state) : snap.storageOk;
-    snap = { ...snap, state, storageOk };
+    // Not persisted means it came from another tab.
+    snap = { ...snap, state, storageOk, external: persist ? snap.external : snap.external + 1 };
     subs.forEach((fn) => fn());
   };
 

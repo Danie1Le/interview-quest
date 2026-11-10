@@ -109,37 +109,43 @@ Global a11y rules:
 
 ### 4.1 Today (`#/`)
 
-Purpose: open on the next action.
+Purpose: open on the next action, as a quest board (#57). XP, levels, quests and badges are derived from the state (`web/src/logic/game.ts`); nothing new is saved.
 
 Contents, top to bottom:
 
-1. **Backup reminder banner** (only when rule 6.7 says so): "No backup yet" or "Last backup was <date>". Buttons: **Export** (primary), **Not today**. Not today hides it until the date changes (key `interview-quest-v2-reminder-dismissed` = today).
-2. **Greeting h1** (Newsreader): date + next Lesson. Example: "Monday 9 November. Lesson 1: How to approach a system design interview."
-3. **Subline** (muted): the pace line (rule 6.5) + streak. Example: "31 Lessons left, 31 study days to 14 December: on pace. 0-day streak."
-4. Grid, row 1:
-   - **Next Lesson panel** (8 of 12 columns, largest). Label "Next lesson · Stage N, <Stage title>". Lesson title (Newsreader 30 px). `summary` line. Section pills (Idea, Picture it, Trade-offs, Recall check, Say it; design and mock kinds show their own sections). Primary button "Start lesson · 30 min".
-   - **Warm-up panel** (4 columns). Label "Warm-up · N questions · M min". Up to 5 question previews with "from <Lesson title>". Secondary button **Do warm-up** (goes to `#/warmup`), text button **Skip today**.
-5. Grid, row 2:
-   - **NeetCode today panel** (6 columns). Label "NeetCode today · 60 min · <Phase name>". One row per picked problem: link to neetcode.io, pill "<Difficulty> · <category>", checkbox "Solved". Then "Review" rows for Shaky problems due (rule 6.4) with a **Reviewed** button. Footer "41 of 68 solved" (tabular figures).
-   - **Roadmap panel** (6 columns). Big count "6 of 31 Lessons". Segmented bar: 8 Stage segments, each split into one cell per Lesson (done = ink, next = accent, other = track). Short Stage names under the bar. Whole panel links to `#/roadmap`.
+1. **Banners** (only when needed): storage unavailable, unreadable saved data (Dismiss), backup reminder (rule 6.7): "No backup yet" or "Last backup was <date>", buttons **Export** (primary) and **Not today** (hides it until the date changes; key `interview-quest-v2-reminder-dismissed` = today).
+2. Slot for the office scene (#58), empty for now.
+3. **HUD** (panel): level badge and title (Intern, Junior, Engineer, Senior, Staff, Principal), total XP, XP bar (`role=progressbar`), "N XP to Level n+1", streak flame and count.
+4. Date (muted, "Tuesday 10 November") and **h1** (Newsreader): "Today's quests", or "Day cleared." when every Quest is done or a free clear. Right of it: "k of 3 done · +N XP today".
+5. First-run note and the `role=status` line (flash messages such as "Lesson 3 done.", export, Reviewed).
+6. Three-segment quest bar (done = ink), then three **Quest cards** in a list (three columns from 960 px, else stacked). Each card: label with icon, status dot, h2, body, XP chip ("+140 XP" open, "+130 XP earned" done) and status text.
+   - **Lesson quest**. Label "Lesson quest · Stage N, <Stage title>". h2 "Lesson N: <title>". `summary`, Mini-boss / Final boss tag for design / mock, section pills. Primary button "Start lesson · M min" or "Resume lesson · <section>". Done today: h2 names the Lesson finished, "Lesson done today.", secondary "Keep going · Lesson N+1".
+   - **Warm-up quest**. "N questions · M min", up to 5 previews "from <Lesson title>", **Do warm-up** (secondary, `#/warmup`) and **Skip today** (text).
+   - **NeetCode quest**. Label "NeetCode quest · 60 min · <Phase short name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed**. Footer "41 of 68 solved".
+7. Subline (muted): pace line (rule 6.5) + streak, e.g. "31 Lessons left, 31 study days to 14 December: on pace. 0-day streak."
+8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **Roadmap strip** (7 columns): "Roadmap · k of 31 Lessons", link "Open the map", 8 Stage groups (done = ink, next = accent, other = track; bosses as diamond / crown icons), "You are here: Lesson N, <title>" and "Next boss in N Lessons: …".
+
+Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, Phase complete, or no next Lesson). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day Phase 1 is finished the NeetCode Quest stays on the Phase 1 problems solved that day.
 
 States:
 
-- **First run** (no progress): greeting names Lesson 1. Warm-up panel: "Nothing to warm up yet. Questions you miss in a Recall check come back here." A one-line note under the subline: "Progress is saved in this browser only. Export it from Backup."
+- **First run** (no progress): Lesson quest names Lesson 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1: "Progress is saved in this browser only. Export it from Backup."
 - **Resume**: the next Lesson has `at` set and is not done. Button reads "Resume lesson · <section name>". Opens the Lesson scrolled to that section.
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
-- **Warm-up skipped**: panel collapses to one line "Warm-up skipped. N questions still due." with **Do it now**. Skip state is per day (key `interview-quest-v2-warmup-skipped` = today). Skipping changes no recall data.
-- **Next Lesson file not written yet** (content tickets land one Stage at a time): next Lesson = lowest-order not-done Lesson that has a file. If none have a file, the panel says "No Lessons written yet."
-- **All written Lessons done, fewer than 31**: `nextLesson` is null but `lessonsLeft > 0`. h1 "All N written Lessons done." (N = Lessons with a file). The Next Lesson panel says "All N written Lessons done. M more coming." with a link to the Roadmap. The pace line still counts all 31.
-- **All Lessons done**: h1 "All 31 Lessons done." Next Lesson panel becomes "Roadmap complete. Re-read any Lesson from the Roadmap." with a link. Warm-up and NeetCode panels keep working.
-- **All NeetCode done** (Phase 2 complete): NeetCode panel says "All 150 solved." Reviews still show.
-- **Sunday**: subline adds "Sunday is a rest day." Panels work as normal.
+- **Warm-up skipped**: "Warm-up skipped. N questions still due." with **Do it now** (focus moves there). Skip state is per day (key `interview-quest-v2-warmup-skipped` = today). Skipping changes no recall data.
+- **Next Lesson file not written yet**: next Lesson = lowest-order not-done Lesson that has a file. If none have a file, the Lesson quest h2 is "No Lessons written yet".
+- **All written Lessons done, fewer than 31**: h2 "All N written Lessons done", "M more coming." and a link to the Roadmap. The pace line still counts all 31.
+- **All Lessons done**: h2 "All 31 Lessons done", "Roadmap complete. Re-read any Lesson from the Roadmap." with a link. Warm-up and NeetCode keep working.
+- **All NeetCode done** (Phase 2 complete): NeetCode quest says "All 150 solved." Reviews still show.
+- **Sunday**: subline adds "Sunday is a rest day."
 - **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
 
-Keyboard: Tab order follows reading order (banner, Next Lesson, Warm-up, NeetCode, Roadmap). No custom shortcuts.
+**Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today."), only when XP, level or Day cleared goes up in this tab during the session, including after Finish on the Lesson page. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
 
-On phones (< 820 px): one column, panels in the same order, h1 34 px.
+Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, Lesson, Warm-up, NeetCode, trophy shelf, Roadmap strip). No custom shortcuts.
+
+On phones (< 820 px): one column in the same order, h1 34 px.
 
 ### 4.2 Lesson (`#/lesson/<id>`)
 
@@ -181,13 +187,16 @@ Keyboard and a11y: Show answer, Missed it, Got it, Change and Finish are buttons
 
 ### 4.4 Roadmap (`#/roadmap`)
 
-- h1 "Roadmap". Subline "6 of 31 Lessons done" + pace line.
-- 8 Stage blocks in order. Each: "Stage N · <title>", "k of n" count, then one row per Lesson:
-  - Node: circle with the Lesson number. Done = ink fill with a check; next = accent ring + "Next" tag; in progress (`at` set or marks exist, not done) = "Resume" tag; not started = `--control-border` outline; not written = muted, "Not written yet", not a link.
-  - Title (link to `#/lesson/<id>`), `minutes`, kind tag for `design` / `mock`.
+A world map (#57): each Stage is a world on a vertical path.
+
+- h1 "Roadmap" (Newsreader). Subline "6 of 31 Lessons done." + pace line. Then "You are here: World N, Lesson M." and "Next boss in K Lessons: Lesson X, <title>." ("Boss fight next: …" when it is the next Lesson). All done: "All worlds cleared."
+- A list of 8 worlds. Each: world badge on the path (done = ink with a check, current = accent ring, other = muted; badge and path hidden under 480 px), panel with h2 "World N · <short>", "k of n" or "Cleared", "Stage N: <title>", then the node row and a title list.
+  - Node row (a list, never wraps): circle for a Lesson, diamond for a `design` Lesson (mini-boss), crown tile for Lesson 31 (final boss, "Final boss" under it). Done = ink fill (check on circles); next = accent ring that pulses, with a "You are here" tag; not started = `--control-border` outline; not written = muted, not a link. Short connectors between nodes (ink after a done node, else track). Nodes shrink under 480 px so the longest world fits at 360 px.
+  - Each written node is a link to `#/lesson/<id>` named "Lesson N: <title>[, mini-boss | final boss][, done | next | resume]".
+  - Title list under the row, for sighted readers (`aria-hidden`, links with `tabIndex=-1`): number, title (check when done), "Next" / "Resume" / "Not written yet" tag, `minutes`.
 - All written Lessons are links (soft lock).
-- The Stage containing the next Lesson is expanded and scrolled into view on open; others are expanded too (31 rows is short; no accordion).
-- Keyboard: Lessons are links in a list (`<ol>`), so Tab moves through them.
+- The world holding the next Lesson is scrolled into view on open.
+- Keyboard: Tab moves through the node links in Roadmap order.
 
 ### 4.5 NeetCode (`#/neetcode`)
 
@@ -762,7 +771,9 @@ Source: branch `prototype/visual-style`, `prototype/visual-style/index.html`, `.
 
 ### 10.1 Colour tokens
 
-Defined as CSS variables on `:root`, mapped into Tailwind theme colours. Dark values apply under `@media (prefers-color-scheme: dark)`.
+Defined as CSS variables on `:root`, mapped into Tailwind theme colours. Since #57 dark is the default (`:root`) and light applies under `:root[data-theme="light"]`; a sun/moon button in the top bar switches them and this browser remembers the choice under `interview-quest-v2-theme` (`"dark" | "light"`, missing = dark). An inline script in `index.html` sets `data-theme` before first paint. Diagrams follow the same theme, not the OS setting.
+
+Game layer (#57): `--xp` is a warm gold (`#e8b85a` dark, `#765300` light) used only for XP, levels, the streak flame and earned badges (`text-xp`, `bg-xp/15`). Gold on its own 15% chip over `--surface` is 6.33 (dark) and 5.06 (light).
 
 | Role | Variable | Light | Dark | Used for |
 |---|---|---|---|---|
@@ -779,7 +790,7 @@ Defined as CSS variables on `:root`, mapped into Tailwind theme colours. Dark va
 
 - Teal is the only accent. This list is complete; teal appears nowhere else (acceptance criterion 12 checks it):
   1. Section strip filled segments (Lesson page).
-  2. Roadmap next node ring and the Roadmap panel's segmented-bar "next" cell.
+  2. The next Lesson on the Roadmap: the world map's next node ring (pulsing) and current world badge ring, and the Roadmap strip's "next" cell and boss icon on Today.
   3. **Show answer** and **Show model answer** text buttons.
   4. The interview callout's 3 px left rule.
   5. The focus ring on every control.
@@ -795,7 +806,7 @@ Defined as CSS variables on `:root`, mapped into Tailwind theme colours. Dark va
 
 ### 10.2 Type
 
-- `Newsreader` (400, 500): greeting h1 44 px / 1.15 (34 px under 820 px), Lesson h1 40 px (34 px phones), Lesson card title on Today 30 px / 1.2, section h2 22 px / 1.3 weight 500. Nowhere else.
+- `Newsreader` (400, 500): Today and Roadmap h1 44 px / 1.15 (34 px under 820 px), Lesson h1 40 px (34 px phones), quest card h2 on Today 24 px / 1.2, world h2 on the Roadmap 22 px, level number in the HUD, toast titles, section h2 22 px / 1.3 weight 500. Nowhere else.
 - `Public Sans` (400, 500, 600): everything else, 15 px / 1.55.
 - Labels 13 px muted. Pills 12 px. Stage short names under the bar 12 px (prototype used 11 px; raised for legibility).
 - Tabular figures (`font-variant-numeric: tabular-nums`) for every count, date and minute value.
@@ -816,11 +827,11 @@ Defined as CSS variables on `:root`, mapped into Tailwind theme colours. Dark va
 - Small pill (difficulty, kind): 12 px text, padding 2 px 8 px, `--ground` fill, `--muted` text.
 - Row lists: 12 px vertical padding, 1 px `--border` top rule except the first row.
 - Section strip: 4 px tall segments, radius 2 px, 6 px gap, sticky top with `--ground` behind it.
-- Segmented Roadmap bar: 8 Stage groups, 6 px gap between groups, 2 px gap between cells, cells 8 px tall, radius 4 px.
+- Roadmap strip on Today: 8 Stage groups in a 4-column grid, 3 px gap between cells, cells 8 px tall, radius 4 px; bosses as 12-16 px icons.
 
 ### 10.4 Components
 
-Shell (top bar + nav), Panel, Button (primary/secondary/text), Pill, SectionStrip, SegmentedBar, RecallCard (question, reveal, marks, Change), TradeoffPanels, InterviewCallout, LessonNode (Roadmap), ProblemRow (NeetCode), Banner (backup / storage / corrupt), LiveRegion (status messages), MermaidDiagram.
+Shell (top bar + nav + ThemeToggle), Panel, Button (primary/secondary/text), Pill, SectionStrip, RecallCard (question, reveal, marks, Change), TradeoffPanels, InterviewCallout, ProblemRow (NeetCode), Banner (backup / storage / corrupt), LiveRegion (status messages), MermaidDiagram. Game layer (#57): Hud, QuestCard (LessonQuest, WarmupQuest, NeetCodeQuest), XpChip, LevelBar, Flame, BadgeIcon, TrophyShelf, RoadmapStrip, MapNode (world map), Rewards (pop + toasts).
 
 ### 10.5 Mermaid theme
 
@@ -882,7 +893,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 - [ ] Build fails on a Lesson file with a missing required field, missing heading or duplicate question id; warns on length limits.
 - [ ] First run with v1 data present: NeetCode solved, Shaky and reviews match v1; `interview-quest-v1` unchanged.
 - [ ] First run with no v1 data: Phase 1 shows 32 solved.
-- [ ] Today opens on the next action: greeting names the next Lesson, pace line and streak are correct.
+- [ ] Today opens on the next action: the Lesson quest names the next Lesson; pace line, streak, XP and level are correct.
 - [ ] Half-read Lesson shows Resume and reopens at the saved section with marks kept.
 - [ ] Finish lesson is disabled until all questions are marked; after Finish the Roadmap node shows done.
 - [ ] Missed questions appear in the Warm-up the next day; Got it twice retires them; max 5 per day.

@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { mermaidConfig, withClassDefs, type DiagramTokens } from "../content/mermaid";
+import { currentTheme, useTheme } from "../theme";
 
 // Client-side Mermaid render with the spec 10.5 theme. Mermaid is imported
 // dynamically: vite-plugin-singlefile still inlines it into dist/index.html,
@@ -16,7 +17,7 @@ function readTokens(): DiagramTokens {
     accent: v("accent"),
     danger: v("danger"),
     onInk: v("on-ink"),
-    dark: window.matchMedia("(prefers-color-scheme: dark)").matches,
+    dark: currentTheme() === "dark",
   };
 }
 
@@ -37,19 +38,6 @@ function renderSvg(code: string): Promise<string> {
   return job;
 }
 
-const DARK = "(prefers-color-scheme: dark)";
-
-function subscribeScheme(onChange: () => void): () => void {
-  const mq = window.matchMedia(DARK);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-}
-
-/** True while the OS colour scheme is dark; the CSS tokens switch on the same query. */
-function useDarkScheme(): boolean {
-  return useSyncExternalStore(subscribeScheme, () => window.matchMedia(DARK).matches);
-}
-
 type View = { kind: "loading" } | { kind: "svg"; svg: string } | { kind: "error" };
 
 /**
@@ -57,11 +45,12 @@ type View = { kind: "loading" } | { kind: "svg"; svg: string } | { kind: "error"
  * aria-label, and is shown in a muted panel if the diagram fails to render.
  */
 export function MermaidDiagram({ code, alt }: { code: string; alt: string | null }) {
-  const dark = useDarkScheme();
+  // The app theme (top bar toggle), not the OS scheme: the CSS tokens follow `data-theme`.
+  const dark = useTheme() === "dark";
   const [view, setView] = useState<View>({ kind: "loading" });
   const box = useRef<HTMLDivElement>(null);
 
-  // Re-render when the code or the colour scheme changes. The old SVG stays until the new one is ready.
+  // Re-render when the code or the theme changes. The old SVG stays until the new one is ready.
   useEffect(() => {
     let live = true;
     renderSvg(code).then(

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-/** A notice above the greeting: backup reminder, storage or load warning (spec 4.1, 10.4). */
+/** A notice above the quest board: backup reminder, storage or load warning (spec 4.1, 10.4). */
 export function Banner({ label, children, actions }: { label: string; children: ReactNode; actions?: ReactNode }) {
   return (
     <div

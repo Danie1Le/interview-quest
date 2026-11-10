@@ -47,3 +47,32 @@ _Avoid_: Chain, run
 **Pace**:
 How far ahead or behind the learner is, comparing Lessons left with study days (Monday to Saturday) left until 2026-12-14.
 _Avoid_: Schedule, deadline status, progress
+
+## Game layer
+
+Derived from the saved progress on every render; nothing here is stored (rules in `web/src/logic/game.ts`).
+
+**XP**:
+Points earned for finished Lessons, Recall check questions got, Warm-up answers, NeetCode solves and Shaky reviews.
+_Avoid_: Score, points
+
+**Level**:
+A rank reached at 50·n·(n−1) XP, with a title from Intern to Principal.
+_Avoid_: Rank, tier
+
+**Quest**:
+One of the three daily goals on Today: the Lesson, the Warm-up and the NeetCode problems. A Quest with nothing to do is a free clear.
+_Avoid_: Task, mission, goal
+
+**Day cleared**:
+Every Quest of the day is done or a free clear. A skipped Warm-up does not count.
+_Avoid_: Perfect day
+
+**Badge**:
+One of 22 trophies for milestones (Stages, streaks, solve counts, habits). Once earned it stays earned.
+_Avoid_: Achievement, trophy (the shelf holds Badges)
+
+**World**:
+A Stage shown on the Roadmap's world map. Design Lessons are mini-bosses; Lesson 31 is the final boss.
+_Avoid_: Level (that word is for XP)
+

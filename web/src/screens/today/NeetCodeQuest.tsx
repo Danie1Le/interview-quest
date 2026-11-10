@@ -1,10 +1,14 @@
-import { useId, useRef } from "react";
+import { useRef } from "react";
 import { useAppState, useStore } from "../../StateProvider";
+import type { Lesson } from "../../content/lessons";
 import type { Day } from "../../logic/dates";
+import { XP_RULES, type Quest } from "../../logic/game";
 import { currentPhase, markReviewed, reviewQueue, todayPicks } from "../../logic/neetcode";
 import { setSolved } from "../../logic/neetcode-list";
 import { DIFFICULTY_NAME, type Problem } from "../../data/neetcode";
-import { label, link, pill, row, secondary } from "./ui";
+import { CodeIcon } from "../../components/icons";
+import { QuestCard } from "./QuestCard";
+import { link, pill, secondary } from "./ui";
 
 function ProblemLink({ p }: { p: Problem }) {
   return (
@@ -15,11 +19,24 @@ function ProblemLink({ p }: { p: Problem }) {
   );
 }
 
-/** Row 2, 6 columns: today's NeetCode picks and Shaky reviews (spec 4.1, rule 6.4). */
-export function NeetCodePanel({ today, onStatus }: { today: Day; onStatus: (message: string) => void }) {
+function statusText(quest: Quest<Lesson>): string {
+  switch (quest.status) {
+    case "done":
+      return "Cleared";
+    case "free":
+      return "Phase complete: free clear";
+    case "skipped":
+    case "todo":
+      return `${quest.progress.done} of ${quest.progress.total} solved today`;
+  }
+}
+
+const row = "border-t border-border py-2.5 first:border-t-0";
+
+/** NeetCode quest (spec 4.1, rule 6.4): today's picks with Solved checkboxes, then Shaky reviews. */
+export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest<Lesson>; today: Day; onStatus: (message: string) => void }) {
   const store = useStore();
   const { state } = useAppState();
-  const id = useId();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const phase = currentPhase(state);
   const done = state.solved[phase.id];
@@ -34,22 +51,27 @@ export function NeetCodePanel({ today, onStatus }: { today: Day; onStatus: (mess
   };
 
   return (
-    <section aria-labelledby={id} className="col-span-12 rounded-panel bg-surface p-6 min-[820px]:col-span-6">
-      <h2 id={id} ref={headingRef} tabIndex={-1} className={`${label} tabular-nums`}>
-        NeetCode today · 60 min · {phase.name}
-      </h2>
+    <QuestCard
+      quest={quest}
+      Icon={CodeIcon}
+      label={`NeetCode quest · 60 min · ${phase.short}`}
+      heading="NeetCode"
+      headingRef={headingRef}
+      status={statusText(quest)}
+    >
       {picks.length === 0 ? (
-        <p className="m-0 tabular-nums">All {phase.problems.length} solved.</p>
+        <p className="m-0 text-muted tabular-nums">All {phase.problems.length} solved.</p>
       ) : (
-        <ul className="m-0 list-none p-0">
+        <ul className="mt-1 mb-0 list-none p-0">
           {picks.map((p) => (
-            <li key={p.slug} className={`${row} flex flex-wrap items-center justify-between gap-x-4 gap-y-2`}>
+            <li key={p.slug} className={`${row} flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5`}>
               <ProblemLink p={p} />
-              <span className="flex flex-wrap items-center gap-3">
+              <span className="flex flex-wrap items-center gap-2">
                 <span className={pill}>
                   {DIFFICULTY_NAME[p.difficulty]} · {p.category}
                 </span>
-                <label className="inline-flex cursor-pointer items-center gap-2 text-[13px]">
+                <span className="text-[12px] font-semibold text-xp tabular-nums">+{XP_RULES.solve[p.difficulty]}</span>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[13px]">
                   <input
                     type="checkbox"
                     className="size-4 cursor-pointer accent-[var(--text)]"
@@ -69,17 +91,12 @@ export function NeetCodePanel({ today, onStatus }: { today: Day; onStatus: (mess
       )}
       {reviews.length > 0 && (
         <>
-          <h3 className="mt-5 mb-1 text-[13px] font-normal text-muted">Review</h3>
+          <h3 className="mt-4 mb-1 text-[13px] font-normal text-muted">Review</h3>
           <ul className="m-0 list-none p-0">
             {reviews.map((p) => (
-              <li key={p.slug} className={`${row} flex flex-wrap items-center justify-between gap-x-4 gap-y-2`}>
+              <li key={p.slug} className={`${row} flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5`}>
                 <ProblemLink p={p} />
-                <button
-                  type="button"
-                  className={secondary}
-                  aria-label={`Reviewed: ${p.name}`}
-                  onClick={() => review(p)}
-                >
+                <button type="button" className={secondary} aria-label={`Reviewed: ${p.name}`} onClick={() => review(p)}>
                   Reviewed
                 </button>
               </li>
@@ -92,6 +109,6 @@ export function NeetCodePanel({ today, onStatus }: { today: Day; onStatus: (mess
           {solved} of {phase.problems.length} solved
         </p>
       )}
-    </section>
+    </QuestCard>
   );
 }

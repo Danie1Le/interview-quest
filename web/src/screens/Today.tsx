@@ -1,18 +1,32 @@
-// Today screen (spec 4.1): open on the next action.
+// Today screen (spec 4.1, #57 quest board): open on the next action, as three daily quests.
 import { useEffect, useRef, useState } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { lessons } from "../content/lessons";
 import { needsBackupReminder } from "../logic/reminder";
 import { REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
-import { formatDay, greeting, isFirstRun, nextView, subline, warmupView } from "../logic/today";
+import { formatDay, isFirstRun, lessonsDone, nextView, subline, warmupView } from "../logic/today";
+import { streak } from "../logic/streak";
+import {
+  badges,
+  dayCleared,
+  levelOf,
+  nextBoss,
+  questCleared,
+  quests,
+  worldMap,
+  xpBreakdown,
+  xpToday,
+} from "../logic/game";
 import { useToday } from "../hooks/useToday";
 import { takeFlash } from "../flash";
 import { downloadText } from "../download";
 import { Banner } from "./today/Banner";
-import { NextLessonPanel } from "./today/NextLessonPanel";
-import { WarmupPanel } from "./today/WarmupPanel";
-import { NeetCodePanel } from "./today/NeetCodePanel";
-import { RoadmapPanel } from "./today/RoadmapPanel";
+import { Hud } from "./today/Hud";
+import { LessonQuest } from "./today/LessonQuest";
+import { WarmupQuest } from "./today/WarmupQuest";
+import { NeetCodeQuest } from "./today/NeetCodeQuest";
+import { TrophyShelf } from "./today/TrophyShelf";
+import { RoadmapStrip } from "./today/RoadmapStrip";
 import { useDayFlag } from "./today/useDayFlag";
 import { link, primary, textBtn } from "./today/ui";
 
@@ -36,9 +50,16 @@ export function Today() {
   }, []);
 
   const view = nextView(state, lessons);
+  const [lessonQ, warmupQ, neetcodeQ] = quests(state, lessons, today, warmupSkipped);
+  const qs = [lessonQ, warmupQ, neetcodeQ];
+  const cleared = dayCleared(qs);
+  const xp = xpBreakdown(state, lessons);
+  const nextOrder = view.kind === "next" ? view.lesson.order : null;
+  const worlds = worldMap(state, lessons, view.kind === "next" ? view.lesson.id : null);
+  const here = worlds.flatMap((w) => w.nodes).find((n) => n.here) ?? null;
   const showReminder = needsBackupReminder(state, today) && !reminderDismissed;
 
-  // A banner button removes its banner: move focus to the greeting.
+  // A banner button removes its banner: move focus to the h1.
   const focusH1 = () => setTimeout(() => h1Ref.current?.focus(), 0);
 
   const doExport = () => {
@@ -106,15 +127,27 @@ export function Today() {
         </Banner>
       )}
 
-      <h1
-        id="today-h1"
-        ref={h1Ref}
-        tabIndex={-1}
-        className="m-0 mb-2 font-serif text-[34px] leading-[1.15] font-normal tracking-[-0.01em] tabular-nums min-[820px]:text-[44px]"
-      >
-        {greeting(view, today)}
-      </h1>
-      <p className="m-0 text-muted tabular-nums">{subline(state, today)}</p>
+      {/* Office scene (#58) mounts here */}
+
+      <Hud xp={xp.total} lvl={levelOf(xp.total)} streak={streak(state, today)} />
+
+      <div className="mt-10 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div>
+          <p className="m-0 text-[13px] text-muted tabular-nums">{formatDay(today)}</p>
+          <h1
+            id="today-h1"
+            ref={h1Ref}
+            tabIndex={-1}
+            className="m-0 font-serif text-[34px] leading-[1.15] font-normal tracking-[-0.01em] min-[820px]:text-[44px]"
+          >
+            {cleared ? "Day cleared." : "Today’s quests"}
+          </h1>
+        </div>
+        <p className="m-0 text-muted tabular-nums">
+          <span className="font-semibold text-text">{qs.filter(questCleared).length} of 3</span> done ·{" "}
+          <span className="font-semibold text-xp">+{xpToday(state, lessons, today)} XP</span> today
+        </p>
+      </div>
       {storageOk && isFirstRun(state) && (
         <p className="mt-2 mb-0 text-[13px] text-muted">
           Progress is saved in this browser only. Export it from{" "}
@@ -128,15 +161,26 @@ export function Today() {
         {status && <span className="mt-2 block">{status}</span>}
       </p>
 
-      <div className="mt-8 grid grid-cols-12 gap-4">
-        <NextLessonPanel view={view} />
-        <WarmupPanel
+      <div aria-hidden="true" className="mt-4 grid grid-cols-3 gap-1.5">
+        {qs.map((q) => (
+          <span key={q.id} className={`h-1.5 rounded-full ${questCleared(q) ? "bg-text" : "bg-track"}`} />
+        ))}
+      </div>
+      <ol aria-label="Today's quests" className="mt-5 mb-0 grid list-none grid-cols-1 gap-4 p-0 min-[960px]:grid-cols-3">
+        <LessonQuest quest={lessonQ} view={view} />
+        <WarmupQuest
+          quest={warmupQ}
           view={warmupView(state, lessons, today, warmupSkipped)}
           onSkip={() => setWarmupSkipped(true)}
           onUnskip={() => setWarmupSkipped(false)}
         />
-        <NeetCodePanel today={today} onStatus={setStatus} />
-        <RoadmapPanel state={state} nextId={view.kind === "next" ? view.lesson.id : null} />
+        <NeetCodeQuest quest={neetcodeQ} today={today} onStatus={setStatus} />
+      </ol>
+      <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">{subline(state, today)}</p>
+
+      <div className="mt-10 grid grid-cols-1 gap-4 min-[820px]:grid-cols-12">
+        <TrophyShelf badges={badges(state)} xp={xp} />
+        <RoadmapStrip worlds={worlds} done={lessonsDone(state)} here={here} boss={nextBoss(worlds, nextOrder)} />
       </div>
     </section>
   );

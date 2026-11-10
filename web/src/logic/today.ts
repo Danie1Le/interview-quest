@@ -1,12 +1,11 @@
 // What the Today screen shows (spec 4.1), as pure functions of the state, the written Lessons and today.
 import { addDays, weekday, type Day } from "./dates";
-import { isDone, nextLesson, resumeSection, type LessonRef } from "./lesson";
+import { nextLesson, resumeSection, type LessonRef } from "./lesson";
 import { lessonsLeft, paceLine, TOTAL_LESSONS } from "./pace";
 import { streak } from "./streak";
 import { nextWarmupDue, warmupDue, warmupList, type WarmupItem } from "./warmup";
 import type { SectionKey, StateV2 } from "./state";
 import type { LessonKind } from "../content/types";
-import { ROADMAP } from "../content/roadmap";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = [
@@ -72,18 +71,20 @@ export function nextView<L extends TodayLesson>(state: StateV2, written: readonl
   return { kind: "written-done", written: written.length, more: left };
 }
 
-/** Greeting h1: "Monday 9 November. Lesson 1: How to approach a system design interview." */
-export function greeting(view: NextView<TodayLesson>, today: Day): string {
-  const date = formatDay(today);
+/**
+ * Lesson quest heading on Today: "Lesson 1: How to approach a system design interview", or the
+ * state when there is no next Lesson (spec 4.1 states).
+ */
+export function lessonHeading(view: NextView<TodayLesson>): string {
   switch (view.kind) {
     case "next":
-      return `${date}. Lesson ${view.lesson.order}: ${view.lesson.title}.`;
+      return `Lesson ${view.lesson.order}: ${view.lesson.title}`;
     case "none-written":
-      return `${date}. No Lessons written yet.`;
+      return "No Lessons written yet";
     case "written-done":
-      return `${date}. All ${view.written} written Lessons done.`;
+      return `All ${view.written} written Lessons done`;
     case "all-done":
-      return `${date}. All ${TOTAL_LESSONS} Lessons done.`;
+      return `All ${TOTAL_LESSONS} Lessons done`;
   }
 }
 
@@ -133,26 +134,6 @@ export function warmupView<L extends LessonRef>(
   // Capped at 5 with more still due: those come back tomorrow.
   const next = warmupDue(state, written, today).length > 0 ? addDays(today, 1) : nextWarmupDue(state, written, today);
   return { kind: "done", next };
-}
-
-export type CellStatus = "done" | "next" | "todo";
-
-export interface BarStage {
-  n: number;
-  short: string;
-  cells: { id: string; status: CellStatus }[];
-}
-
-/** The Roadmap panel's segmented bar: one group per Stage, one cell per Lesson. */
-export function roadmapBar(state: StateV2, nextId: string | null): BarStage[] {
-  return ROADMAP.stages.map((s) => ({
-    n: s.n,
-    short: s.short,
-    cells: s.lessons.map((l) => ({
-      id: l.id,
-      status: isDone(state, l.id) ? "done" : l.id === nextId ? "next" : "todo",
-    })),
-  }));
 }
 
 /** Lessons done, out of 31. */
