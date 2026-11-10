@@ -137,6 +137,7 @@ describe("error rules (5.4): the build fails and the Lesson is dropped", () => {
     ["err-empty-recall.md", [/`recall` must not be empty on a concept Lesson/]],
     ["err-mock-recall.md", [/`recall` must be absent or empty on a mock Lesson/], "31-mock-interview.md"],
     ["err-bad-mermaid.md", [/Mermaid block does not parse/]],
+    ["err-unbundled-mermaid.md", [/Mermaid block uses a mindmap diagram \(cytoscape\), which the app does not bundle\. Use a flowchart\/sequence\/class\/state diagram, or the SVG escape hatch/]],
     ["err-missing-svg.md", [/Diagram file not found: \.\.\/diagrams\/missing\.svg/]],
   ];
   for (const [name, expected, as] of cases) {

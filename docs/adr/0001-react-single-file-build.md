@@ -1,6 +1,6 @@
 # React with a build step, bundled into one HTML file
 
-v2 is written in React + TypeScript + Tailwind and built with Vite. `vite-plugin-singlefile` inlines all JavaScript, CSS, fonts and Lesson content into one file, `web/dist/index.html`, so the app still opens by double-click from disk with no server, like v1. v1 used plain classic `<script>` files with no build, which kept setup at zero but made a growing UI (six screens, 31 Lessons of Markdown, Mermaid diagrams, typed state with migration) hard to change safely. We accept a Node toolchain, a build before every use, and a large file (Mermaid alone adds about 1-2 MB) in exchange for components, type checks, unit tests with Vitest, and a build-time linter that rejects broken Lesson files.
+v2 is written in React + TypeScript + Tailwind and built with Vite. `vite-plugin-singlefile` inlines all JavaScript, CSS, fonts and Lesson content into one file, `web/dist/index.html`, so the app still opens by double-click from disk with no server, like v1. v1 used plain classic `<script>` files with no build, which kept setup at zero but made a growing UI (six screens, 31 Lessons of Markdown, Mermaid diagrams, typed state with migration) hard to change safely. We accept a Node toolchain, a build before every use, and a large file (Mermaid alone was estimated at 1-2 MB; measured 3.2 MB single-file with its optional libraries stubbed, see PR #44) in exchange for components, type checks, unit tests with Vitest, and a build-time linter that rejects broken Lesson files.
 
 ## Considered Options
 

@@ -16,8 +16,9 @@ import {
   type RoadmapEntry,
   type SourceFile,
 } from "./load.ts";
+import { unbundledFeature, withClassDefs, type DiagramTokens } from "./mermaid.ts";
 
-type Mermaid = { parse(text: string): Promise<unknown> };
+type Mermaid = { parse(text: string): Promise<{ diagramType: string }> };
 let mermaidPromise: Promise<Mermaid> | undefined;
 
 /** Import Mermaid once, after giving it the DOM globals it expects. */
@@ -35,18 +36,17 @@ function loadMermaid(): Promise<Mermaid> {
   return mermaidPromise;
 }
 
-// Same class names as spec 10.5, so a typo in a classDef-related line fails here, not in the browser.
-const CLASS_DEFS = [
-  "classDef main fill:#0f766e,stroke:#0f766e,color:#ffffff",
-  "classDef fail fill:#ffffff,stroke:#b91c1c,color:#b91c1c,stroke-dasharray:4 3",
-  "classDef mainEdge stroke:#0f766e,stroke-width:2px,fill:none",
-  "classDef failEdge stroke:#b91c1c,stroke-dasharray:4 4,fill:none",
-].join("\n");
-
-function withClassDefs(code: string): string {
-  const first = code.split("\n").find((l) => l.trim() !== "" && !l.trim().startsWith("%%"));
-  return first && /^(flowchart|graph)\b/.test(first.trim()) ? `${code}\n${CLASS_DEFS}` : code;
-}
+// Same class defs the app appends (spec 10.5), so a typo in a classDef-related line fails here, not in the browser.
+// Colours only need to be valid; the light tokens (spec 10.1) are used.
+const LINT_TOKENS: DiagramTokens = {
+  ground: "#ffffff",
+  surface: "#f4f3f1",
+  text: "#1f201d",
+  accent: "#1b6e66",
+  danger: "#c4242a",
+  onInk: "#ffffff",
+  dark: false,
+};
 
 /** Run `mermaid.parse` on each block. Skips loading Mermaid when there are none. */
 export async function checkMermaid(blocks: readonly MermaidBlock[]): Promise<Diagnostic[]> {
@@ -55,7 +55,9 @@ export async function checkMermaid(blocks: readonly MermaidBlock[]): Promise<Dia
   const out: Diagnostic[] = [];
   for (const b of blocks) {
     try {
-      await mermaid.parse(withClassDefs(b.code));
+      const { diagramType } = await mermaid.parse(withClassDefs(b.code, LINT_TOKENS));
+      const feature = unbundledFeature(b.code, diagramType);
+      if (feature) out.push({ file: b.file, level: "error", message: `Mermaid block uses ${feature}, which the app does not bundle. Use a flowchart/sequence/class/state diagram, or the SVG escape hatch (5.3)` });
     } catch (e) {
       const msg = (e instanceof Error ? e.message : String(e)).trim().replace(/\n/g, "\n    ");
       out.push({ file: b.file, level: "error", message: `Mermaid block does not parse:\n    ${msg}` });
