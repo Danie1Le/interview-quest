@@ -16,6 +16,7 @@ import {
   worldMap,
   xpBreakdown,
   xpToday,
+  questById,
 } from "../logic/game";
 import { arriveAction, clickIntent, officeQuests, type Intent } from "../logic/office";
 import { useToday } from "../hooks/useToday";
@@ -62,8 +63,10 @@ export function Today() {
   }, []);
 
   const view = nextView(state, lessons);
-  const [lessonQ, warmupQ, neetcodeQ] = quests(state, lessons, today, warmupSkipped);
-  const qs = [lessonQ, warmupQ, neetcodeQ];
+  const qs = quests(state, lessons, today, warmupSkipped);
+  const warmupQ = questById(qs, "warmup");
+  const neetcodeQ = questById(qs, "neetcode");
+  const lessonQ = questById(qs, "lesson");
   const cleared = dayCleared(qs);
   const xp = xpBreakdown(state, lessons);
   const nextOrder = view.kind === "next" ? view.lesson.order : null;
@@ -215,7 +218,6 @@ export function Today() {
         ))}
       </div>
       <ol aria-label="Today's quests" className="mt-5 mb-0 grid list-none grid-cols-1 gap-4 p-0 min-[960px]:grid-cols-3">
-        <LessonQuest quest={lessonQ} view={view} onGo={walkThen("lesson")} />
         <WarmupQuest
           quest={warmupQ}
           view={warmup}
@@ -224,6 +226,7 @@ export function Today() {
           onGo={walkThen("warmup")}
         />
         <NeetCodeQuest quest={neetcodeQ} today={today} onStatus={setStatus} />
+        <LessonQuest quest={lessonQ} view={view} onGo={walkThen("lesson")} />
       </ol>
       <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">{subline(state, today)}</p>
 

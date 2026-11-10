@@ -1,23 +1,19 @@
 // What the office scene on Today shows (issue #58), from today's quests, and what a walk ends in.
-import type { Quest, QuestId } from "./game";
+import type { Quest } from "./game";
 import type { StationId } from "../office/path";
 import { href } from "../router";
 
-/** Order the character works through the open quests. */
-const ORDER: readonly QuestId[] = ["lesson", "warmup", "neetcode"];
-
 export interface OfficeQuests {
-  /** Station of the first open quest; null once none is open (the character takes a break). */
+  /** Station of the first open quest, in the order `quests()` returns them; null once none is open (the character takes a break). */
   active: StationId | null;
   /** Quests finished today. A free clear did nothing, so it gets no tick; the trophy shelf is never "done". */
   doneToday: Partial<Record<StationId, boolean>>;
 }
 
 export function officeQuests(qs: readonly Quest[]): OfficeQuests {
-  const byId = new Map(qs.map((q) => [q.id, q]));
   const doneToday: Partial<Record<StationId, boolean>> = {};
   for (const q of qs) if (q.status === "done") doneToday[q.id] = true;
-  const active = ORDER.find((id) => byId.get(id)?.status === "todo") ?? null;
+  const active = qs.find((q) => q.status === "todo")?.id ?? null;
   return { active, doneToday };
 }
 

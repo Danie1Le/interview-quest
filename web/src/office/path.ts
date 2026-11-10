@@ -1,8 +1,9 @@
 // Pure layout and walking logic for the 3D office (issue #58). No three.js here,
 // so it is unit-tested in node and shared by the scene and the HTML station list.
 
-export type StationId = "neetcode" | "lesson" | "warmup" | "trophies";
-export const STATION_IDS: readonly StationId[] = ["neetcode", "lesson", "warmup", "trophies"];
+export type StationId = "warmup" | "neetcode" | "lesson" | "trophies";
+/** Button and Tab order under the canvas (the daily order, then the shelf). */
+export const STATION_IDS: readonly StationId[] = ["warmup", "neetcode", "lesson", "trophies"];
 
 /** Floor point: x to the right, z towards the camera. The room spans x -5..5, z -4..3.4. */
 export type Pt = { x: number; z: number };

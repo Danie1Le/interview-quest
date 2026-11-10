@@ -14,6 +14,7 @@ import {
   xpBreakdown,
   xpToday,
   type Badge,
+  questById,
 } from "../src/logic/game";
 import { todayPicks } from "../src/logic/neetcode";
 import { setSolved } from "../src/logic/neetcode-list";
@@ -133,8 +134,12 @@ describe("xpToday", () => {
 });
 
 describe("quests", () => {
-  it("first run: Lesson and NeetCode open, Warm-up free", () => {
-    const [l, w, n] = quests(state(), WRITTEN, MON);
+  it("daily order: Warm-up, NeetCode, Lesson", () => {
+    expect(quests(state(), WRITTEN, MON).map((q) => q.id)).toEqual(["warmup", "neetcode", "lesson"]);
+  });
+
+  it("first run: Warm-up free, NeetCode and Lesson open", () => {
+    const [w, n, l] = quests(state(), WRITTEN, MON);
     expect(l).toMatchObject({ id: "lesson", status: "todo", xp: 140, lesson: L1 });
     expect(w).toMatchObject({ id: "warmup", status: "free", xp: 0, progress: { done: 0, total: 0 } });
     const picks = todayPicks(state(), MON);
@@ -144,57 +149,57 @@ describe("quests", () => {
       xp: picks.reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0),
       progress: { done: 0, total: picks.length },
     });
-    expect(dayCleared([l, w, n])).toBe(false);
+    expect(dayCleared([w, n, l])).toBe(false);
   });
 
   it("Lesson quest: done today shows the finished Lesson and the XP it earned", () => {
     const s = state({ lessons: done([L1.id, MON]), recall: { [`${L1.id}#a`]: { box: 0, due: "2026-11-17" } } });
-    expect(quests(s, WRITTEN, MON)[0]).toMatchObject({ status: "done", xp: 130, lesson: L1 });
+    expect(questById(quests(s, WRITTEN, MON), "lesson")).toMatchObject({ status: "done", xp: 130, lesson: L1 });
     // Next day the next Lesson is the quest again.
-    expect(quests(s, WRITTEN, "2026-11-17")[0]).toMatchObject({ status: "todo", lesson: L2, xp: 120 });
+    expect(questById(quests(s, WRITTEN, "2026-11-17"), "lesson")).toMatchObject({ status: "todo", lesson: L2, xp: 120 });
   });
 
   it("Lesson quest: mini-boss and final boss XP", () => {
     const upTo = (n: number) => done(...WRITTEN.slice(0, n).map((l): [string, string] => [l.id, "2026-11-10"]));
-    expect(quests(state({ lessons: upTo(2) }), WRITTEN, MON)[0]).toMatchObject({ lesson: L23, xp: 180 });
-    expect(quests(state({ lessons: upTo(3) }), WRITTEN, MON)[0]).toMatchObject({ lesson: L31, xp: 300 });
+    expect(questById(quests(state({ lessons: upTo(2) }), WRITTEN, MON), "lesson")).toMatchObject({ lesson: L23, xp: 180 });
+    expect(questById(quests(state({ lessons: upTo(3) }), WRITTEN, MON), "lesson")).toMatchObject({ lesson: L31, xp: 300 });
   });
 
   it("Lesson quest: free once every written Lesson is done", () => {
     const s = state({ lessons: done(...WRITTEN.map((l): [string, string] => [l.id, "2026-11-10"])) });
-    expect(quests(s, WRITTEN, MON)[0]).toMatchObject({ status: "free", xp: 0 });
+    expect(questById(quests(s, WRITTEN, MON), "lesson")).toMatchObject({ status: "free", xp: 0 });
   });
 
   it("Warm-up quest: due, skipped, done", () => {
     const due = state({ recall: { [`${L1.id}#a`]: { box: 0, due: MON }, [`${L1.id}#b`]: { box: 1, due: "2026-11-15" } } });
-    expect(quests(due, WRITTEN, MON)[1]).toMatchObject({ status: "todo", xp: 20, progress: { done: 0, total: 2 } });
-    expect(quests(due, WRITTEN, MON, true)[1]).toMatchObject({ status: "skipped" });
+    expect(questById(quests(due, WRITTEN, MON), "warmup")).toMatchObject({ status: "todo", xp: 20, progress: { done: 0, total: 2 } });
+    expect(questById(quests(due, WRITTEN, MON, true), "warmup")).toMatchObject({ status: "skipped" });
     const half = state({ recall: { [`${L1.id}#a`]: { box: 1, due: "2026-11-19", seen: MON }, [`${L1.id}#b`]: { box: 1, due: "2026-11-15" } } });
-    expect(quests(half, WRITTEN, MON)[1]).toMatchObject({ status: "todo", xp: 10, progress: { done: 1, total: 2 } });
+    expect(questById(quests(half, WRITTEN, MON), "warmup")).toMatchObject({ status: "todo", xp: 10, progress: { done: 1, total: 2 } });
     const all = state({ recall: { [`${L1.id}#a`]: { box: 1, due: "2026-11-19", seen: MON }, [`${L1.id}#b`]: { box: 2, due: null, seen: MON } } });
-    expect(quests(all, WRITTEN, MON)[1]).toMatchObject({ status: "done", xp: 10 + 25, progress: { done: 2, total: 2 } });
+    expect(questById(quests(all, WRITTEN, MON), "warmup")).toMatchObject({ status: "done", xp: 10 + 25, progress: { done: 2, total: 2 } });
   });
 
   it("Warm-up quest: free when nothing is due and nothing was answered today", () => {
     const s = state({ recall: { [`${L1.id}#a`]: { box: 1, due: "2026-11-20" } } });
-    expect(quests(s, WRITTEN, MON)[1].status).toBe("free");
+    expect(questById(quests(s, WRITTEN, MON), "warmup").status).toBe("free");
   });
 
   it("NeetCode quest: done when every pick is solved today, unticking reopens it", () => {
     let s = state();
     const picks = todayPicks(s, MON);
     for (const p of picks) s = setSolved(s, "p1", p.slug, true, MON);
-    const q = quests(s, WRITTEN, MON)[2];
+    const q = questById(quests(s, WRITTEN, MON), "neetcode");
     expect(q).toMatchObject({ status: "done", progress: { done: picks.length, total: picks.length } });
     expect(q.xp).toBe(picks.reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0));
     s = setSolved(s, "p1", picks[0].slug, false, MON);
-    expect(quests(s, WRITTEN, MON)[2].status).toBe("todo");
+    expect(questById(quests(s, WRITTEN, MON), "neetcode").status).toBe("todo");
   });
 
   it("NeetCode quest: free when the current Phase has nothing left", () => {
     const all = Object.fromEntries(PHASES[1].problems.map((p) => [p.slug, "before"]));
     const s = state({ solved: { p1: { ...all }, p2: { ...all } } });
-    expect(quests(s, WRITTEN, MON)[2]).toMatchObject({ status: "free", xp: 0 });
+    expect(questById(quests(s, WRITTEN, MON), "neetcode")).toMatchObject({ status: "free", xp: 0 });
   });
 
   it("NeetCode quest: stays done on the day the last Phase 1 problem is solved", () => {
@@ -204,11 +209,11 @@ describe("quests", () => {
     let s = state({ lessons: done([L1.id, MON]), solved: { p1: before, p2: {} } });
     expect(todayPicks(s, MON)[0].slug).toBe(last.slug); // still Phase 1
     s = setSolved(s, "p1", last.slug, true, MON); // Phase 1 complete: picks now come from Phase 2
-    const q = quests(s, WRITTEN, MON)[2];
+    const q = questById(quests(s, WRITTEN, MON), "neetcode");
     expect(q).toMatchObject({ status: "done", xp: XP_RULES.solve[last.difficulty], progress: { done: 1, total: 1 } });
     expect(dayCleared(quests(s, WRITTEN, MON))).toBe(true);
     // The next day the Phase 2 picks are the quest.
-    expect(quests(s, WRITTEN, "2026-11-17")[2]).toMatchObject({ status: "todo", progress: { done: 0 } });
+    expect(questById(quests(s, WRITTEN, "2026-11-17"), "neetcode")).toMatchObject({ status: "todo", progress: { done: 0 } });
   });
 
   it("day cleared: every quest done or free; a skipped Warm-up never clears", () => {

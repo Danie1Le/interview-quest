@@ -3,33 +3,34 @@ import type { Quest, QuestStatus } from "../src/logic/game";
 import { arriveAction, clickIntent, officeQuests } from "../src/logic/office";
 import { href, parseRoute, type Route } from "../src/router";
 
-const qs = (lesson: QuestStatus, warmup: QuestStatus, neetcode: QuestStatus): Quest[] =>
+const qs = (warmup: QuestStatus, neetcode: QuestStatus, lesson: QuestStatus): Quest[] =>
   (
     [
-      ["lesson", lesson],
       ["warmup", warmup],
       ["neetcode", neetcode],
+      ["lesson", lesson],
     ] as const
   ).map(([id, status]) => ({ id, status, xp: 0, progress: { done: 0, total: 1 } }));
 
 describe("officeQuests", () => {
-  it("idles at the first open quest: Lesson, then Warm-up, then NeetCode", () => {
-    expect(officeQuests(qs("todo", "todo", "todo")).active).toBe("lesson");
-    expect(officeQuests(qs("done", "todo", "todo")).active).toBe("warmup");
-    expect(officeQuests(qs("free", "free", "todo")).active).toBe("neetcode");
+  it("idles at the first open quest: Warm-up, then NeetCode, then Lesson", () => {
+    expect(officeQuests(qs("todo", "todo", "todo")).active).toBe("warmup");
+    expect(officeQuests(qs("done", "todo", "todo")).active).toBe("neetcode");
+    expect(officeQuests(qs("free", "todo", "todo")).active).toBe("neetcode");
+    expect(officeQuests(qs("done", "done", "todo")).active).toBe("lesson");
   });
 
   it("passes over a skipped Warm-up", () => {
-    expect(officeQuests(qs("done", "skipped", "todo")).active).toBe("neetcode");
-    expect(officeQuests(qs("done", "skipped", "done")).active).toBeNull();
+    expect(officeQuests(qs("skipped", "todo", "todo")).active).toBe("neetcode");
+    expect(officeQuests(qs("skipped", "done", "done")).active).toBeNull();
   });
 
   it("takes a break once the day is cleared", () => {
-    expect(officeQuests(qs("done", "free", "done"))).toEqual({ active: null, doneToday: { lesson: true, neetcode: true } });
+    expect(officeQuests(qs("free", "done", "done"))).toEqual({ active: null, doneToday: { lesson: true, neetcode: true } });
   });
 
   it("ticks only quests done today, never a free clear or the trophy shelf", () => {
-    expect(officeQuests(qs("free", "done", "todo")).doneToday).toEqual({ warmup: true });
+    expect(officeQuests(qs("done", "todo", "free")).doneToday).toEqual({ warmup: true });
   });
 });
 

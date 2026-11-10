@@ -131,7 +131,7 @@ export function levelOf(xp: number): LevelInfo {
 
 // ---------- Today's quests ----------
 
-export type QuestId = "lesson" | "warmup" | "neetcode";
+export type QuestId = "warmup" | "neetcode" | "lesson";
 /** `free` = nothing to do today (nothing due, all solved, Roadmap complete): it counts as cleared. */
 export type QuestStatus = "todo" | "done" | "skipped" | "free";
 
@@ -145,7 +145,7 @@ export interface Quest<L extends XpLesson = XpLesson> {
   lesson?: L;
 }
 
-/** The Lesson, Warm-up and NeetCode quests for `today`. `warmupSkipped` = Skip today was pressed today. */
+/** The Warm-up, NeetCode and Lesson quests for `today`, in that order. `warmupSkipped` = Skip today was pressed today. */
 export function quests<L extends XpLesson>(state: StateV2, written: readonly L[], today: Day, warmupSkipped = false): Quest<L>[] {
   const byId = new Map(written.map((l) => [l.id, l]));
   const doneToday = ROADMAP.lessons.filter((l) => state.lessons[l.id]?.done === today);
@@ -189,8 +189,11 @@ export function quests<L extends XpLesson>(state: StateV2, written: readonly L[]
     xp: (solved.length === picks.length ? solved : picks).reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0),
     progress: { done: solved.length, total: picks.length },
   };
-  return [lesson, warmup, neetcode];
+  return [warmup, neetcode, lesson];
 }
+
+/** The quest with this id; `quests()` always returns all three. */
+export const questById = <L extends XpLesson>(qs: readonly Quest<L>[], id: QuestId): Quest<L> => qs.find((q) => q.id === id)!;
 
 export const questCleared = (q: Quest): boolean => q.status === "done" || q.status === "free";
 

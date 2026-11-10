@@ -61,7 +61,7 @@ A rank reached at 50·n·(n−1) XP, with a title from Intern to Principal.
 _Avoid_: Rank, tier
 
 **Quest**:
-One of the three daily goals on Today: the Lesson, the Warm-up and the NeetCode problems. A Quest with nothing to do is a free clear.
+One of the three daily goals on Today: the Warm-up, the NeetCode problems and the Lesson, done in that order. A Quest with nothing to do is a free clear.
 _Avoid_: Task, mission, goal
 
 **Day cleared**:

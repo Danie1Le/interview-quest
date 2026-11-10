@@ -36,6 +36,7 @@ afterEach(async () => {
 });
 
 const buttons = () => [...host.querySelectorAll("button")];
+const button = (label: string) => buttons().find((b) => b.textContent?.includes(label))!;
 const status = () => host.querySelector("[aria-live=polite]")?.textContent;
 
 describe("OfficeScene without WebGL", () => {
@@ -44,9 +45,9 @@ describe("OfficeScene without WebGL", () => {
     expect(host.querySelector("canvas")).toBeNull();
     expect(status()).toBe("Working on NeetCode");
     expect(buttons().map((b) => b.textContent)).toEqual([
+      "Flashcard corner: warm-up",
       "NeetCode desk, Next",
       "Whiteboard: system design",
-      "Flashcard corner: warm-up",
       "Trophy shelf",
     ]);
   });
@@ -54,17 +55,17 @@ describe("OfficeScene without WebGL", () => {
   it("arrives at once when a station is picked", async () => {
     const onArrive = vi.fn();
     await mount({ onArrive });
-    await act(async () => buttons()[1].click());
+    await act(async () => button("Whiteboard").click());
     expect(onArrive).toHaveBeenCalledWith("lesson");
     expect(status()).toBe("At the whiteboard — system design");
   });
 
   it("marks stations done today", async () => {
     await mount({ doneToday: { warmup: true }, active: null });
-    const warm = buttons()[2];
+    const warm = button("Flashcard");
     expect(warm.textContent).toContain("✓");
     expect(warm.textContent).toContain("(done today)");
-    expect(buttons()[0].textContent).not.toContain("Next");
+    expect(button("NeetCode").textContent).not.toContain("Next");
     expect(status()).toBe("Taking a break");
   });
 
