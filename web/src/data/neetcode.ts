@@ -1,6 +1,6 @@
 // NeetCode problem data, ported unchanged from app/data.js (spec section 8).
-// Problem list = NeetCode 150, pulled from neetcode.io on 2026-11-09.
-// Line format: category|name|E/M/H|neetcode slug|solved on neetcode.io at snapshot (1/0)
+// Problem list = NeetCode 150 (neetcode.io).
+// Line format: category|name|E/M/H|neetcode slug
 // BLIND75 lists the slugs that are also in the Blind 75 list.
 
 export type Difficulty = "E" | "M" | "H";
@@ -15,8 +15,6 @@ export interface Problem {
   slug: string;
   /** Also in the Blind 75 list. */
   blind: boolean;
-  /** Already solved on neetcode.io at the 2026-11-09 snapshot. */
-  solvedBefore: boolean;
   url: string;
 }
 
@@ -226,7 +224,7 @@ export function problemUrl(slug: string): string {
 export const PROBLEMS: readonly Problem[] = NEETCODE_RAW.trim()
   .split("\n")
   .map((line, index): Problem => {
-    const [category, name, d, slug, solved] = line.split("|");
+    const [category, name, d, slug] = line.split("|");
     return {
       index,
       category,
@@ -234,7 +232,6 @@ export const PROBLEMS: readonly Problem[] = NEETCODE_RAW.trim()
       difficulty: d as Difficulty,
       slug,
       blind: BLIND75.has(slug),
-      solvedBefore: solved === "1",
       url: problemUrl(slug),
     };
   })

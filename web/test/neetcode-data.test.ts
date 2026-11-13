@@ -2,13 +2,12 @@ import { describe, expect, it } from "vitest";
 import { BLIND75, CATEGORY_ORDER, PHASES, PROBLEMS, SLUGS } from "../src/data/neetcode";
 
 describe("neetcode data (spec section 8)", () => {
-  it("has 150 problems, 68 in Phase 1, 21 Hards, 32 solved before in Phase 1", () => {
+  it("has 150 problems, 68 in Phase 1, 21 Hards", () => {
     expect(PROBLEMS).toHaveLength(150);
     expect(SLUGS.size).toBe(150);
     expect(PHASES[0].problems).toHaveLength(68);
     expect(PHASES[1].problems).toHaveLength(150);
     expect(PROBLEMS.filter((p) => p.difficulty === "H")).toHaveLength(21);
-    expect(PHASES[0].problems.filter((p) => p.solvedBefore)).toHaveLength(32);
   });
 
   it("names the Phases and builds problem URLs", () => {
@@ -35,12 +34,12 @@ describe("neetcode data (spec section 8)", () => {
   it("Phase 1 is Blind 75 without Hards; every Blind 75 slug is a known problem", () => {
     for (const slug of BLIND75) expect(SLUGS.has(slug)).toBe(true);
     expect(PHASES[0].problems.every((p) => p.blind && p.difficulty !== "H")).toBe(true);
-    // The spec 6.4 worked example: next unsolved Phase 1 problems after the seed.
-    const next = PHASES[0].problems.filter((p) => !p.solvedBefore).slice(0, 3).map((p) => p.name);
+    // Spec 6.4 fixture: after the first 4 problems, the next three come straight from the data order.
+    const next = PHASES[0].problems.slice(4, 7).map((p) => [p.name, p.difficulty]);
     expect(next).toEqual([
-      "Construct Binary Tree From Preorder And Inorder Traversal",
-      "Implement Trie Prefix Tree",
-      "Design Add And Search Words Data Structure",
+      ["Top K Frequent Elements", "M"],
+      ["Encode and Decode Strings", "M"],
+      ["Product of Array Except Self", "M"],
     ]);
   });
 });

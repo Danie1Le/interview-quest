@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { seed, validateV2, type StateV2 } from "../src/logic/state";
-import { PHASES } from "../src/data/neetcode";
 
 function full(): StateV2 {
   return {
@@ -16,12 +15,12 @@ function full(): StateV2 {
       "load-balancers#lb-spof": { box: 2, due: null, seen: "2026-11-26" },
     },
     solved: {
-      p1: { "duplicate-integer": "before", "implement-prefix-tree": "2026-11-10" },
-      p2: { "trapping-rain-water": "2026-11-11" },
+      p1: { "duplicate-integer": "before", "two-integer-sum": "2030-01-02" },
+      p2: { "trapping-rain-water": "2030-01-03" },
     },
-    shaky: { "implement-prefix-tree": true },
-    reviews: [{ slug: "implement-prefix-tree", date: "2026-11-12" }],
-    lastExport: "2026-11-10",
+    shaky: { "two-integer-sum": true },
+    reviews: [{ slug: "two-integer-sum", date: "2030-01-04" }],
+    lastExport: "2030-01-02",
   };
 }
 
@@ -29,12 +28,9 @@ function full(): StateV2 {
 const viaJson = (v: unknown) => JSON.parse(JSON.stringify(v));
 
 describe("seed", () => {
-  it("marks the 32 Phase 1 problems solved before v1 and nothing else", () => {
+  it("is empty: no solves, lessons or reviews", () => {
     const s = seed();
-    expect(Object.keys(s.solved.p1)).toHaveLength(32);
-    expect(Object.values(s.solved.p1).every((v) => v === "before")).toBe(true);
-    const before = PHASES[0].problems.filter((p) => p.solvedBefore).map((p) => p.slug);
-    expect(Object.keys(s.solved.p1).sort()).toEqual(before.sort());
+    expect(s.solved).toEqual({ p1: {}, p2: {} });
     expect(s).toMatchObject({ version: 2, lessons: {}, recall: {}, solved: { p2: {} }, shaky: {}, reviews: [], lastExport: null });
     expect(validateV2(viaJson(s))).toEqual({ state: s, dropped: 0 });
   });
@@ -99,13 +95,13 @@ describe("validateV2", () => {
       },
       solved: {
         p1: { "duplicate-integer": "before", "is-anagram": "2026-02-30", "two-integer-sum": true }, // 2
-        p2: { "trapping-rain-water": "2026-11-11", "anagram-groups": null }, // 1
+        p2: { "trapping-rain-water": "2030-01-03", "anagram-groups": null }, // 1
       },
-      shaky: { "implement-prefix-tree": true, "duplicate-integer": "yes" }, // 1
+      shaky: { "two-integer-sum": true, "duplicate-integer": "yes" }, // 1
       reviews: [
-        { slug: "implement-prefix-tree", date: "2026-11-12" },
-        { slug: "implement-prefix-tree", date: "12/11/2026" }, // 1
-        { slug: 5, date: "2026-11-12" }, // 1
+        { slug: "two-integer-sum", date: "2030-01-04" },
+        { slug: "two-integer-sum", date: "12/11/2026" }, // 1
+        { slug: 5, date: "2030-01-04" }, // 1
         "review", // 1
       ],
       lastExport: "last week", // 1
@@ -120,9 +116,9 @@ describe("validateV2", () => {
       "x#ok": { box: 2, due: null },
       "x#bad-seen": { box: 1, due: "2026-11-12" },
     });
-    expect(v.state.solved).toEqual({ p1: { "duplicate-integer": "before" }, p2: { "trapping-rain-water": "2026-11-11" } });
-    expect(v.state.shaky).toEqual({ "implement-prefix-tree": true });
-    expect(v.state.reviews).toEqual([{ slug: "implement-prefix-tree", date: "2026-11-12" }]);
+    expect(v.state.solved).toEqual({ p1: { "duplicate-integer": "before" }, p2: { "trapping-rain-water": "2030-01-03" } });
+    expect(v.state.shaky).toEqual({ "two-integer-sum": true });
+    expect(v.state.reviews).toEqual([{ slug: "two-integer-sum", date: "2030-01-04" }]);
     expect(v.state.lastExport).toBeNull();
     expect(v.dropped).toBe(3 + 2 + 1 + 5 + 3 + 1 + 3 + 1);
   });

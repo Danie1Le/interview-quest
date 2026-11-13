@@ -4,7 +4,7 @@ import { CATEGORY_ORDER, PHASES } from "../src/data/neetcode";
 import { state } from "./session";
 
 const DAY = "2026-11-09";
-const unsolved = PHASES[0].problems.find((p) => !p.solvedBefore)!.slug;
+const unsolved = PHASES[0].problems[0].slug;
 
 describe("groupByCategory", () => {
   it("follows CATEGORY_ORDER, counts solved, and covers every problem", () => {
@@ -13,8 +13,8 @@ describe("groupByCategory", () => {
     const order = g.map((x) => CATEGORY_ORDER.indexOf(x.category));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(g.reduce((t, x) => t + x.problems.length, 0)).toBe(68);
-    expect(g.reduce((t, x) => t + x.solved, 0)).toBe(32);
-    expect(solvedCount(PHASES[0], s)).toBe(32);
+    expect(g.reduce((t, x) => t + x.solved, 0)).toBe(0);
+    expect(solvedCount(PHASES[0], s)).toBe(0);
     expect(groupByCategory(PHASES[1], s).reduce((t, x) => t + x.problems.length, 0)).toBe(150);
   });
   it("counts Phase 2 solved", () => {
@@ -32,8 +32,9 @@ describe("setSolved", () => {
     expect(unsolved in b.solved.p1).toBe(false);
   });
   it("keeps an existing before mark when ticked again", () => {
-    const slug = PHASES[0].problems.find((p) => p.solvedBefore)!.slug;
-    expect(setSolved(state(), "p1", slug, true, DAY).solved.p1[slug]).toBe("before");
+    const slug = PHASES[0].problems[1].slug;
+    const s = state({ solved: { p1: { [slug]: "before" }, p2: {} } });
+    expect(setSolved(s, "p1", slug, true, DAY).solved.p1[slug]).toBe("before");
   });
   it("does not mutate the input", () => {
     const s = state();

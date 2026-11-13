@@ -9,7 +9,7 @@ export function lesson(id: string, order: number, recall: string[], kind: Lesson
 /** The 5.5 sample Lesson. */
 export const LOAD_BALANCERS = lesson("load-balancers", 8, ["two-jobs", "l4-vs-l7", "lb-spof", "algorithms"]);
 
-/** Seeded state (32 Phase 1 problems "before") with `patch` applied. */
+/** Seeded (empty) state with `patch` applied. */
 export function state(patch: Partial<StateV2> = {}): StateV2 {
   return { ...seed(), ...patch };
 }

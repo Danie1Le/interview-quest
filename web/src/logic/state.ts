@@ -1,6 +1,6 @@
 // v2 state: types (spec 7.1), seed (7.3) and per-entry validation (7.2).
 import { isDay, type Day } from "./dates";
-import { PHASES, SLUGS } from "../data/neetcode";
+import { SLUGS } from "../data/neetcode";
 
 export type { Day } from "./dates";
 
@@ -67,11 +67,9 @@ export function isPlainObject(v: unknown): v is Record<string, unknown> {
 const isSectionKey = (v: unknown): v is SectionKey =>
   typeof v === "string" && (SECTION_KEYS as readonly string[]).includes(v);
 
-/** Empty state, with every Phase 1 problem solved on neetcode.io before v1 marked "before" (32). */
+/** Empty state: no solves, no lessons. */
 export function seed(): StateV2 {
-  const p1: SolvedMap = {};
-  for (const p of PHASES[0].problems) if (p.solvedBefore) p1[p.slug] = "before";
-  return { version: 2, lessons: {}, recall: {}, solved: { p1, p2: {} }, shaky: {}, reviews: [], lastExport: null };
+  return { version: 2, lessons: {}, recall: {}, solved: { p1: {}, p2: {} }, shaky: {}, reviews: [], lastExport: null };
 }
 
 /** Counts dropped entries while the field validators run. */

@@ -1,6 +1,6 @@
 # interview-quest
 
-Personal interview prep app: a system design Roadmap of 31 Lessons (built from the [system-design-primer](https://github.com/donnemartin/system-design-primer)) plus a NeetCode checklist.
+Personal interview prep app: a system design Roadmap of 31 Lessons (adapted from the [system-design-primer](https://github.com/donnemartin/system-design-primer)) plus a NeetCode checklist.
 
 Goal: interview-ready by **2026-12-14** (later is fine). Start: 2026-11-09.
 
@@ -10,6 +10,8 @@ Goal: interview-ready by **2026-12-14** (later is fine). Start: 2026-11-09.
 - **Roadmap**: 31 system design Lessons in a fixed order.
 - **NeetCode**: Blind 75 and NeetCode 150 checklist.
 - **Backup**: export and import your progress.
+
+Credit: the Lessons in `content/` are adapted and rewritten from the [system-design-primer](https://github.com/donnemartin/system-design-primer) by Donne Martin, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes were made.
 
 Method and interview notes: [docs/study-guide.md](docs/study-guide.md).
 

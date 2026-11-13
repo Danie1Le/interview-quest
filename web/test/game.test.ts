@@ -27,7 +27,7 @@ import { done, lesson, state } from "./session";
 
 const MON = "2026-11-16";
 const id = (order: number) => ROADMAP.lessons[order - 1].id;
-/** Seed without the 32 "before" solves, so XP starts at 0. */
+/** Fresh state (the seed is already empty), so XP starts at 0. */
 const clean = (patch: Partial<StateV2> = {}) => state({ solved: { p1: {}, p2: {} }, ...patch });
 
 // Lessons 1 and 2 as concept Lessons with 4 and 2 questions, Lesson 23 as a design Lesson, Lesson 31 the mock.
@@ -107,9 +107,12 @@ describe("xpBreakdown", () => {
     expect(xpBreakdown(s, WRITTEN).neetcode).toBe(10 + 20 + 10 + 30);
   });
 
-  it("the seed's 32 \"before\" solves already count", () => {
-    const expected = PHASES[0].problems.filter((p) => p.solvedBefore).reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0);
-    expect(xpBreakdown(state(), WRITTEN).total).toBe(expected);
+  it("a fresh seed has 0 XP; \"before\" marks from imported data still count", () => {
+    expect(xpBreakdown(state(), WRITTEN).total).toBe(0);
+    const marked = PHASES[0].problems.slice(0, 3);
+    const solved = { p1: Object.fromEntries(marked.map((p) => [p.slug, "before" as const])), p2: {} };
+    const expected = marked.reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0);
+    expect(xpBreakdown(state({ solved }), WRITTEN).total).toBe(expected);
     expect(expected).toBeGreaterThan(0);
   });
 
@@ -331,10 +334,13 @@ describe("badges", () => {
   });
 
   it("next unlocks: closest to done first, started ones only", () => {
-    // Stage 4 (2 Lessons) half done, Stage 1 a fifth; with the seed, 32 of 50 solved is 64%.
-    const s = state({ lessons: done([id(17), MON], [id(1), MON]) });
+    // Stage 4 (2 Lessons) half done, Stage 1 a fifth; 10 of 50 solved (20%) via "before" marks.
+    const p1 = Object.fromEntries(PHASES[0].problems.slice(0, 10).map((p) => [p.slug, "before" as const]));
+    const s = state({ lessons: done([id(17), MON], [id(1), MON]), solved: { p1, p2: {} } });
     const next = nextUnlocks(badges(s));
-    expect(next.map((b) => b.id)).toEqual(["solved-50", "stage-4", "phase-1"].slice(0, next.length));
+    expect(next[0].id).toBe("stage-4");
+    const frac = (b: (typeof next)[number]) => b.progress!.done / b.progress!.total;
+    expect(next.map(frac)).toEqual([...next.map(frac)].sort((x, y) => y - x));
     expect(next.every((b) => !b.earned && b.progress!.done > 0)).toBe(true);
     expect(next.length).toBeLessThanOrEqual(3);
   });

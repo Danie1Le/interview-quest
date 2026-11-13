@@ -15,8 +15,16 @@ import { state } from "./session";
 const MON = "2026-11-09";
 const SAT = "2026-11-14";
 const names = (ps: { name: string }[]) => ps.map((p) => p.name);
-const CONSTRUCT = "Construct Binary Tree From Preorder And Inorder Traversal";
-const TRIE = "Implement Trie Prefix Tree";
+/** Synthetic fixture: the first 4 Phase 1 problems in list order are marked "before" (an imported v1 / older save). */
+const FIXTURE_SOLVED = 4;
+function seeded(patch: Partial<StateV2> = {}): StateV2 {
+  const p1: StateV2["solved"]["p1"] = {};
+  for (const p of PHASES[0].problems.slice(0, FIXTURE_SOLVED)) p1[p.slug] = "before";
+  return state({ solved: { p1, p2: {} }, ...patch });
+}
+/** The next unsolved Phase 1 problems for that fixture, taken from the data order. */
+const NEXT = PHASES[0].problems.slice(FIXTURE_SOLVED);
+const [FIRST, SECOND] = [NEXT[0].name, NEXT[1].name];
 
 /** Every Phase 1 problem before `slug` solved on 2026-11-01. */
 function solvedUpTo(slug: string): StateV2 {
@@ -35,19 +43,23 @@ describe("budgetFor", () => {
   });
 });
 
-describe("todayPicks (spec 6.4 worked example, seeded state)", () => {
+describe("todayPicks (spec 6.4 worked example, first 4 Phase 1 problems marked before)", () => {
+  it("the fixture's next two problems are Mediums (2 + 2 = 4 points)", () => {
+    expect([NEXT[0].difficulty, NEXT[1].difficulty]).toEqual(["M", "M"]);
+  });
+
   it("Monday (budget 4): the first two Mediums", () => {
-    expect(names(todayPicks(state(), MON))).toEqual([CONSTRUCT, TRIE]);
+    expect(names(todayPicks(seeded(), MON))).toEqual([FIRST, SECOND]);
   });
 
   it("solved today stays listed; the second Medium still fits; no third problem", () => {
-    const s = state();
-    const solved = { ...s.solved, p1: { ...s.solved.p1, "binary-tree-from-preorder-and-inorder-traversal": MON } };
-    expect(names(todayPicks({ ...s, solved }, MON))).toEqual([CONSTRUCT, TRIE]);
+    const s = seeded();
+    const solved = { ...s.solved, p1: { ...s.solved.p1, [NEXT[0].slug]: MON } };
+    expect(names(todayPicks({ ...s, solved }, MON))).toEqual([FIRST, SECOND]);
   });
 
   it("Saturday (budget 3): one Medium, the next would make 4 > 3", () => {
-    expect(names(todayPicks(state(), SAT))).toEqual([CONSTRUCT]);
+    expect(names(todayPicks(seeded(), SAT))).toEqual([FIRST]);
   });
 
   it("Saturday, Easy then Medium next: 1 + 2 = 3 → both", () => {
@@ -77,7 +89,7 @@ describe("todayPicks (spec 6.4 worked example, seeded state)", () => {
 
   it("missed days: picks are computed fresh, nothing carries over (6.6)", () => {
     // Nothing solved Monday; Tuesday gets the same budget-sized list, not a doubled one.
-    expect(names(todayPicks(state(), "2026-11-10"))).toEqual([CONSTRUCT, TRIE]);
+    expect(names(todayPicks(seeded(), "2026-11-10"))).toEqual([FIRST, SECOND]);
   });
 });
 
@@ -111,7 +123,7 @@ describe("reviewQueue (spec 6.4)", () => {
   });
 
   it("\"before\" counts as old: due at once", () => {
-    const s = state({ shaky: { "duplicate-integer": true } }); // seeded "before"
+    const s = seeded({ shaky: { "duplicate-integer": true } }); // "before" mark
     expect(reviewQueue(s, MON).map((p) => p.slug)).toEqual(["duplicate-integer"]);
   });
 
@@ -127,7 +139,7 @@ describe("reviewQueue (spec 6.4)", () => {
   });
 
   it("uses the latest review when there are several", () => {
-    const s = state({
+    const s = seeded({
       shaky: { "duplicate-integer": true },
       reviews: [
         { slug: "duplicate-integer", date: "2026-11-08" },
@@ -139,8 +151,8 @@ describe("reviewQueue (spec 6.4)", () => {
   });
 
   it("returns at most 3, in problem list order", () => {
-    const before = PHASES[0].problems.filter((p) => p.solvedBefore).slice(0, 5);
-    const s = state({ shaky: Object.fromEntries([...before].reverse().map((p) => [p.slug, true as const])) });
+    const before = PHASES[0].problems.slice(0, 5);
+    const s = seeded({ shaky: Object.fromEntries([...before].reverse().map((p) => [p.slug, true as const])) });
     expect(reviewQueue(s, MON)).toEqual(before.slice(0, 3));
   });
 });

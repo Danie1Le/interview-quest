@@ -62,9 +62,9 @@ describe("parseImport", () => {
     expect(r.state.lessons).toEqual(current().lessons);
     expect(r.state.recall).toEqual(current().recall);
     expect(r.state.solved).toEqual(v1State().solved);
-    expect(r.state.shaky).toEqual({ "implement-prefix-tree": true });
-    expect(r.state.reviews).toEqual([{ slug: "implement-prefix-tree", date: "2026-11-12" }]);
-    expect(r.state.lastExport).toBe("2026-11-10");
+    expect(r.state.shaky).toEqual({ "two-integer-sum": true });
+    expect(r.state.reviews).toEqual([{ slug: "two-integer-sum", date: "2030-01-04" }]);
+    expect(r.state.lastExport).toBe("2030-01-02");
   });
 
   it("rejects junk with 'Nothing changed'", () => {

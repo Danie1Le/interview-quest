@@ -12,9 +12,9 @@ const carried = (): StateV2 => ({
   lessons: {},
   recall: {},
   solved: v1State().solved as StateV2["solved"],
-  shaky: { "implement-prefix-tree": true },
-  reviews: [{ slug: "implement-prefix-tree", date: "2026-11-12" }],
-  lastExport: "2026-11-10",
+  shaky: { "two-integer-sum": true },
+  reviews: [{ slug: "two-integer-sum", date: "2030-01-04" }],
+  lastExport: "2030-01-02",
 });
 
 describe("carryV1", () => {
@@ -93,11 +93,11 @@ describe("load", () => {
     expect(st.map.get(V1_STORAGE_KEY)).toBe(v1raw);
   });
 
-  it("first run without v1 data: seed with 32 solved, saved", () => {
+  it("first run without v1 data: empty seed, saved", () => {
     const st = new FakeStorage();
     const r = load(st, now);
     expect(r.state).toEqual(seed());
-    expect(Object.keys(r.state.solved.p1)).toHaveLength(32);
+    expect(Object.keys(r.state.solved.p1)).toHaveLength(0);
     expect(st.map.has(STORAGE_KEY)).toBe(true);
   });
 

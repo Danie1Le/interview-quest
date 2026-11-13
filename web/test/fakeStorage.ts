@@ -35,19 +35,19 @@ export class FakeStorage implements StorageLike {
 export function v1State(): Record<string, unknown> {
   return {
     solved: {
-      p1: { "duplicate-integer": "before", "is-anagram": "before", "binary-tree-from-preorder-and-inorder-traversal": "2026-11-09", "implement-prefix-tree": "2026-11-10" },
-      p2: { "binary-search": "2026-11-11" },
+      p1: { "duplicate-integer": "before", "is-anagram": "before", "anagram-groups": "2030-01-01", "two-integer-sum": "2030-01-02" },
+      p2: { "binary-search": "2030-01-03" },
     },
-    shaky: { "implement-prefix-tree": true },
-    reviews: [{ slug: "implement-prefix-tree", date: "2026-11-12" }],
-    sd: { "w1-0": "2026-11-09" },
-    timer: { "2026-11-09": 45 },
+    shaky: { "two-integer-sum": true },
+    reviews: [{ slug: "two-integer-sum", date: "2030-01-04" }],
+    sd: { "w1-0": "2030-01-01" },
+    timer: { "2030-01-01": 45 },
     longest: 3,
     early: null,
-    owl: "2026-11-10",
+    owl: "2030-01-02",
     timerStart: null,
-    achievements: { "first-solve": "2026-11-09" },
+    achievements: { "first-solve": "2030-01-01" },
     lastLevel: 2,
-    lastExport: "2026-11-10",
+    lastExport: "2030-01-02",
   };
 }

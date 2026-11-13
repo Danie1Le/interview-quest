@@ -508,10 +508,10 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
 
 - Clicking **Reviewed** appends `{slug, date: today}` to `reviews`.
 - The first pick is always added even if it alone exceeds the budget.
-- Worked example (real data, seeded state on 2026-11-09): Phase 1 has 32 solved before v1, so 36 left. The next unsolved are "Construct Binary Tree From Preorder And Inorder Traversal" (M), "Implement Trie Prefix Tree" (M), "Design Add And Search Words Data Structure" (M).
-  - Monday (budget 4): picks = first two Mediums (2 + 2 = 4).
+- Worked example (synthetic fixture: the first 4 Phase 1 problems in list order, "Contains Duplicate", "Valid Anagram", "Two Sum" and "Group Anagrams", are marked solved, e.g. "before" marks from a v1 import). The next unsolved are "Top K Frequent Elements" (M), "Encode and Decode Strings" (M), "Product of Array Except Self" (M).
+  - Monday (budget 4): picks = "Top K Frequent Elements" and "Encode and Decode Strings" (2 + 2 = 4).
   - User solves the first one on Monday: it stays in the list (solved today), `used` = 2, then the second Medium fits (4). Still two rows; no third problem is pulled in.
-  - Saturday (budget 3): first Medium (2), next Medium would make 4 > 3 → stop. One pick.
+  - Saturday (budget 3): "Top K Frequent Elements" (2), next Medium would make 4 > 3 → stop. One pick.
   - If the next two were Easy then Medium on Saturday: 1 + 2 = 3 → both.
 - Review example: problem X solved 11-10, marked Shaky. On 11-11 not due (1 day). On 11-12 due. Reviewed 11-12. Due again 11-15.
 
@@ -650,7 +650,7 @@ firstRun():
   c = v1raw ? carryV1(JSON.parse(v1raw)) : null       # errors → null
   return c ?? seed()
 
-seed(): empty StateV2, with solved.p1[slug] = "before" for every Phase 1 problem marked solvedBefore in the data (32 problems)
+seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null)
 ```
 
 **Gap filled:** when the whole value is rejected the fallback is `firstRun()`, so v1 NeetCode progress is carried over again instead of being lost.
@@ -683,7 +683,7 @@ Before Import applies or Reset runs, write the current state (`JSON.stringify`) 
 
 ## 8. NeetCode data
 
-`web/src/data/neetcode.ts` ports from `app/data.js`: `CATEGORY_ORDER`, the 150-line problem list (category, name, difficulty, slug, solvedBefore), the Blind 75 slug set, `PROBLEMS` sorted by category order then source order, and `PHASES` (`p1` = Blind 75 without Hards, `p2` = all 150). Phase names: "Phase 1 · Blind 75 (no Hards)", "Phase 2 · NeetCode 150 from scratch". Problem URL: `https://neetcode.io/problems/<slug>/question`. A unit test asserts 150 problems, 68 in Phase 1, 21 Hards, 32 `solvedBefore` in Phase 1.
+`web/src/data/neetcode.ts` ports from `app/data.js`: `CATEGORY_ORDER`, the 150-line problem list (category, name, difficulty, slug), the Blind 75 slug set, `PROBLEMS` sorted by category order then source order, and `PHASES` (`p1` = Blind 75 without Hards, `p2` = all 150). Phase names: "Phase 1 · Blind 75 (no Hards)", "Phase 2 · NeetCode 150 from scratch". Problem URL: `https://neetcode.io/problems/<slug>/question`. A unit test asserts 150 problems, 68 in Phase 1, 21 Hards.
 
 ## 9. Roadmap content
 
@@ -892,7 +892,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 - [ ] `npm test` passes, covering every worked example in section 6.
 - [ ] Build fails on a Lesson file with a missing required field, missing heading or duplicate question id; warns on length limits.
 - [ ] First run with v1 data present: NeetCode solved, Shaky and reviews match v1; `interview-quest-v1` unchanged.
-- [ ] First run with no v1 data: Phase 1 shows 32 solved.
+- [ ] First run with no v1 data: Phase 1 shows 0 solved, Level 1, 0 XP.
 - [ ] Today opens on the next action: the Lesson quest names the next Lesson; pace line, streak, XP and level are correct.
 - [ ] Half-read Lesson shows Resume and reopens at the saved section with marks kept.
 - [ ] Finish lesson is disabled until all questions are marked; after Finish the Roadmap node shows done.
