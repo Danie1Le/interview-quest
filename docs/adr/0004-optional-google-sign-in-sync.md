@@ -1,0 +1,37 @@
+# Optional Google sign-in sync
+
+Learners can sign in with Google to keep their progress in step across devices (see Sync in `GLOSSARY.md`). It is optional. Signed-out use is unchanged: progress stays in the browser and only the anonymous counts of ADR 0002 are sent. The service is Supabase on its free plan. The signed-in copy is the working copy; it works offline and syncs later.
+
+When two devices changed before syncing, they are merged per entry (one Step tick, one solve, one Recall card, one Lesson's progress, one Board, the Start date). The newest change to an entry wins, and that includes removals. No change is lost unless a newer change to the same entry replaced it (one exception below: Reviews on the same day).
+
+## Merge rules and limits
+
+- **Change times.** Each entry has a change time in `StateV2.changed` (epoch ms), stamped by the store whenever the entry changes or is removed. The time of a removal stays as a removal marker, so it beats an older copy that still has the entry. An entry without a time (an old save) counts as time 0. Backups carry the times too.
+- **Entry keys.** `start`, `lastExport`, `videos/<Step id>`, `solved.p1/<slug>`, `solved.p2/<slug>`, `shaky/<slug>`, `lessons/<Lesson id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, and `reviews/<slug>/<day>`.
+- **Ties.** On equal times the local value wins. The Start date is the exception: the earlier day wins, because an unchanged Start date is each browser's first open, and the first of those is the real one.
+- **Reviews.** One entry per problem per day. Its value is that day's count, and the newer count wins. Two Reviews of the same problem on the same day, made on two devices before they sync, count once. This is by design: a Review marks the day a problem was revisited.
+- **Removal markers.** A marker is kept as long as its key can name an entry: a known Step, Lesson, NeetCode slug or Board, or a recall key of a known Lesson. The known ids bound how many markers there can be. Markers for any other key are dropped. Review markers are dropped after 365 days, so a copy offline for longer than that may bring an old Review back.
+- **Clocks.** A time is never recorded later than the device's own clock. When merging, a time on either side more than a day ahead counts as now and is saved that way, so a future time cannot win for good. Within that day, a device whose clock runs fast still wins.
+- **Size.** A stored copy must be under 1 MB as Postgres measures it (`jsonb::text`, the `check` in `docs/supabase.sql`). A larger copy is not pushed. Sync shows "Too much data to sync (over 1 MB). Clear some boards." The merge is still saved locally; only the push waits.
+- **Pushes.** A sync pushes only when the merge differs from the stored copy.
+- **Open Board.** When Sync saves a newer copy of a Board that is open, the Board reloads it. Strokes not saved yet are kept on top, and a gesture in progress finishes first. Undo history starts over.
+
+The email is stored only for signed-in learners. The Backup screen has Delete my synced data, which removes the stored progress and the account with its email, then signs out. The local copy stays.
+
+Sync is hidden on `file://` pages and while the Supabase address and public key are empty, the same way the counts stay off until their site code is set. Remote data is untrusted and is checked with the same rules as Import before it is merged. Row-level security, not the public key, keeps each learner to their own data.
+
+Sync adds one dependency, `@supabase/supabase-js`, pinned to an exact version. This is an exception to the no-new-dependencies habit of ADR 0001.
+
+## Considered Options
+
+- **QR or code transfer.** Rejected: still manual, and needs a camera or copying by hand each time.
+- **Newest copy wins.** Rejected: a change made on one device is lost when the other device saved later.
+- **GitHub sign-in.** Rejected: most students have a Google account, and GitHub would leave some out.
+- **Hand-rolled OAuth.** Rejected: sign-in code is easy to get wrong, and the library is a smaller risk.
+
+## Consequences
+
+- "No personal data" (ADR 0002) now holds only for signed-out learners.
+- Sign-in tokens sit in the browser storage of the shared `github.io` origin, with the caveat in ADR 0002.
+- The owner must set up the Supabase project and the two constants before sync appears.
+- The stored data is a copy of a backup plus change times, so it grows with Boards.

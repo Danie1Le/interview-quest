@@ -9,6 +9,7 @@ import { NeetCode } from "./screens/NeetCode";
 import { Backup } from "./screens/Backup";
 import { Whiteboard } from "./screens/Whiteboard";
 import { isHostedCopy } from "./logic/hosted";
+import { syncShown } from "./syncSession";
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
@@ -41,7 +42,9 @@ export function App() {
       </main>
       {isHostedCopy(window.location) && (
         <footer className="mt-16 text-center text-[12px] text-muted">
-          Counts anonymous visits with GoatCounter. Your progress never leaves this browser.
+          {syncShown()
+            ? "Counts anonymous visits with GoatCounter. Progress stays in this browser unless you sign in to sync; then your email and progress are stored with Supabase."
+            : "Counts anonymous visits with GoatCounter. Your progress never leaves this browser."}
         </footer>
       )}
       <Rewards quiet={route.name === "backup"} />

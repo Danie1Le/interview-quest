@@ -27,9 +27,9 @@ In scope:
 
 Out of scope (do not build):
 
-- Cross-device sync (gist or any server).
-- Live AI tutor or any network API call from the app. The app makes no requests except the user clicking outbound links, and, on the hosted copy only, the anonymous GoatCounter counts (`new`, `week-YYYY-Www`, `return-7d`; spec #65).
-- Hosting beyond the GitHub Pages site and its anonymous counts (ADR 0002). Accounts or any server stay out.
+- Sync other than the optional Google sign-in in section 4.8 (gist or any other server).
+- Live AI tutor or any network API call from the app. The app makes no requests except the user clicking outbound links, the anonymous GoatCounter counts on the hosted copy only (`new`, `week-YYYY-Www`, `return-7d`; spec #65), and, only after the learner signs in, the Sync requests of section 4.8.
+- Hosting beyond the GitHub Pages site and its anonymous counts (ADR 0002). The only account is the optional Sync sign-in (ADR 0004).
 - The focus timer (v1 feature, dropped). XP, levels, Badges and the 3D office came back as the game layer (#57, #58; section 4.1).
 - Scheduled daily check-in or notifications.
 - Automatic NeetCode sync. The user marks problems solved by hand.
@@ -215,11 +215,12 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 
 Contents:
 
-- "Your progress lives only in this browser." Last backup date or "Never".
+- "Your progress lives only in this browser." (signed out) Last backup date or "Never".
+- **Sync** (section 4.8): shown only where Sync is available.
 - **Start date**: a date field showing the learner's Start date, editable. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
 - **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
 - **Import** (secondary): file picker (`.json`). Applies rule 7.4. Shows result in an `aria-live` region.
-- **Reset progress** (text button, danger colour): confirm dialog "Reset all progress? This can't be undone. Export first if unsure." Then state = first-run seed (rule 7.5, without v1 carry-over).
+- **Reset progress** (text button, danger colour): confirm dialog "Reset all progress? This can't be undone. Export first if unsure." (signed in to Sync, it adds "The change reaches every signed-in device.") Then state = first-run seed (rule 7.5, without v1 carry-over).
 - Storage status: "Saved in this browser" or "Storage unavailable".
 - If any `interview-quest-v2-corrupt-*` keys exist: "N unreadable backups kept in browser storage under interview-quest-v2-corrupt-…".
 - Note: "Your v1 data (interview-quest-v1) is kept untouched."
@@ -235,6 +236,22 @@ A built-in drawing space for mock design practice, with a toolbar like Excalidra
 - **Undo and redo** cover add, move, resize and delete, and are cleared when the Board is closed.
 - A Step with a Board can be opened and edited again at any time, including after it is ticked.
 - Keyboard: tools and Undo / Redo are buttons in Tab order. Delete removes the selected shape.
+
+### 4.8 Sync (ADR 0004)
+
+Optional. Signed-out use is unchanged.
+
+- **Where it shows:** on http(s) pages only, and only when the Supabase address and public key are set. On `file://` pages and while the keys are empty, no sign-in UI appears.
+- **Signed out:** the Backup screen has **Sign in with Google**, and the top bar has a small **Sync** link to it.
+- **After sign-in:** pull the stored copy, merge it with the local one, save the merge locally, then push it. After that, push after changes (debounced, about 2 s), and pull and merge on load, on tab focus and when the browser comes back online. The local copy is always the working copy.
+- **Merge:** per entry, the newest change wins, removals included. Remote data is checked with the Import rules before merging. The full rules and limits (ties, Reviews, removal markers, clocks, size) are in ADR 0004, "Merge rules and limits".
+- **Status line:** Synced (with the account email), Syncing…, Offline (will sync), Sync error (Retry), or "Too much data to sync (over 1 MB). Clear some boards." when the copy is over the stored limit.
+- **Import and Reset while signed in:** their confirms add "The change reaches every signed-in device."
+- **Sign out:** stops syncing and keeps the local copy.
+- **Delete my synced data:** with a confirm. Deletes the learner's stored progress and their account (so the email too), then signs out. The local copy stays.
+- **Privacy line:** the footer line on hosted copies says what sign-in stores: the email and a copy of the progress.
+- **Network rule:** no Sync request is made while signed out.
+- **Storage:** one row per user, holding the same data as a backup file plus per-entry change times. Row-level security lets each user read and write only their own row. The SQL is in `docs/supabase.sql`.
 
 ## 5. Lesson file format (from #13)
 
@@ -618,8 +635,11 @@ interface StateV2 {
   shaky: Record<string, true>;                        // key: NeetCode slug
   reviews: { slug: string; date: Day }[];
   lastExport: Day | null;
+  changed: Record<string, number>;                    // entry key -> when it last changed or was removed (epoch ms)
 }
 ```
+
+**Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `videos/<Step id>`, `solved.p1/<slug>`, `solved.p2/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times.
 
 Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
 
@@ -638,6 +658,7 @@ Runs on load and on import. Returns `{state, dropped}` or `null`. It returns `nu
 - `shaky`: object of `true`. Unknown slugs dropped.
 - `reviews`: array of `{slug: string, date: Day}`. Unknown slugs dropped.
 - `lastExport`: `Day` or `null`; any other value becomes `null` (counts as dropped).
+- `changed`: object. Keys match an entry key (format in 7.1). Values are positive safe integers. Any other key or value is dropped (counted). Missing means no times.
 - Missing optional containers (`lessons`, `recall`, `shaky`, `reviews`) default to empty. A container of the wrong type (for example `recall` is an array) is replaced by empty and counts as dropped. A missing or malformed `solved` rejects the whole value (top level).
 - An unknown `at` value is treated as absent for that Lesson (the rest of that `lessons[id]` is kept; it counts as one dropped value). An invalid mark inside `marks` is dropped, not the Lesson.
 - Worked example: a later release removes the section key `"estimates"`. Stored: `lessons: {"a": {at: "estimates", marks: {"q1": "got"}}, "b": {done: "2026-02-30"}, "c": {done: "2026-11-12"}}`, `recall: {"c#q1": {box: 1, due: "2026-11-20"}, "c#q2": {box: 7, due: null}}`. Result: `a` kept as `{marks: {q1: "got"}}` (unknown `at` treated as absent), `b` dropped (invalid date), `c` kept, `recall["c#q1"]` kept, `recall["c#q2"]` dropped (box 7). `dropped = 3`. The whole state is **not** rejected.
@@ -676,7 +697,8 @@ seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null)
 
 Export:
 
-- File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving. The file includes the Start date and ticked Steps, plus the saved Boards under `boards` when there are any.
+- File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving. The file includes the Start date and ticked Steps, the change times (`changed`), plus the saved Boards under `boards` when there are any.
+- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
 
 Import (`parseImport(text, current): {kind, state} | error`). Before an import is applied, write the safety copy (rule 7.6):
 

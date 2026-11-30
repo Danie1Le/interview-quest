@@ -6,7 +6,7 @@
 export type Day = string;
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const MS_PER_DAY = 86_400_000;
+export const MS_PER_DAY = 86_400_000;
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

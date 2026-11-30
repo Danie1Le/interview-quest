@@ -71,12 +71,20 @@ _Avoid_: Schedule, deadline status, progress
 ## Hosted site
 
 **Hosted copy**:
-The app as students open it from the public web address. It shows the privacy line and counts visits.
+The app as students open it from the public web address. It shows the privacy line, counts visits, and offers Sync.
 _Avoid_: Production, live site, public version
 
 **Local copy**:
-The app opened from a file on the owner's own computer or from the dev server. It counts nothing.
+The app opened from a file on the owner's own computer or from the dev server. It counts nothing. A copy opened from a file never syncs.
 _Avoid_: Dev build, offline version
+
+**Sync**:
+Optional copying of a learner's progress between their devices, once they sign in. Per entry, the newest change wins, and that includes removals. Signed-out use is unchanged.
+_Avoid_: Backup (that is Export and Import by hand), cloud save
+
+**Signed-in copy**:
+The app in a browser where the learner has signed in with Google to use Sync. Their progress and email are stored on the sync service until they delete them.
+_Avoid_: Account (the sign-in is only for Sync), online copy
 
 **Weekly user**:
 A browser that opened the hosted site in a given week (Monday to Sunday). One person on two devices is two Weekly users.

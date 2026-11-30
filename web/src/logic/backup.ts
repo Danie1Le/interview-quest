@@ -51,6 +51,17 @@ export type ImportResult =
   | { ok: false; error: string };
 
 /**
+ * Validate an untrusted v2 backup (an Import file or a synced row): the state via `validateV2`, the
+ * Boards via `validateBoards`. Null for a bad top level. `boards` is undefined when the value has none.
+ */
+export function readBackup(raw: unknown): { state: StateV2; dropped: number; boards?: Boards } | null {
+  const v = validateV2(raw);
+  if (!v) return null;
+  const boards = (raw as Record<string, unknown>).boards;
+  return { ...v, boards: boards === undefined ? undefined : validateBoards(boards) };
+}
+
+/**
  * Parse an import file against the current state. Pure: writes nothing.
  * v2 file → the whole state is replaced. v1 file → only the NeetCode fields are replaced;
  * the current `lessons` and `recall` are kept. Anything else → `IMPORT_FAILED`.
@@ -63,10 +74,8 @@ export function parseImport(text: string, current: StateV2): ImportResult {
     return { ok: false, error: IMPORT_FAILED };
   }
   if (isPlainObject(raw) && raw.version === 2) {
-    const v = validateV2(raw);
-    if (!v) return { ok: false, error: IMPORT_FAILED };
-    const boards = raw.boards === undefined ? undefined : validateBoards(raw.boards);
-    return { ok: true, kind: "v2", state: v.state, dropped: v.dropped, confirm: CONFIRM_V2, boards };
+    const v = readBackup(raw);
+    return v ? { ok: true, kind: "v2", ...v, confirm: CONFIRM_V2 } : { ok: false, error: IMPORT_FAILED };
   }
   const v1 = carryV1(raw);
   if (!v1) return { ok: false, error: IMPORT_FAILED };

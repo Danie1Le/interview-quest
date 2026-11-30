@@ -1,6 +1,8 @@
 import type { Route } from "../router";
 import { setTheme, useTheme } from "../theme";
 import { MoonIcon, SunIcon } from "./icons";
+import { useSync } from "../syncSession";
+import { STATUS_TEXT, type SyncStatus } from "../logic/syncEngine";
 
 const NAV = [
   { name: "today", href: "#/", label: "Today" },
@@ -30,6 +32,27 @@ function ThemeToggle() {
     >
       {theme === "dark" ? <SunIcon className="size-[18px]" /> : <MoonIcon className="size-[18px]" />}
     </button>
+  );
+}
+
+const DOT: Record<SyncStatus, string> = { synced: "bg-text", syncing: "bg-muted", offline: "bg-muted", error: "bg-danger", tooBig: "bg-danger" };
+
+/** Signed out: a "Sync" link to Backup. Signed in: a status dot linking there. Nothing where Sync is not available. */
+function SyncLink() {
+  const sync = useSync();
+  if (!sync) return null;
+  const { status } = sync.view;
+  if (!status)
+    return (
+      <a href="#/backup" className={IDLE_LINK}>
+        Sync
+      </a>
+    );
+  const label = `Sync: ${STATUS_TEXT[status]}`;
+  return (
+    <a href="#/backup" aria-label={label} title={label} className="inline-flex size-10 items-center justify-center rounded-full">
+      <span className={`size-2.5 rounded-full ${DOT[status]}`} />
+    </a>
   );
 }
 
@@ -69,6 +92,7 @@ export function TopBar({ route }: { route: Route }) {
             </li>
           </ul>
         </nav>
+        <SyncLink />
         <ThemeToggle />
       </div>
     </header>

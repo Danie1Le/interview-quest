@@ -17,6 +17,7 @@ const carried = (): StateV2 => ({
   lastExport: "2030-01-02",
   start: null,
   videos: {},
+  changed: {},
 });
 
 describe("carryV1", () => {

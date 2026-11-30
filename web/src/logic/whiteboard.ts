@@ -121,6 +121,21 @@ function moved(s: Shape, dx: number, dy: number): Shape {
   return "points" in s ? { ...s, points: s.points.map(([x, y]) => [x + dx, y + dy]) } : { ...s, x: s.x + dx, y: s.y + dy };
 }
 
+/**
+ * `theirs` with the edits `mine` made since `base` on top: shapes added or changed in `mine` win,
+ * shapes deleted from it go. A shape counts as edited when it is not the same object as in `base`.
+ * Used when Sync brings a newer copy of an open Board, so unsaved strokes are kept.
+ */
+export function rebase(base: Shape[], mine: Shape[], theirs: Shape[]): Shape[] {
+  if (mine === base) return theirs;
+  const was = new Map(base.map((s) => [s.id, s]));
+  const now = new Map(mine.map((s) => [s.id, s]));
+  const edited = (id: string) => was.get(id) !== now.get(id);
+  const out = theirs.filter((s) => !edited(s.id) || now.has(s.id)).map((s) => (edited(s.id) ? now.get(s.id)! : s));
+  const ids = new Set(out.map((s) => s.id));
+  return [...out, ...mine.filter((s) => edited(s.id) && !ids.has(s.id))];
+}
+
 export interface History {
   past: Shape[][];
   present: Shape[];
@@ -360,6 +375,29 @@ function updateBoards(storage: StorageLike | null, change: (boards: Boards) => v
   return writeKey(storage, BOARDS_KEY, JSON.stringify(boards));
 }
 
+/** The saved shapes of Board `id`; empty when it has none. */
+export function loadBoard(storage: StorageLike | null, id: string): Shape[] {
+  const boards = loadBoards(storage);
+  return Object.hasOwn(boards, id) ? boards[id] : [];
+}
+
+/**
+ * Save an open Board. `base` is what the editor last loaded or saved, `mine` its shapes now. When
+ * `stale` (Sync saved the Board since `base`), `mine`'s edits go on top of the stored copy first
+ * (`rebase`), so a canvas that predates a sync never overwrites it. `save` writes; returns what it wrote.
+ */
+export function saveWithRebase(
+  storage: StorageLike | null,
+  id: string,
+  base: Shape[],
+  mine: Shape[],
+  stale: boolean,
+  save: (shapes: Shape[]) => boolean,
+): { shapes: Shape[]; saved: boolean } {
+  const shapes = stale ? rebase(base, mine, loadBoard(storage, id)) : mine;
+  return { shapes, saved: save(shapes) };
+}
+
 /** Save one board, keeping the others. An empty board is removed. False when not saved. */
 export function saveBoard(storage: StorageLike | null, id: string, shapes: Shape[]): boolean {
   return updateBoards(storage, (boards) => {
@@ -371,6 +409,14 @@ export function saveBoard(storage: StorageLike | null, id: string, shapes: Shape
 /** Import: `incoming` boards replace saved boards with the same id; other saved boards stay. */
 export function mergeBoards(storage: StorageLike | null, incoming: Boards): boolean {
   return updateBoards(storage, (boards) => Object.assign(boards, incoming));
+}
+
+/** Sync: `boards` replace every saved board. False when not saved. */
+export function replaceBoards(storage: StorageLike | null, boards: Boards): boolean {
+  return updateBoards(storage, (saved) => {
+    for (const id of Object.keys(saved)) delete saved[id];
+    Object.assign(saved, boards);
+  });
 }
 
 /** Remove every board (Reset). Best effort. */

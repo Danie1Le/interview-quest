@@ -19,7 +19,12 @@ Method and interview notes: [docs/study-guide.md](docs/study-guide.md).
 
 ## Your progress and privacy
 
-Progress is saved in your own browser and never leaves it. No sign-up, no cookies. The hosted site counts anonymous visits with GoatCounter (a count name only: no page path, referrer or personal data). Your start date and whiteboard drawings are saved the same way. Use the Backup screen (Export / Import) to move progress, drawings included, to another browser or computer. The hosted site and a local copy keep separate progress.
+Progress is saved in your own browser and never leaves it, unless you choose to sign in with Google (see below). Signing in is optional. No cookies. The hosted site counts anonymous visits with GoatCounter (a count name only: no page path, referrer or personal data). Your start date and whiteboard drawings are saved the same way. Use the Backup screen (Export / Import) to move progress, drawings included, to another browser or computer. The hosted site and a local copy keep separate progress. If you sign in, we store your email and a copy of your progress so your devices can share it. You can delete both on the Backup screen.
+
+## Use it on two devices
+
+- **Sign in with Google** on the hosted site, on the Backup screen. Your progress then follows you between devices. If both changed, the newest change to each item wins. Sign-in is not available in a copy opened from a file.
+- **Or Export and Import** on the Backup screen, by hand.
 
 ## Run it locally
 

@@ -23,6 +23,7 @@ function full(): StateV2 {
     lastExport: "2030-01-02",
     start: "2026-11-13",
     videos: { "how-to-prepare": "2026-11-13", "bitly-your-turn": "2026-11-21" },
+    changed: { "videos/how-to-prepare": 1_763_000_000_000, "shaky/two-integer-sum": 1_763_100_000_000 },
   };
 }
 
@@ -144,6 +145,7 @@ describe("validateV2", () => {
         lastExport: null,
         start: null,
         videos: {},
+        changed: {},
       },
       dropped: 0,
     });

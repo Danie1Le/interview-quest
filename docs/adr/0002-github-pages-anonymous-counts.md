@@ -11,6 +11,7 @@ Interview Quest is published as a public website on GitHub Pages, built from the
 
 ## Consequences
 
+- ADR 0004 adds opt-in sign-in, so "no personal data" now holds only for signed-out users.
 - Counts are per browser, not per person. One student on two devices counts twice, and clearing site data counts as new.
 - Counts are off until the GoatCounter site code in `web/src/logic/counter.ts` is set, so any numbers before then are incomplete.
 - GoatCounter treats the same IP and user agent within 8 hours as one visit, so reloads and tabs in that window are not counted twice on its side either. Neither is stored.

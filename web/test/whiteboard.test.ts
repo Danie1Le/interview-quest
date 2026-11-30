@@ -11,11 +11,14 @@ import {
   handles,
   hitTest,
   history,
+  loadBoard,
   loadBoards,
   redo,
+  rebase,
   reduce,
   resize,
   saveBoard,
+  saveWithRebase,
   shapeAt,
   shapesInBox,
   undo,
@@ -101,6 +104,48 @@ describe("history", () => {
     let h = history([]);
     for (let i = 0; i < 150; i++) h = commit(h, { type: "add", shape: { ...box, id: `s${i}` } });
     expect(h.past.length).toBe(100);
+  });
+});
+
+describe("rebase: a newer synced copy under unsaved edits", () => {
+  const base = [box, line];
+  const pen: Shape = { id: "p", kind: "pen", points: [[1, 1]] };
+
+  it("no unsaved edits: the synced copy, as it is", () => {
+    const theirs = [line, label];
+    expect(rebase(base, base, theirs)).toBe(theirs);
+  });
+
+  it("keeps the other device's edits and adds, changes and deletes what this one did", () => {
+    const theirs = [{ ...box, x: 99 }, line, label]; // moved a, added c
+    let mine = reduce(base, { type: "add", shape: pen });
+    mine = reduce(mine, { type: "delete", ids: ["b"] });
+    expect(rebase(base, mine, theirs)).toEqual([{ ...box, x: 99 }, label, pen]);
+  });
+
+  it("saveWithRebase: an unsaved stroke made before a sync is saved on top of the synced Board, never over it", () => {
+    const st = new FakeStorage();
+    const store = createStore(st, () => 1000);
+    store.saveBoard(FREE_BOARD, [box]);
+    const editor = loadBoard(st, FREE_BOARD); // what the open Board loaded
+    const mine = [...editor, pen]; // a stroke not saved yet
+    store.applySync({ state: store.getSnapshot().state, boards: { [FREE_BOARD]: [box, line] } }); // another device drew a line
+    const save = (s: Shape[]) => store.saveBoard(FREE_BOARD, s);
+    expect(saveWithRebase(st, FREE_BOARD, editor, mine, true, save)).toEqual({ shapes: [box, line, pen], saved: true });
+    expect(loadBoard(st, FREE_BOARD)).toEqual([box, line, pen]);
+  });
+
+  it("saveWithRebase: no sync since the editor loaded: its shapes are saved as they are", () => {
+    const st = new FakeStorage();
+    const mine = [box, pen];
+    const r = saveWithRebase(st, FREE_BOARD, [box], mine, false, (s) => saveBoard(st, FREE_BOARD, s));
+    expect(r.shapes).toBe(mine);
+    expect(loadBoard(st, FREE_BOARD)).toEqual(mine);
+  });
+
+  it("a shape edited here wins over the same shape edited there", () => {
+    const mine = reduce(base, { type: "move", ids: ["a"], dx: 5, dy: 0 });
+    expect(rebase(base, mine, [{ ...box, x: 99 }, line])).toEqual([{ ...box, x: 15 }, line]);
   });
 });
 
@@ -289,7 +334,7 @@ describe("backup with boards", () => {
     store.applyImport(r);
     // Boards in the file replace boards with the same id; other boards stay.
     expect(loadBoards(to)).toEqual({ free: [box], "bitly-your-turn": [line], "yelp-redo": [label] });
-    expect(store.getSnapshot().state).toEqual(from.getSnapshot().state);
+    expect(store.getSnapshot().state).toEqual({ ...from.getSnapshot().state, changed: expect.any(Object) });
   });
 
   it("export without boards is unchanged", () => {

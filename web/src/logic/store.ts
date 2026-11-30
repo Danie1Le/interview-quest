@@ -6,7 +6,8 @@ import { exportFile, writeSafetyCopy, type ExportFile, type ImportResult } from 
 import { withStart } from "./videoPlan";
 import type { StorageLike } from "./storage";
 import { dayOf, type Day } from "./dates";
-import { clearBoards, loadBoards, mergeBoards } from "./whiteboard";
+import { clearBoards, loadBoards, mergeBoards, replaceBoards, saveBoard, type Shape } from "./whiteboard";
+import { stamp, type SyncData } from "./sync";
 
 export interface Snapshot {
   readonly state: StateV2;
@@ -19,6 +20,8 @@ export interface Snapshot {
    * outside write (import, reset or work done elsewhere) from a change made in this tab.
    */
   readonly external: number;
+  /** Bumped each time `applySync` saves a merge, so an open Board reloads from storage. */
+  readonly synced: number;
 }
 
 /** Result of Import or Reset: the safety copy key, or null when it could not be written. */
@@ -35,14 +38,24 @@ export interface EventSource {
 export interface Store {
   getSnapshot(): Snapshot;
   subscribe(fn: () => void): () => void;
-  /** Apply a change and save it. Returning the same object is a no-op. */
+  /** Apply a change and save it, with the time of each entry it changes. Returning the same object is a no-op. */
   update(fn: (s: StateV2) => StateV2): void;
+  /** Save one Board (empty removes it) and record when it changed. False when not saved. */
+  saveBoard(id: string, shapes: Shape[]): boolean;
+  /** The local snapshot to merge with a pulled one. */
+  syncData(): SyncData;
+  /**
+   * Save a merged snapshot as it is: its times are kept, not restamped. The Boards are written
+   * first and the state only once they are, so the times never claim a Board that is not saved.
+   * False when either could not be saved.
+   */
+  applySync(merged: SyncData): boolean;
   /**
    * Keep a safety copy of the current state, then apply a parsed import (spec 7.4, 7.6).
    * A v1 import merges its NeetCode fields onto the state as it is now, not as it was when parsed.
    */
   applyImport(result: Extract<ImportResult, { ok: true }>): ReplaceResult;
-  /** Keep a safety copy, then reset to the seed (spec 7.5, 7.6). */
+  /** Keep a safety copy, then reset to the seed (spec 7.5, 7.6). Every removal is recorded. */
   reset(): ReplaceResult;
   /** Set `lastExport = today`, save, and return the file to download. */
   exportNow(today: Day): ExportFile;
@@ -61,7 +74,7 @@ function parseJson(text: string): unknown {
 
 export function createStore(storage: StorageLike | null, now: () => number = Date.now): Store {
   const loaded = load(storage, now);
-  let snap: Snapshot = { state: loaded.state, storageOk: loaded.storageOk, warning: loaded.warning, external: 0 };
+  let snap: Snapshot = { state: loaded.state, storageOk: loaded.storageOk, warning: loaded.warning, external: 0, synced: 0 };
   // Initial read failed: stored data may exist. Keep state in memory, never overwrite it.
   const readFailed = loaded.readFailed === true;
   const subs = new Set<() => void>();
@@ -75,7 +88,21 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
     subs.forEach((fn) => fn());
   };
 
-  if (snap.state.start === null) set(snap.state, true); // first open
+  /**
+   * Run `writeBoards` if given, then save `next` with every entry that differs from the current
+   * state and Boards stamped now. The Boards are read back after the write, so a failed write
+   * records nothing. Returns what `writeBoards` returned.
+   * shortcut: reads and diffs every Board on each save; keep Boards in memory if big Boards make saves slow.
+   */
+  const change = <T>(next: StateV2, writeBoards?: () => T): T | undefined => {
+    const before = loadBoards(storage);
+    const written = writeBoards?.();
+    const after = writeBoards ? loadBoards(storage) : before;
+    set(stamp({ state: snap.state, boards: before }, { state: next, boards: after }, now()), true);
+    return written;
+  };
+
+  if (snap.state.start === null) set(snap.state, true); // first open: the filled-in start is not a change
 
   const onStorage = (e: Event) => {
     const { key, newValue } = e as Event & { key?: string | null; newValue?: string | null };
@@ -93,25 +120,34 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
     },
     update(fn) {
       const next = fn(snap.state);
-      if (next !== snap.state) set(next, true);
+      if (next !== snap.state) change(next);
+    },
+    saveBoard(id, shapes) {
+      return change(snap.state, () => saveBoard(storage, id, shapes)) === true;
+    },
+    syncData: () => ({ state: snap.state, boards: loadBoards(storage) }),
+    applySync(merged) {
+      if (!replaceBoards(storage, merged.boards)) return false;
+      snap = { ...snap, synced: snap.synced + 1 };
+      set(merged.state, true);
+      return snap.storageOk;
     },
     applyImport(result) {
       const safetyCopy = writeSafetyCopy(storage, snap.state, "import", now);
       const { solved, shaky, reviews, lastExport } = result.state;
-      set(result.kind === "v1" ? { ...snap.state, solved, shaky, reviews, lastExport } : result.state, true);
-      if (result.kind === "v2" && result.boards) mergeBoards(storage, result.boards);
+      // What the import replaces or removes is stamped now, so it sticks through Sync.
+      if (result.kind === "v1") change({ ...snap.state, solved, shaky, reviews, lastExport });
+      else change(result.state, () => result.boards && mergeBoards(storage, result.boards));
       return { safetyCopy };
     },
     reset() {
       const safetyCopy = writeSafetyCopy(storage, snap.state, "reset", now);
-      set(seed(), true);
-      clearBoards(storage);
+      change(seed(), () => clearBoards(storage));
       return { safetyCopy };
     },
     exportNow(today) {
-      const file = exportFile(snap.state, today, loadBoards(storage));
-      set(file.state, true);
-      return file;
+      change({ ...snap.state, lastExport: today });
+      return exportFile(snap.state, today, loadBoards(storage));
     },
     listen(source) {
       source.addEventListener("storage", onStorage);

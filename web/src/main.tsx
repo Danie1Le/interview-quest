@@ -7,10 +7,12 @@ import { StateProvider, browserStorage } from "./StateProvider";
 import { createStore } from "./logic/store";
 import { GOATCOUNTER_CODE, countUrl, countVisit } from "./logic/counter";
 import { dayOf } from "./logic/dates";
+import { startSyncSession } from "./syncSession";
 
 // Created once, outside React, so StrictMode double renders never load twice.
 const storage = browserStorage();
 const store = createStore(storage);
+startSyncSession(store);
 
 // Once per page load. A plain image request: no GoatCounter script, no Referer.
 countVisit(location.href, dayOf(new Date()), storage, (name) => {

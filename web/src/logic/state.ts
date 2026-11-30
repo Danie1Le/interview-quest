@@ -50,6 +50,11 @@ export interface StateV2 {
   /** Day 1 of this browser's Video plan; null until the first open sets it (`withStart`). */
   start: Day | null;
   videos: Record<string, Day>; // key: Step id, value: the day it was ticked
+  /**
+   * When each entry last changed (epoch ms), removals included, so sync can merge per entry.
+   * Keys are entry keys (`entries` in logic/sync.ts). No key: never changed (an old save), time 0.
+   */
+  changed: Record<string, number>;
 }
 
 export interface Validated<T> {
@@ -61,6 +66,13 @@ export interface Validated<T> {
 /** Lesson and question id format (spec 5.1). */
 export const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const RECALL_KEY_RE = /^[a-z0-9-]+#[a-z0-9-]+$/;
+/** Kinds of keyed entry: each one's change time sits under `<kind>/<id>` in `changed` (logic/sync.ts). */
+export const ENTRY_KINDS = ["videos", "solved.p1", "solved.p2", "shaky", "lessons", "recall", "boards"] as const;
+export type EntryKind = (typeof ENTRY_KINDS)[number];
+/** A `changed` key: `start`, `lastExport`, `reviews/<slug>/<day>` or `<kind>/<id>` (a Recall id has a `#`). */
+const CHANGE_KEY_RE = new RegExp(
+  `^(start|lastExport|reviews/[a-z0-9-]+/\\d{4}-\\d{2}-\\d{2}|(${ENTRY_KINDS.join("|").replaceAll(".", "\\.")})/[a-z0-9-]+(#[a-z0-9-]+)?)$`,
+);
 
 export function isPlainObject(v: unknown): v is Record<string, unknown> {
   if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
@@ -83,6 +95,7 @@ export function seed(): StateV2 {
     lastExport: null,
     start: null,
     videos: {},
+    changed: {},
   };
 }
 
@@ -241,5 +254,12 @@ export function validateV2(raw: unknown): Validated<StateV2> | null {
     else t.drop();
   }
 
-  return { state: { version: 2, lessons, recall, ...nc, start: optionalDay(raw.start, t), videos }, dropped: t.dropped };
+  const changed: Record<string, number> = {};
+  for (const [key, ms] of Object.entries(container(raw.changed, t))) {
+    if (CHANGE_KEY_RE.test(key) && Number.isSafeInteger(ms) && (ms as number) > 0) changed[key] = ms as number;
+    else t.drop();
+  }
+
+  const state: StateV2 = { version: 2, lessons, recall, ...nc, start: optionalDay(raw.start, t), videos, changed };
+  return { state, dropped: t.dropped };
 }

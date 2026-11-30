@@ -16,12 +16,101 @@ import { dayOf } from "../logic/dates";
 import { formatDay } from "../logic/today";
 import { setStart } from "../logic/videoPlan";
 import { downloadText } from "../download";
+import { useSync } from "../syncSession";
+import { STATUS_TEXT } from "../logic/syncEngine";
 
 type Pending = { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string } | { kind: "reset" };
+
+/** Text button for destructive actions: Reset progress, Delete my synced data. */
+const dangerLink = "inline-flex h-10 cursor-pointer items-center border-0 bg-transparent px-2 font-medium text-danger underline";
+
+/** Sign in with Google, or the signed-in email, sync status, Sign out and Delete (spec 4.8). Hidden where Sync is not available. */
+function SyncPanel() {
+  const sync = useSync();
+  const [confirming, setConfirming] = useState(false);
+  const [note, setNote] = useState("");
+  const deleteRef = useRef<HTMLButtonElement>(null);
+  if (!sync) return null;
+  const { session, view } = sync;
+  const focusDelete = () => setTimeout(() => deleteRef.current?.focus(), 0);
+
+  const confirmDelete = async () => {
+    setConfirming(false);
+    setNote("");
+    if (await session.deleteData()) setNote("Your synced data and sign-in are deleted. Progress in this browser stays.");
+    else focusDelete();
+  };
+
+  return (
+    <section aria-labelledby="sync-h2" className="mt-6 rounded-panel bg-surface p-6">
+      <h2 id="sync-h2" className="m-0 text-[18px] font-semibold">
+        Sync
+      </h2>
+      {view.email === null ? (
+        <>
+          <p className="mt-2 mb-0 text-[13px] text-muted">
+            Sign in to keep your progress in step across your devices. Your email and a copy of your progress are then
+            stored with Supabase.
+          </p>
+          <button type="button" className={`${primary} mt-4`} onClick={() => void session.signIn()}>
+            Sign in with Google
+          </button>
+        </>
+      ) : (
+        <>
+          <p className="mt-2 mb-0">
+            Signed in as <span className="break-all">{view.email}</span>
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <span role="status">{view.status && STATUS_TEXT[view.status]}</span>
+            {view.status === "error" && (
+              <button type="button" className={secondary} onClick={session.retry}>
+                Retry
+              </button>
+            )}
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button type="button" className={secondary} onClick={() => void session.signOut()}>
+              Sign out
+            </button>
+            <button type="button" ref={deleteRef} className={dangerLink} onClick={() => setConfirming(true)}>
+              Delete my synced data
+            </button>
+          </div>
+        </>
+      )}
+      {view.error && (
+        <p role="alert" className="mt-3 mb-0 text-danger">
+          {view.error}
+        </p>
+      )}
+      {note && (
+        <p role="status" className="mt-3 mb-0">
+          {note}
+        </p>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title="Delete synced data"
+          body="Delete your synced progress and your sign-in, with your email, from the sync service? Progress in this browser stays."
+          confirmLabel="Delete"
+          onConfirm={() => void confirmDelete()}
+          onCancel={() => {
+            setConfirming(false);
+            focusDelete();
+          }}
+        />
+      )}
+    </section>
+  );
+}
 
 export function Backup() {
   const store = useStore();
   const { state, storageOk } = useAppState();
+  const signedIn = (useSync()?.view.email ?? null) !== null;
+  // Sync carries Import and Reset, removals included, to every device signed in to the same account.
+  const everywhere = signedIn ? " The change reaches every signed-in device." : "";
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -101,8 +190,12 @@ export function Backup() {
       <h1 id="backup-h1" className="text-[28px] leading-[1.2] font-semibold">
         Backup
       </h1>
-      <p className="mt-3 mb-0">Your progress lives only in this browser.</p>
+      <p className="mt-3 mb-0">
+        {signedIn ? "Your progress lives in this browser and syncs across your devices." : "Your progress lives only in this browser."}
+      </p>
       <p className="mt-1 text-[13px] text-muted tabular-nums">Last backup: {state.lastExport ?? "Never"}</p>
+
+      <SyncPanel />
 
       <form
         className="mt-6"
@@ -157,12 +250,7 @@ export function Backup() {
           tabIndex={-1}
           onChange={onFile}
         />
-        <button
-          type="button"
-          ref={resetBtnRef}
-          className="inline-flex h-10 cursor-pointer items-center border-0 bg-transparent px-2 font-medium text-danger underline"
-          onClick={() => setPending({ kind: "reset" })}
-        >
+        <button type="button" ref={resetBtnRef} className={dangerLink} onClick={() => setPending({ kind: "reset" })}>
           Reset progress
         </button>
       </div>
@@ -192,7 +280,7 @@ export function Backup() {
       {pending?.kind === "import" && (
         <ConfirmDialog
           title="Import progress"
-          body={`${pending.result.confirm} (${pending.name})`}
+          body={`${pending.result.confirm} (${pending.name})${everywhere}`}
           confirmLabel="Import"
           onConfirm={() => confirmImport(pending)}
           onCancel={() => closeDialog(importBtnRef)}
@@ -201,7 +289,7 @@ export function Backup() {
       {pending?.kind === "reset" && (
         <ConfirmDialog
           title="Reset progress"
-          body="Reset all progress? This can't be undone. Export first if unsure."
+          body={`Reset all progress?${everywhere} This can't be undone. Export first if unsure.`}
           confirmLabel="Reset"
           onConfirm={confirmReset}
           onCancel={() => closeDialog(resetBtnRef)}
