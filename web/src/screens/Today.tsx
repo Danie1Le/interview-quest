@@ -4,8 +4,8 @@ import { useAppState, useStore } from "../StateProvider";
 import { lessons } from "../content/lessons";
 import { needsBackupReminder } from "../logic/reminder";
 import { REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
-import { formatDay, isFirstRun, lessonsDone, nextView, subline, warmupView } from "../logic/today";
-import { isHostedCopy } from "../logic/hosted";
+import { formatDay, isFirstRun, subline, warmupView } from "../logic/today";
+import { boardHref, tickedSteps } from "../logic/videoPlan";
 import { streak } from "../logic/streak";
 import {
   badges,
@@ -14,7 +14,7 @@ import {
   nextBoss,
   questCleared,
   quests,
-  worldMap,
+  stepWeeks,
   xpBreakdown,
   xpToday,
   questById,
@@ -26,7 +26,7 @@ import { takeFlash } from "../flash";
 import { downloadText } from "../download";
 import { Banner } from "./today/Banner";
 import { Hud } from "./today/Hud";
-import { LessonQuest } from "./today/LessonQuest";
+import { StepQuest } from "./today/StepQuest";
 import { WarmupQuest } from "./today/WarmupQuest";
 import { NeetCodeQuest } from "./today/NeetCodeQuest";
 import { TrophyShelf } from "./today/TrophyShelf";
@@ -63,16 +63,14 @@ export function Today() {
     if (m) setStatus(m);
   }, []);
 
-  const view = nextView(state, lessons);
   const qs = quests(state, lessons, today, warmupSkipped);
   const warmupQ = questById(qs, "warmup");
   const neetcodeQ = questById(qs, "neetcode");
-  const lessonQ = questById(qs, "lesson");
+  const stepQ = questById(qs, "step");
   const cleared = dayCleared(qs);
   const xp = xpBreakdown(state, lessons);
-  const nextOrder = view.kind === "next" ? view.lesson.order : null;
-  const worlds = worldMap(state, lessons, view.kind === "next" ? view.lesson.id : null);
-  const here = worlds.flatMap((w) => w.nodes).find((n) => n.here) ?? null;
+  const weeks = stepWeeks(state, today);
+  const here = weeks.flatMap((w) => w.nodes).find((n) => n.here) ?? null;
   const showReminder = needsBackupReminder(state, today) && !reminderDismissed;
   const warmup = warmupView(state, lessons, today, warmupSkipped);
   const lvl = levelOf(xp.total);
@@ -94,7 +92,7 @@ export function Today() {
   const onArrive = (s: StationId) => {
     const a = arriveAction(s, {
       intent: intent.current,
-      nextLesson: view.kind === "next" ? view.lesson.id : null,
+      board: here && boardHref(here),
       warmupDue: warmup.kind === "due",
     });
     intent.current = null;
@@ -227,15 +225,15 @@ export function Today() {
           onGo={walkThen("warmup")}
         />
         <NeetCodeQuest quest={neetcodeQ} today={today} onStatus={setStatus} />
-        <LessonQuest quest={lessonQ} view={view} onGo={walkThen("lesson")} />
+        <StepQuest quest={stepQ} weeks={weeks} today={today} onStatus={setStatus} onGo={walkThen("step")} />
       </ol>
       <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">
-        {subline(state, today, isHostedCopy(window.location))}
+        {subline(state, today)}
       </p>
 
       <div className="mt-10 grid grid-cols-1 gap-4 min-[820px]:grid-cols-12">
         <TrophyShelf badges={allBadges} xp={xp} />
-        <RoadmapStrip worlds={worlds} done={lessonsDone(state)} here={here} boss={nextBoss(worlds, nextOrder)} />
+        <RoadmapStrip weeks={weeks} done={tickedSteps(state).length} here={here} boss={nextBoss(weeks)} />
       </div>
     </section>
   );

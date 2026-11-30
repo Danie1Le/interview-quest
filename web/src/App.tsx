@@ -7,6 +7,7 @@ import { Warmup } from "./screens/Warmup";
 import { Roadmap } from "./screens/Roadmap";
 import { NeetCode } from "./screens/NeetCode";
 import { Backup } from "./screens/Backup";
+import { Whiteboard } from "./screens/Whiteboard";
 import { isHostedCopy } from "./logic/hosted";
 
 function Screen({ route }: { route: Route }) {
@@ -21,6 +22,8 @@ function Screen({ route }: { route: Route }) {
       return <NeetCode />;
     case "backup":
       return <Backup />;
+    case "whiteboard":
+      return <Whiteboard key={route.id} id={route.id} />;
     case "today":
       return <Today />;
   }
@@ -28,10 +31,12 @@ function Screen({ route }: { route: Route }) {
 
 export function App() {
   const route = useRoute();
+  const board = route.name === "whiteboard";
   return (
-    <div className="mx-auto max-w-[1100px] px-4 pt-10 pb-[120px]">
+    // The whiteboard fills the window below the top bar (however tall it wraps), so it drops the bottom space other screens keep.
+    <div className={`mx-auto max-w-[1100px] px-4 pt-10 ${board ? "flex min-h-dvh flex-col pb-6" : "pb-[120px]"}`}>
       <TopBar route={route} />
-      <main>
+      <main className={board ? "flex flex-1 flex-col" : undefined}>
         <Screen route={route} />
       </main>
       {isHostedCopy(window.location) && (

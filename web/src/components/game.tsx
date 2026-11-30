@@ -82,6 +82,7 @@ export function XpRules({ xp }: { xp: XpBreakdown }) {
         <li>
           Lesson {r.lesson} · design Lesson (mini-boss) {r.miniBoss} · mock interview (final boss) {r.finalBoss}
         </li>
+        <li>Video plan Step ticked: {r.lesson}</li>
         <li>Recall check Got it: {r.recallGot} each</li>
         <li>
           Warm-up answer {r.warmupAnswer} (once per question) · retired question +{r.recallRetired}
@@ -94,7 +95,7 @@ export function XpRules({ xp }: { xp: XpBreakdown }) {
         <li>Each level needs 100 XP more than the last (100, 200, 300 …)</li>
       </ul>
       <p className="mt-2 mb-0 tabular-nums">
-        Yours: Lessons {xp.lessons} · Warm-up {xp.warmup} · NeetCode {xp.neetcode} · Reviews {xp.reviews} ={" "}
+        Yours: Lessons {xp.lessons} · Steps {xp.videos} · Warm-up {xp.warmup} · NeetCode {xp.neetcode} · Reviews {xp.reviews} ={" "}
         {xp.total.toLocaleString("en")} XP
       </p>
     </details>

@@ -2,12 +2,16 @@
 // on each diagram, using jsdom because Mermaid needs a DOM even to parse.
 //
 // CLI: `npm run lint:lessons` (also the first step of `npm run build`).
-// Prints every diagnostic and "N of 31 Lessons written"; exits 1 on any error.
+// Prints every diagnostic and "N of 31 Lessons written", then checks content/videos.json
+// against the Roadmap (checkVideos); exits 1 on any error.
 
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   checkLessons,
+  checkVideos,
+  readRoadmap,
   formatReport,
   loadLessons,
   type Diagnostic,
@@ -96,6 +100,13 @@ async function main(): Promise<void> {
   const r = await lintLessons(contentDir);
   console.log(formatReport(r));
   if (r.diagnostics.some((d) => d.level === "error")) process.exitCode = 1;
+
+  const videos = checkVideos(
+    JSON.parse(fs.readFileSync(path.join(contentDir, "videos.json"), "utf8")),
+    readRoadmap(path.join(contentDir, "roadmap.json")),
+  );
+  for (const e of videos) console.log(`content/videos.json  error  ${e}`);
+  if (videos.length > 0) process.exitCode = 1;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

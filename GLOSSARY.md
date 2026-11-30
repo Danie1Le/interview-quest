@@ -1,20 +1,40 @@
 # Interview Quest
 
-A study tool for CS students preparing for interviews: it teaches system design as a fixed path of short lessons and keeps a daily NeetCode checklist.
+A study tool for CS students preparing for interviews: it teaches system design as a fixed plan of free videos and design-it-yourself days, and keeps a daily NeetCode checklist.
 
-## System design path
+## System design plan
+
+**Video plan**:
+The whole system design path: 27 Steps in a fixed order, the same for everyone. Each learner follows it on their own dates.
+_Avoid_: Curriculum, course, syllabus, schedule
+
+**Step**:
+One item of the Video plan: watching a video, designing a system yourself on the Whiteboard, redoing a design from memory, or a review. Each Step is ticked by the learner, and may link to up to two Lessons as optional reading.
+_Avoid_: Day, task, item, lesson
+
+**Start date**:
+The day a learner's Video plan begins: the first day their browser opened the app, unless they change it. Step dates count from it, on study days (Monday to Saturday).
+_Avoid_: Day 1 (that is the Step's position, not a date), enrolment date
 
 **Roadmap**:
-The whole system design path: 8 Stages and 31 Lessons in a fixed order.
+The Video plan laid out as a timeline, grouped by calendar week of the learner's own dates.
 _Avoid_: Curriculum, course, syllabus, plan
+
+**Whiteboard**:
+The built-in drawing space for design Steps and free practice, with a toolbar of shapes, lines, text and a pen.
+_Avoid_: Canvas, editor, Excalidraw
+
+**Board**:
+One saved drawing on the Whiteboard. Each design or redo Step has its own Board, and one extra Board is free for any use.
+_Avoid_: Drawing, diagram, sketch, file
+
+**Lesson**:
+Optional reading taken from one part of the system-design-primer, usually about 30 minutes (design Lessons up to 45, the final mock interview up to 60). Steps link to the related Lessons. Most Lessons end in a Recall check; the mock interview does not.
+_Avoid_: Item, topic, card, day, task
 
 **Stage**:
 A named group of consecutive Lessons on one area of system design, such as Databases or Caching.
 _Avoid_: Week, module, chapter, unit
-
-**Lesson**:
-One unit of study taken from one part of the system-design-primer, usually about 30 minutes (design Lessons up to 45, the final mock interview up to 60). Most Lessons end in a Recall check; the mock interview does not.
-_Avoid_: Item, topic, card, day, task
 
 **Recall check**:
 The set of open-ended questions at the end of most Lessons, each marked Got it or Missed it by the learner after seeing the answer.
@@ -37,25 +57,25 @@ _Avoid_: Weak problem, retry, flagged
 ## Progress
 
 **Session**:
-One day's study: the Warm-up, today's NeetCode problems (about 60 minutes) and one Lesson (about 30 minutes).
+One day's study: the Warm-up, today's NeetCode problems (about 60 minutes) and one Step.
 _Avoid_: Day, sitting, block
 
 **Streak**:
-The number of consecutive days with at least one finished Lesson or one solved NeetCode problem, where a Sunday without study does not break the run.
+The number of consecutive days with at least one ticked Step or one solved NeetCode problem, where a Sunday without study does not break the run.
 _Avoid_: Chain, run
 
 **Pace**:
-How far ahead or behind the owner is, comparing Lessons left with study days (Monday to Saturday) left until the owner's target date. Shown only in the owner's own copy.
+How far ahead or behind a learner is, comparing Steps ticked with Steps due by today on their own dates. Shown in every copy.
 _Avoid_: Schedule, deadline status, progress
 
 ## Hosted site
 
 **Hosted copy**:
-The app as students open it from the public web address. It shows the privacy line, hides Pace and counts visits.
+The app as students open it from the public web address. It shows the privacy line and counts visits.
 _Avoid_: Production, live site, public version
 
 **Local copy**:
-The app opened from a file on the owner's own computer or from the dev server. It shows Pace and counts nothing.
+The app opened from a file on the owner's own computer or from the dev server. It counts nothing.
 _Avoid_: Dev build, offline version
 
 **Weekly user**:
@@ -71,7 +91,7 @@ _Avoid_: Return visitor, repeat session
 Derived from the saved progress on every render; nothing here is stored (rules in `web/src/logic/game.ts`).
 
 **XP**:
-Points earned for finished Lessons, Recall check questions got, Warm-up answers, NeetCode solves and Shaky reviews.
+Points earned for ticked Steps, Recall check questions got, Warm-up answers, NeetCode solves and Shaky reviews.
 _Avoid_: Score, points
 
 **Level**:
@@ -79,7 +99,7 @@ A rank reached at 50·n·(n−1) XP, with a title from Intern to Principal.
 _Avoid_: Rank, tier
 
 **Quest**:
-One of the three daily goals on Today: the Warm-up, the NeetCode problems and the Lesson, done in that order. A Quest with nothing to do is a free clear.
+One of the three daily goals on Today: the Warm-up, the NeetCode problems and the Step, done in that order. A Quest with nothing to do is a free clear.
 _Avoid_: Task, mission, goal
 
 **Day cleared**:
@@ -87,10 +107,10 @@ Every Quest of the day is done or a free clear. A skipped Warm-up does not count
 _Avoid_: Perfect day
 
 **Badge**:
-One of 22 trophies for milestones (Stages, streaks, solve counts, habits). Once earned it stays earned.
+One of 22 trophies for milestones (the first and last Step, Stages, streaks, solve counts, habits). Once earned it stays earned.
 _Avoid_: Achievement, trophy (the shelf holds Badges)
 
 **World**:
-A Stage shown on the Roadmap's world map. Design Lessons are mini-bosses; Lesson 31 is the final boss.
+A week shown on the Roadmap's world map. Design and redo Steps are mini-bosses; the last Step is the final boss.
 _Avoid_: Level (that word is for XP)
 

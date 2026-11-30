@@ -7,6 +7,18 @@ export type Html = string;
 
 export type LessonKind = "concept" | "design" | "mock";
 
+/**
+ * Video plan Step kinds: `watch` a video; `your-turn` design it on a Board before the mock;
+ * `redo` a design from memory; `review`. Shared by the app and the content check.
+ */
+export const STEP_KINDS = ["watch", "your-turn", "redo", "review"] as const;
+export type StepKind = (typeof STEP_KINDS)[number];
+
+/** Design (`your-turn`) and `redo` Steps are done on a Board (spec 4.7) and have no links. */
+export function hasBoard(kind: unknown): boolean {
+  return kind === "your-turn" || kind === "redo";
+}
+
 /** Body sections that come from a `## ` heading (5.2). Recall check and Say it come from frontmatter. */
 export type BodySectionKey = "idea" | "problem" | "estimates" | "picture" | "tradeoffs" | "answer";
 

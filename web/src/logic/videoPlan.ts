@@ -1,0 +1,67 @@
+// Video plan rules: each Step's date from the start date, the next Step, ticking, and Pace.
+// Pure: every function takes the state (and `today`) and returns a new value.
+import { addDays, isDay, isStudyDay, type Day } from "./dates";
+import { STEPS, STEP_IDS, type Step } from "../content/videos";
+import type { StateV2 } from "./state";
+import { hasBoard } from "../content/types";
+import { href } from "../router";
+
+/** The date of each Step, in Step order: one per study day (Monday to Saturday) from `start`. */
+export function stepDates(start: Day): Day[] {
+  const out: Day[] = [];
+  for (let d = start; out.length < STEPS.length; d = addDays(d, 1)) if (isStudyDay(d)) out.push(d);
+  return out;
+}
+
+/** Ticked Steps, in Step order. Ticks for ids no longer in the plan are ignored. */
+export function tickedSteps(state: StateV2): Step[] {
+  return STEPS.filter((s) => state.videos[s.id] !== undefined);
+}
+
+/** The first unticked Step (catch-up in order), or null when every Step is ticked. */
+export function nextStep(state: StateV2): Step | null {
+  return STEPS.find((s) => state.videos[s.id] === undefined) ?? null;
+}
+
+/** Tick a Step on `today`. Already ticked or unknown id: the same state. */
+export function tick(state: StateV2, id: string, today: Day): StateV2 {
+  if (!STEP_IDS.has(id) || state.videos[id] !== undefined) return state;
+  return { ...state, videos: { ...state.videos, [id]: today } };
+}
+
+/** Untick a Step. Not ticked (or unknown id): the same state. */
+export function untick(state: StateV2, id: string): StateV2 {
+  if (state.videos[id] === undefined) return state;
+  const { [id]: _, ...videos } = state.videos;
+  return { ...state, videos };
+}
+
+/** Pace: Steps ticked against Steps due. `ahead` is ticked minus due; negative means behind. */
+export interface VideoPace {
+  due: number;
+  ticked: number;
+  ahead: number;
+}
+
+/** Pace (spec-v2 6.5): Steps dated today or earlier are due. No start date yet: nothing is due. */
+export function videoPace(state: StateV2, today: Day): VideoPace {
+  const ticked = tickedSteps(state).length;
+  const due = state.start === null ? 0 : stepDates(state.start).filter((d) => d <= today).length;
+  return { due, ticked, ahead: ticked - due };
+}
+
+/** First open: a null `start` becomes today (Day 1). A set start is kept (same state). */
+export function withStart(state: StateV2, today: Day): StateV2 {
+  return state.start === null ? { ...state, start: today } : state;
+}
+
+/** Backup screen's Start date field: a real date re-dates every Step, ticks kept. Anything else: null (refused). */
+export function setStart(state: StateV2, raw: string): StateV2 | null {
+  if (!isDay(raw)) return null;
+  return raw === state.start ? state : { ...state, start: raw };
+}
+
+/** The Board link of a design or redo Step (spec 4.7); null for a watch or review Step, which has no Board. */
+export function boardHref(step: Step): string | null {
+  return hasBoard(step.kind) ? href({ name: "whiteboard", id: step.id }) : null;
+}

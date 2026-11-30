@@ -1,0 +1,119 @@
+import { useRef, type MouseEvent } from "react";
+import { useStore } from "../../StateProvider";
+import { STEPS } from "../../content/videos";
+import type { Day } from "../../logic/dates";
+import type { Quest, StepNode, Week } from "../../logic/game";
+import { stepWhen } from "../../logic/today";
+import { boardHref, tick } from "../../logic/videoPlan";
+import { PlayIcon } from "../../components/icons";
+import { QuestCard } from "./QuestCard";
+import { KindTag, StepLinks } from "./StepParts";
+import { link, primary, secondary } from "./ui";
+
+/** Kind tag, date and links of one Step, then its buttons: Open whiteboard and Mark done, or Mark watched. */
+function StepBody({
+  n,
+  today,
+  onTick,
+  onGo,
+}: {
+  n: StepNode;
+  today: Day;
+  onTick: (n: StepNode) => void;
+  onGo?: (e: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const board = boardHref(n);
+  return (
+    <>
+      <p className="m-0 flex flex-wrap items-center gap-2 text-[13px] text-muted tabular-nums">
+        <KindTag step={n} />
+        {stepWhen(n.date, today)}
+      </p>
+      <div className="mt-3">
+        <StepLinks step={n} />
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        {board && (
+          <a href={board} className={secondary} onClick={onGo}>
+            Open whiteboard
+          </a>
+        )}
+        <button type="button" className={primary} onClick={() => onTick(n)}>
+          {board ? "Mark done" : "Mark watched"}
+        </button>
+      </div>
+    </>
+  );
+}
+
+/**
+ * Step quest (spec 4.1): the next Step by the learner's dates, the Step done today, or the Video plan done.
+ * `onGo` sees clicks on Open whiteboard (the office walks to the whiteboard first).
+ */
+export function StepQuest({
+  quest,
+  weeks,
+  today,
+  onStatus,
+  onGo,
+}: {
+  quest: Quest;
+  weeks: Week[];
+  today: Day;
+  onStatus: (message: string) => void;
+  onGo?: (e: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const store = useStore();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const nodes = weeks.flatMap((w) => w.nodes);
+  const next = nodes.find((x) => x.here);
+
+  const onTick = (n: StepNode) => {
+    store.update((s) => tick(s, n.id, today));
+    onStatus(`Step ${n.order} done.`);
+    headingRef.current?.focus(); // the button is gone
+  };
+
+  const n = nodes.find((x) => x.id === quest.step?.id);
+  if (!n) {
+    return (
+      <QuestCard quest={quest} Icon={PlayIcon} label="Step quest" heading={`All ${STEPS.length} Steps done`} headingRef={headingRef} status="Free clear">
+        <p className="m-0 text-muted">Video plan complete. Open any Lesson from the Roadmap to re-read it.</p>
+        <p className="mt-3 mb-0">
+          <a href="#/roadmap" className={link}>
+            Open the Roadmap
+          </a>
+        </p>
+      </QuestCard>
+    );
+  }
+
+  const week = weeks.find((w) => w.nodes.includes(n))!.n;
+  const done = quest.status === "done";
+  return (
+    <QuestCard
+      quest={quest}
+      Icon={PlayIcon}
+      label={`Step quest · Week ${week}`}
+      heading={`Step ${n.order}: ${n.title}`}
+      headingRef={headingRef}
+      status={done ? "Cleared" : "Not started"}
+    >
+      {done ? (
+        <>
+          <p className="m-0 text-muted">Step done today.{next ? "" : " Video plan complete."}</p>
+          {next && (
+            <section aria-label={`Keep going: Step ${next.order}`} className="mt-4 border-t border-border pt-4">
+              <p className="m-0 mb-2 font-medium tabular-nums">
+                Keep going · Step {next.order}: {next.title}
+              </p>
+              <StepBody n={next} today={today} onTick={onTick} onGo={onGo} />
+            </section>
+          )}
+        </>
+      ) : (
+        <StepBody n={n} today={today} onTick={onTick} onGo={onGo} />
+      )}
+    </QuestCard>
+  );
+}

@@ -50,7 +50,7 @@ export function carryV1(raw: unknown): StateV2 | null {
     true, // v1 treated a missing solved.p1 / solved.p2 as empty
   );
   if (!nc || t.dropped > 0) return null;
-  return { version: 2, lessons: {}, recall: {}, ...nc };
+  return { ...seed(), ...nc };
 }
 
 /** v1 carry-over if `interview-quest-v1` holds a valid v1 state, else the seed. Never writes v1. */

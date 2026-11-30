@@ -3,21 +3,21 @@ import type { Quest, QuestStatus } from "../src/logic/game";
 import { arriveAction, clickIntent, officeQuests } from "../src/logic/office";
 import { href, parseRoute, type Route } from "../src/router";
 
-const qs = (warmup: QuestStatus, neetcode: QuestStatus, lesson: QuestStatus): Quest[] =>
+const qs = (warmup: QuestStatus, neetcode: QuestStatus, step: QuestStatus): Quest[] =>
   (
     [
       ["warmup", warmup],
       ["neetcode", neetcode],
-      ["lesson", lesson],
+      ["step", step],
     ] as const
   ).map(([id, status]) => ({ id, status, xp: 0, progress: { done: 0, total: 1 } }));
 
 describe("officeQuests", () => {
-  it("idles at the first open quest: Warm-up, then NeetCode, then Lesson", () => {
+  it("idles at the first open quest: Warm-up, then NeetCode, then Step", () => {
     expect(officeQuests(qs("todo", "todo", "todo")).active).toBe("warmup");
     expect(officeQuests(qs("done", "todo", "todo")).active).toBe("neetcode");
     expect(officeQuests(qs("free", "todo", "todo")).active).toBe("neetcode");
-    expect(officeQuests(qs("done", "done", "todo")).active).toBe("lesson");
+    expect(officeQuests(qs("done", "done", "todo")).active).toBe("step");
   });
 
   it("passes over a skipped Warm-up", () => {
@@ -26,7 +26,7 @@ describe("officeQuests", () => {
   });
 
   it("takes a break once the day is cleared", () => {
-    expect(officeQuests(qs("free", "done", "done"))).toEqual({ active: null, doneToday: { lesson: true, neetcode: true } });
+    expect(officeQuests(qs("free", "done", "done"))).toEqual({ active: null, doneToday: { step: true, neetcode: true } });
   });
 
   it("ticks only quests done today, never a free clear or the trophy shelf", () => {
@@ -46,7 +46,7 @@ const click = (patch: Partial<Parameters<typeof clickIntent>[2]> = {}) => ({
 
 describe("clickIntent", () => {
   it("takes over a plain left click on a link", () => {
-    expect(clickIntent("lesson", "#/lesson/l1", click())).toEqual({ s: "lesson", to: "#/lesson/l1" });
+    expect(clickIntent("step", "#/whiteboard/bitly-your-turn", click())).toEqual({ s: "step", to: "#/whiteboard/bitly-your-turn" });
   });
 
   it("leaves middle, modified and already handled clicks alone", () => {
@@ -60,21 +60,21 @@ describe("clickIntent", () => {
 });
 
 describe("arriveAction", () => {
-  const none = { intent: null, nextLesson: null, warmupDue: false };
+  const none = { intent: null, board: null, warmupDue: false };
 
-  it("follows the pending link for this station, e.g. a Resume lesson link", () => {
-    const intent = { s: "lesson" as const, to: "#/lesson/interview-approach" };
-    expect(arriveAction("lesson", { ...none, intent })).toEqual({ go: "#/lesson/interview-approach" });
+  it("follows the pending link for this station, e.g. an Open whiteboard link", () => {
+    const intent = { s: "step" as const, to: "#/whiteboard/bitly-your-turn" };
+    expect(arriveAction("step", { ...none, intent })).toEqual({ go: "#/whiteboard/bitly-your-turn" });
   });
 
   it("drops a link for another station after a retarget and does that station's own thing", () => {
-    const intent = { s: "lesson" as const, to: "#/lesson/interview-approach" };
-    expect(arriveAction("neetcode", { ...none, intent, nextLesson: "interview-approach" })).toEqual({ focus: "quest-neetcode" });
+    const intent = { s: "step" as const, to: "#/whiteboard/bitly-your-turn" };
+    expect(arriveAction("neetcode", { ...none, intent, board: "#/whiteboard/bitly-your-turn" })).toEqual({ focus: "quest-neetcode" });
   });
 
-  it("whiteboard opens the next Lesson (the resume link is the same href), else focuses the Lesson card", () => {
-    expect(arriveAction("lesson", { ...none, nextLesson: "interview-approach" })).toEqual({ go: "#/lesson/interview-approach" });
-    expect(arriveAction("lesson", none)).toEqual({ focus: "quest-lesson" });
+  it("whiteboard opens the next Step's Board; a watch Step (no Board) focuses the Step card and opens no link", () => {
+    expect(arriveAction("step", { ...none, board: "#/whiteboard/bitly-your-turn" })).toEqual({ go: "#/whiteboard/bitly-your-turn" });
+    expect(arriveAction("step", none)).toEqual({ focus: "quest-step" });
   });
 
   it("flashcard corner opens the Warm-up only when questions are due (not skipped, not none due)", () => {
@@ -83,8 +83,8 @@ describe("arriveAction", () => {
   });
 
   it("NeetCode desk and trophy shelf only focus their panel", () => {
-    expect(arriveAction("neetcode", { ...none, nextLesson: "x", warmupDue: true })).toEqual({ focus: "quest-neetcode" });
-    expect(arriveAction("trophies", { ...none, nextLesson: "x", warmupDue: true })).toEqual({ focus: "trophy-shelf" });
+    expect(arriveAction("neetcode", { ...none, board: "#/whiteboard/x", warmupDue: true })).toEqual({ focus: "quest-neetcode" });
+    expect(arriveAction("trophies", { ...none, board: "#/whiteboard/x", warmupDue: true })).toEqual({ focus: "trophy-shelf" });
   });
 });
 

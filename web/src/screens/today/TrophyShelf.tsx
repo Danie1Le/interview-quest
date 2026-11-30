@@ -13,7 +13,7 @@ export function TrophyShelf({ badges, xp }: { badges: Badge[]; xp: XpBreakdown }
         Trophy shelf · {earned.length} of {badges.length}
       </h2>
       {earned.length === 0 ? (
-        <p className="m-0 text-muted">No trophies yet. Finish a Lesson to earn the first.</p>
+        <p className="m-0 text-muted">No trophies yet. Tick a Step to earn the first.</p>
       ) : (
         <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
           {earned.map((b) => (

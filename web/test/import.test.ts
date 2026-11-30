@@ -19,6 +19,8 @@ function current(): StateV2 {
     recall: { "dns#ttl": { box: 0, due: "2026-11-11" } },
     shaky: { "duplicate-integer": true },
     lastExport: "2026-11-09",
+    start: "2026-11-02",
+    videos: { "how-to-prepare": "2026-11-02" },
   };
 }
 
@@ -46,6 +48,24 @@ describe("parseImport", () => {
     const file = { ...seed(), lessons: { cdn: { done: "2026-11-12" } }, lastExport: "2026-11-12" };
     const r = parseImport(JSON.stringify(file), current());
     expect(r).toEqual({ ok: true, kind: "v2", state: file, dropped: 0, confirm: CONFIRM_V2 });
+  });
+
+  it("Export then Import round-trips start and ticked Steps", () => {
+    const f = exportFile(current(), "2026-11-18");
+    const r = parseImport(f.text, seed());
+    expect(r).toMatchObject({ ok: true, kind: "v2", dropped: 0, state: f.state });
+    if (r.ok) expect(r.state).toMatchObject({ start: "2026-11-02", videos: { "how-to-prepare": "2026-11-02" } });
+  });
+
+  it("an old v2 backup without the Video plan fields imports as start null and no ticks", () => {
+    const { start: _s, videos: _v, ...old } = current();
+    const r = parseImport(JSON.stringify(old), seed());
+    expect(r).toMatchObject({ ok: true, kind: "v2", dropped: 0, state: { ...old, start: null, videos: {} } });
+  });
+
+  it("v1 file keeps the current start and ticked Steps", () => {
+    const r = parseImport(JSON.stringify(v1State()), current());
+    expect(r).toMatchObject({ ok: true, state: { start: "2026-11-02", videos: { "how-to-prepare": "2026-11-02" } } });
   });
 
   it("v2 file with a bad entry is salvaged and reports the count", () => {
@@ -91,7 +111,7 @@ describe("safety copies (spec 7.6)", () => {
     let t = 1000;
     const store = createStore(st, () => t);
     t = 2000;
-    const next = { ...seed(), lastExport: "2026-11-12" };
+    const next = { ...seed(), lastExport: "2026-11-12", start: "2026-11-12" };
     const r = store.applyImport(v2(next));
     expect(r.safetyCopy).toBe(`${SAFETY_PREFIX}import-2000`);
     expect(JSON.parse(st.map.get(r.safetyCopy!)!)).toEqual(current());
@@ -105,8 +125,8 @@ describe("safety copies (spec 7.6)", () => {
     const r = store.reset();
     expect(r.safetyCopy).toBe(`${SAFETY_PREFIX}reset-5000`);
     expect(JSON.parse(st.map.get(r.safetyCopy!)!)).toEqual(current());
-    expect(store.getSnapshot().state).toEqual(seed());
-    expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toEqual(seed());
+    expect(store.getSnapshot().state).toEqual({ ...seed(), start: expect.any(String) }); // Reset restarts the plan today
+    expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toEqual({ ...seed(), start: expect.any(String) });
   });
 
   it("keeps only the newest 3 -before- keys, across Import and Reset; -corrupt- keys untouched", () => {
@@ -141,7 +161,7 @@ describe("safety copies (spec 7.6)", () => {
     const st = new FakeStorage();
     const store = createStore(st, () => 1);
     st.failSet = true;
-    const next = { ...seed(), lastExport: "2026-11-12" };
+    const next = { ...seed(), lastExport: "2026-11-12", start: "2026-11-12" };
     expect(store.applyImport(v2(next))).toEqual({ safetyCopy: null });
     expect(store.getSnapshot().state).toEqual(next);
     expect(writeSafetyCopy(null, seed(), "reset")).toBeNull();

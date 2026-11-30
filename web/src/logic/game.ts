@@ -1,15 +1,16 @@
 // Game layer (#57): XP, levels, today's quests, badges and the world map.
 // Pure functions of the state, the written Lessons and today. Nothing here is saved.
 import { addDays, weekday, type Day } from "./dates";
-import { isDone, nextLesson, questionKey, type LessonRef } from "./lesson";
+import { isDone, questionKey, type LessonRef } from "./lesson";
 import { currentPhase, todayPicks } from "./neetcode";
 import { nodeStatus, type NodeStatus } from "./roadmap-node";
 import { activeDays } from "./streak";
-import { lessonsDone } from "./today";
 import { warmupList } from "./warmup";
 import type { StateV2 } from "./state";
-import type { LessonKind } from "../content/types";
+import { hasBoard, type LessonKind } from "../content/types";
+import { STEPS, type Step } from "../content/videos";
 import { ROADMAP } from "../content/roadmap";
+import { nextStep, stepDates, tickedSteps } from "./videoPlan";
 import { PHASES, PROBLEM_BY_SLUG, type Difficulty, type Problem } from "../data/neetcode";
 
 // ---------- XP ----------
@@ -58,6 +59,8 @@ function solveXp(slug: string): number {
 
 export interface XpBreakdown {
   lessons: number;
+  /** Ticked Video plan Steps: a concept Lesson's XP each. */
+  videos: number;
   warmup: number;
   neetcode: number;
   reviews: number;
@@ -76,12 +79,13 @@ export function xpBreakdown(state: StateV2, written: readonly XpLesson[]): XpBre
   }
   let neetcode = 0;
   for (const map of [state.solved.p1, state.solved.p2]) for (const slug of Object.keys(map)) neetcode += solveXp(slug);
+  const videos = tickedSteps(state).length * XP_RULES.lesson;
   const reviews = state.reviews.length * XP_RULES.review;
-  return { lessons, warmup, neetcode, reviews, total: lessons + warmup + neetcode + reviews };
+  return { lessons, videos, warmup, neetcode, reviews, total: lessons + videos + warmup + neetcode + reviews };
 }
 
 /**
- * XP from work dated today: Lessons finished, Warm-up questions answered (plus the retire bonus),
+ * XP from work dated today: Lessons finished, Steps ticked, Warm-up questions answered (plus the retire bonus),
  * problems solved and Shaky reviews. A Warm-up question answered before and again today counts here,
  * though the total counts it once.
  */
@@ -89,6 +93,7 @@ export function xpToday(state: StateV2, written: readonly XpLesson[], today: Day
   const byId = byIdOf(written);
   let xp = 0;
   for (const l of ROADMAP.lessons) if (state.lessons[l.id]?.done === today) xp += finishedLessonXp(state, l.id, byId);
+  xp += tickedSteps(state).filter((s) => state.videos[s.id] === today).length * XP_RULES.lesson;
   for (const c of Object.values(state.recall)) {
     if (c.seen === today) xp += XP_RULES.warmupAnswer + (c.box === 2 ? XP_RULES.recallRetired : 0);
   }
@@ -131,42 +136,40 @@ export function levelOf(xp: number): LevelInfo {
 
 // ---------- Today's quests ----------
 
-export type QuestId = "warmup" | "neetcode" | "lesson";
-/** `free` = nothing to do today (nothing due, all solved, Roadmap complete): it counts as cleared. */
+export type QuestId = "warmup" | "neetcode" | "step";
+/** `free` = nothing to do today (nothing due, all solved, every Step ticked): it counts as cleared. */
 export type QuestStatus = "todo" | "done" | "skipped" | "free";
 
-export interface Quest<L extends XpLesson = XpLesson> {
+export interface Quest {
   id: QuestId;
   status: QuestStatus;
   /** XP on offer while open; XP earned today once done. */
   xp: number;
   progress: { done: number; total: number };
-  /** Lesson quest: the Lesson finished today (when done) or the next Lesson. */
-  lesson?: L;
+  /** Step quest: the last Step ticked today (when done) or the next Step. */
+  step?: Step;
 }
 
-/** The Warm-up, NeetCode and Lesson quests for `today`, in that order. `warmupSkipped` = Skip today was pressed today. */
-export function quests<L extends XpLesson>(state: StateV2, written: readonly L[], today: Day, warmupSkipped = false): Quest<L>[] {
-  const byId = new Map(written.map((l) => [l.id, l]));
-  const doneToday = ROADMAP.lessons.filter((l) => state.lessons[l.id]?.done === today);
-  const next = nextLesson(state, written);
-  let lesson: Quest<L>;
+/** The Warm-up, NeetCode and Step quests for `today`, in that order. `warmupSkipped` = Skip today was pressed today. */
+export function quests(state: StateV2, written: readonly XpLesson[], today: Day, warmupSkipped = false): Quest[] {
+  // A ticked Step pays a concept Lesson's XP (as in xpBreakdown).
+  const doneToday = tickedSteps(state).filter((s) => state.videos[s.id] === today);
+  const next = nextStep(state);
+  let step: Quest;
   if (doneToday.length > 0) {
-    const earned = doneToday.reduce((t, l) => t + finishedLessonXp(state, l.id, byId), 0);
-    const last = doneToday[doneToday.length - 1];
-    lesson = { id: "lesson", status: "done", xp: earned, progress: { done: 1, total: 1 }, lesson: byId.get(last.id) };
+    const xp = doneToday.length * XP_RULES.lesson;
+    step = { id: "step", status: "done", xp, progress: { done: 1, total: 1 }, step: doneToday[doneToday.length - 1] };
   } else if (next) {
-    const xp = lessonXp(next.kind) + (next.kind === "mock" ? 0 : next.recall.length * XP_RULES.recallGot);
-    lesson = { id: "lesson", status: "todo", xp, progress: { done: 0, total: 1 }, lesson: next };
+    step = { id: "step", status: "todo", xp: XP_RULES.lesson, progress: { done: 0, total: 1 }, step: next };
   } else {
-    lesson = { id: "lesson", status: "free", xp: 0, progress: { done: 0, total: 0 } };
+    step = { id: "step", status: "free", xp: 0, progress: { done: 0, total: 0 } };
   }
 
   const cards = Object.values(state.recall);
   const answered = cards.filter((c) => c.seen === today);
   const due = warmupList(state, written, today).length;
   const total = answered.length + due;
-  const warmup: Quest<L> = {
+  const warmup: Quest = {
     id: "warmup",
     status: total === 0 ? "free" : due === 0 ? "done" : warmupSkipped ? "skipped" : "todo",
     xp:
@@ -183,17 +186,17 @@ export function quests<L extends XpLesson>(state: StateV2, written: readonly L[]
   const finishedP1Today = phase.id === "p2" && p1Today.length > 0;
   const picks = finishedP1Today ? p1Today : todayPicks(state, today);
   const solved = finishedP1Today ? p1Today : picks.filter((p) => state.solved[phase.id][p.slug] === today);
-  const neetcode: Quest<L> = {
+  const neetcode: Quest = {
     id: "neetcode",
     status: picks.length === 0 ? "free" : solved.length === picks.length ? "done" : "todo",
     xp: (solved.length === picks.length ? solved : picks).reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0),
     progress: { done: solved.length, total: picks.length },
   };
-  return [warmup, neetcode, lesson];
+  return [warmup, neetcode, step];
 }
 
 /** The quest with this id; `quests()` always returns all three. */
-export const questById = <L extends XpLesson>(qs: readonly Quest<L>[], id: QuestId): Quest<L> => qs.find((q) => q.id === id)!;
+export const questById = (qs: readonly Quest[], id: QuestId): Quest => qs.find((q) => q.id === id)!;
 
 export const questCleared = (q: Quest): boolean => q.status === "done" || q.status === "free";
 
@@ -266,10 +269,10 @@ export function longestStreak(state: StateV2): number {
 const STREAK_BADGES = [3, 7, 14];
 const SOLVED_BADGES = [50, 100, 150];
 
-/** The 22 badges: first Lesson, 8 Stages, final boss, 3 streaks, first Hard, 3 solve counts, Blind 75, 4 habits. */
+/** The 22 badges: first Step, 8 Stages (optional reading), final boss (the last Step), 3 streaks, first Hard, 3 solve counts, Blind 75, 4 habits. */
 export function badges(state: StateV2): Badge[] {
   const out: Badge[] = [];
-  out.push({ id: "first-lesson", name: "First step", desc: "Finish your first Lesson", earned: lessonsDone(state) >= 1, group: "roadmap" });
+  out.push({ id: "first-step", name: "First step", desc: "Tick your first Step", earned: tickedSteps(state).length >= 1, group: "roadmap" });
   for (const s of ROADMAP.stages) {
     const done = s.lessons.filter((l) => isDone(state, l.id)).length;
     out.push({
@@ -281,8 +284,8 @@ export function badges(state: StateV2): Badge[] {
       progress: { done, total: s.lessons.length },
     });
   }
-  const finalId = ROADMAP.lessons[ROADMAP.lessons.length - 1].id;
-  out.push({ id: "final-boss", name: "Final boss", desc: "Beat the mock interview (Lesson 31)", earned: isDone(state, finalId), group: "roadmap" });
+  const lastStep = STEPS[STEPS.length - 1].id;
+  out.push({ id: "final-boss", name: "Final boss", desc: "Tick the last Step", earned: state.videos[lastStep] !== undefined, group: "roadmap" });
 
   // Longest run, so a streak badge stays earned after the streak breaks.
   const best = longestStreak(state);
@@ -375,9 +378,62 @@ export function worldMap(state: StateV2, written: readonly MapLesson[], nextId: 
   });
 }
 
-/** The next boss not yet beaten at or after the next Lesson, and how many Lessons until it (0 = it is next). */
-export function nextBoss(worlds: readonly World[], nextOrder: number | null): { node: MapNode; inLessons: number } | null {
-  if (nextOrder === null) return null;
-  const node = worlds.flatMap((w) => w.nodes).find((n) => n.boss !== null && n.status !== "done" && n.order >= nextOrder);
-  return node ? { node, inLessons: node.order - nextOrder } : null;
+// ---------- Video plan timeline ----------
+
+/** One Step on the Roadmap timeline and strip. `order` is its 1-based position in the Video plan. */
+export interface StepNode extends Step {
+  order: number;
+  date: Day;
+  /** Design and redo Steps are mini-bosses; the last Step is the final boss. */
+  boss: Boss;
+  status: "done" | "next" | "todo";
+  /** The next Step (the first unticked one): "You are here". */
+  here: boolean;
+}
+
+/** One calendar week of the learner's Step dates. */
+export interface Week {
+  /** 1 for the week holding the first Step. */
+  n: number;
+  /** cleared = every Step ticked; current = holds the next Step; ahead / behind otherwise. */
+  status: World["status"];
+  nodes: StepNode[];
+  done: number;
+}
+
+/** The Video plan as calendar weeks (Monday to Saturday) of the learner's dates. No start date yet: today is Day 1. */
+export function stepWeeks(state: StateV2, today: Day): Week[] {
+  const dates = stepDates(state.start ?? today);
+  const nextId = nextStep(state)?.id ?? null;
+  const weeks: Week[] = [];
+  STEPS.forEach((s, i) => {
+    const done = state.videos[s.id] !== undefined;
+    const node: StepNode = {
+      ...s,
+      order: i + 1,
+      date: dates[i],
+      boss: i === STEPS.length - 1 ? "final" : hasBoard(s.kind) ? "mini" : null,
+      status: done ? "done" : s.id === nextId ? "next" : "todo",
+      here: s.id === nextId,
+    };
+    // Steps fall on consecutive study days, so a Monday starts a new week.
+    if (i === 0 || weekday(node.date) === 1) weeks.push({ n: weeks.length + 1, status: "ahead", nodes: [], done: 0 });
+    const w = weeks[weeks.length - 1];
+    w.nodes.push(node);
+    if (done) w.done++;
+  });
+  const here = weeks.findIndex((w) => w.nodes.some((n) => n.here));
+  for (const [i, w] of weeks.entries()) {
+    w.status = w.done === w.nodes.length ? "cleared" : i === here ? "current" : here !== -1 && i < here ? "behind" : "ahead";
+  }
+  return weeks;
+}
+
+/** The next boss not yet beaten at or after the next Step, and how many Steps until it (0 = it is next). */
+export function nextBoss(weeks: readonly Week[]): { node: StepNode; inSteps: number } | null {
+  const nodes = weeks.flatMap((w) => w.nodes);
+  const here = nodes.find((n) => n.here);
+  if (!here) return null;
+  const node = nodes.find((n) => n.boss !== null && n.status !== "done" && n.order >= here.order);
+  return node ? { node, inSteps: node.order - here.order } : null;
 }

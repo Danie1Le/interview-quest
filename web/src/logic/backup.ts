@@ -3,6 +3,7 @@ import { CORRUPT_PREFIX, SAFETY_PREFIX, isPlainObject, validateV2, type StateV2 
 import { carryV1 } from "./migrate";
 import { keysWithPrefix, writeKey, type StorageLike } from "./storage";
 import type { Day } from "./dates";
+import { validateBoards, type Boards } from "./whiteboard";
 
 export const IMPORT_FAILED = "Import failed: not a valid progress file. Nothing changed.";
 export const CONFIRM_V2 = "Replace your current progress with this file?";
@@ -33,14 +34,19 @@ export interface ExportFile {
   text: string;
 }
 
-/** Build the export file: `interview-quest-v2-YYYY-MM-DD.json`, pretty JSON, `lastExport = today`. */
-export function exportFile(current: StateV2, today: Day): ExportFile {
+/**
+ * Build the export file: `interview-quest-v2-YYYY-MM-DD.json`, pretty JSON, `lastExport = today`.
+ * Saved whiteboards ride along under `boards` when there are any.
+ */
+export function exportFile(current: StateV2, today: Day, boards: Boards = {}): ExportFile {
   const state = { ...current, lastExport: today };
-  return { state, filename: `interview-quest-v2-${today}.json`, text: JSON.stringify(state, null, 2) };
+  const file = Object.keys(boards).length > 0 ? { ...state, boards } : state;
+  return { state, filename: `interview-quest-v2-${today}.json`, text: JSON.stringify(file, null, 2) };
 }
 
 export type ImportResult =
-  | { ok: true; kind: "v2"; state: StateV2; dropped: number; confirm: string }
+  /** `boards`: validated whiteboards from the file; undefined for files without boards. */
+  | { ok: true; kind: "v2"; state: StateV2; dropped: number; confirm: string; boards?: Boards }
   | { ok: true; kind: "v1"; state: StateV2; dropped: 0; confirm: string }
   | { ok: false; error: string };
 
@@ -59,7 +65,8 @@ export function parseImport(text: string, current: StateV2): ImportResult {
   if (isPlainObject(raw) && raw.version === 2) {
     const v = validateV2(raw);
     if (!v) return { ok: false, error: IMPORT_FAILED };
-    return { ok: true, kind: "v2", state: v.state, dropped: v.dropped, confirm: CONFIRM_V2 };
+    const boards = raw.boards === undefined ? undefined : validateBoards(raw.boards);
+    return { ok: true, kind: "v2", state: v.state, dropped: v.dropped, confirm: CONFIRM_V2, boards };
   }
   const v1 = carryV1(raw);
   if (!v1) return { ok: false, error: IMPORT_FAILED };

@@ -1,8 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { finishLesson, marksLeft, nextLesson, questionKey, resumeSection } from "../src/logic/lesson";
-import { lessonsLeft } from "../src/logic/pace";
-import { ROADMAP } from "../src/content/roadmap";
+import {
+  finishLesson,
+  lessonsLeft,
+  marksLeft,
+  nextLesson,
+  questionKey,
+  resumeSection,
+  TOTAL_LESSONS,
+} from "../src/logic/lesson";
+import { ROADMAP, ROADMAP_IDS } from "../src/content/roadmap";
 import { LOAD_BALANCERS, done, lesson, lessons, state } from "./session";
+
+describe("lessonsLeft", () => {
+  it("ignores ids not on the Roadmap (stale or renamed)", () => {
+    const s = state({ lessons: done([ROADMAP.lessons[0].id, "2026-11-09"], ["renamed-old", "2026-11-09"]) });
+    expect(lessonsLeft(s)).toBe(30);
+  });
+
+  it("Roadmap has TOTAL_LESSONS Lessons, 8 Stages, unique ids", () => {
+    expect(ROADMAP.lessons).toHaveLength(TOTAL_LESSONS);
+    expect(ROADMAP.stages).toHaveLength(8);
+    expect(ROADMAP_IDS.size).toBe(TOTAL_LESSONS);
+    expect(ROADMAP.lessons[0].order).toBe(1);
+  });
+});
 
 describe("finishLesson (spec 6.1)", () => {
   it("worked example: missed marks become box-0 cards due tomorrow, got marks write nothing", () => {

@@ -1,5 +1,7 @@
 # Interview Quest v2: spec
 
+> **Video plan (#74, ADR 0003).** System design is now the Video plan: 27 Steps replace the Lesson quest, the Lesson-based Roadmap and Pace. Lessons stay as optional reading. A built-in Whiteboard is added (section 4.7). Where this note and sections 4.1, 4.4, 4.6, 4.7, 6.5, 7.1 and 7.4 say something different from the older Lesson text, they win.
+
 Status: draft for approval. Part of #15. Map: #9. Decisions: #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
 
 This spec is for builder agents. Every rule here is meant to be testable. Domain terms (Roadmap, Stage, Lesson, Recall check, Warm-up, Session, Phase, Streak, Shaky problem, Pace) follow `GLOSSARY.md`. Where this spec fills a gap the decisions left open, it says **Gap filled:**.
@@ -7,9 +9,9 @@ This spec is for builder agents. Every rule here is meant to be testable. Domain
 ## 1. Goal and user
 
 - One user: someone preparing for software engineering interviews.
-- Time: about 90 minutes a day. One Session = Warm-up (about 2 min) + NeetCode (about 60 min) + one Lesson (about 30 min).
-- Target: interview-ready by **2026-12-14**. Study days are Monday to Saturday. Sunday is a rest day.
-- v2 teaches system design as a Roadmap of 31 short Lessons split from [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer), and keeps NeetCode as a linked daily checklist.
+- Time: about 90 minutes a day. One Session = Warm-up (about 2 min) + NeetCode (about 60 min) + one Step (about 30 to 60 min).
+- Study days are Monday to Saturday. Sunday is a rest day. Each learner follows the Video plan from their own Start date (the first day their browser opens the app, editable on Backup). The app has no fixed target date.
+- v2 teaches system design as the Video plan of 27 Steps (free videos, design-it-yourself days on a Whiteboard, redos and a review), with 31 short Lessons split from [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer), kept as optional reading, and keeps NeetCode as a linked daily checklist.
 - Design principle (focus-friendly): open on the next action, short chunks, a time estimate on every action, instant visible wins (Roadmap node lights up, streak grows).
 
 ## 2. Scope and non-goals
@@ -18,7 +20,8 @@ In scope:
 
 - A local React app in `web/`, built to one HTML file.
 - 31 pre-written Lessons in `content/lessons/`.
-- Screens: Today, Lesson, Warm-up, Roadmap, NeetCode, Backup.
+- Screens: Today, Lesson, Warm-up, Roadmap, NeetCode, Whiteboard, Backup.
+- A built-in Whiteboard with saved Boards (section 4.7).
 - Browser storage with Export/Import, and carry-over of v1 NeetCode progress.
 - Deleting v1 (`app/`) once v2 works.
 
@@ -31,7 +34,8 @@ Out of scope (do not build):
 - Scheduled daily check-in or notifications.
 - Automatic NeetCode sync. The user marks problems solved by hand.
 - Multiple-choice questions, timers, scores or penalties.
-- Anything after Lesson 31 or after 2026-12-14 (review weeks, more mocks). Not specified yet; the app only needs a sensible "all done" state.
+- Anything after Step 27 (more mocks, review weeks). Not specified yet; the app only needs a sensible "all done" state.
+- Excalidraw or any new dependency for the Whiteboard. Real-time sharing of Boards.
 - Theme switcher UI. Dark mode follows the OS setting only.
 
 ## 3. Stack and build
@@ -95,7 +99,7 @@ The scaffold ticket must confirm `npm install` resolves these with no peer confl
 
 ## 4. Screens
 
-All screens share a top bar: app name left, nav right: **Today**, **Roadmap**, **NeetCode**, **Backup**. The current item has `aria-current="page"`. Nav is a `<nav>` with links, so Tab and Enter work. Content sits in a centred 1100 px column (Lesson: 680 px).
+All screens share a top bar: app name left, nav right: **Today**, **Roadmap**, **NeetCode**, **Whiteboard**, **Backup**. The current item has `aria-current="page"`. Nav is a `<nav>` with links, so Tab and Enter work. Content sits in a centred 1100 px column (Lesson: 680 px).
 
 Global a11y rules:
 
@@ -114,36 +118,34 @@ Purpose: open on the next action, as a quest board (#57). XP, levels, quests and
 Contents, top to bottom:
 
 1. **Banners** (only when needed): storage unavailable, unreadable saved data (Dismiss), backup reminder (rule 6.7): "No backup yet" or "Last backup was <date>", buttons **Export** (primary) and **Not today** (hides it until the date changes; key `interview-quest-v2-reminder-dismissed` = today).
-2. **Office scene** (#58, `web/src/office/`): a small 3D office (three.js, loaded lazily, inlined in the build) with four stations: NeetCode desk, Whiteboard (system design = Lesson), Flashcard corner (Warm-up), Trophy shelf (one cup per earned Badge, up to 6). The room gains extras as the level rises. The character idles at the station of the first open Quest, in the order Warm-up, NeetCode, Lesson (a skipped Warm-up is passed over); with none open it takes a break in the middle of the room. Stations done today get a tick. Status line ("Working on NeetCode", "Walking to the whiteboard…") and one button per station under the canvas. Picking a station (click in 3D or its button) walks the character there, then: Whiteboard opens the next Lesson (same link as the Lesson quest, resume included), Flashcard corner opens `#/warmup` when questions are due, else focuses the Warm-up card; NeetCode desk focuses the NeetCode card (problems never open by themselves); Trophy shelf focuses the trophy shelf. A plain left click on **Start / Resume lesson**, **Keep going**, **Do warm-up** or **Do it now** walks to that station first and follows the link on arrival; middle and modified clicks, and any case with no visible walk (no WebGL, off-screen, hidden tab, reduced motion, already standing there), follow the link at once. Colours follow the theme toggle. Without WebGL the canvas is left out and the status line and buttons still work.
+2. **Office scene** (#58, `web/src/office/`): a small 3D office (three.js, loaded lazily, inlined in the build) with four stations: NeetCode desk, Whiteboard (system design = Step), Flashcard corner (Warm-up), Trophy shelf (one cup per earned Badge, up to 6). The room gains extras as the level rises. The character idles at the station of the first open Quest, in the order Warm-up, NeetCode, Step (a skipped Warm-up is passed over); with none open it takes a break in the middle of the room. Stations done today get a tick. Status line ("Working on NeetCode", "Walking to the whiteboard…") and one button per station under the canvas. Picking a station (click in 3D or its button) walks the character there, then: Whiteboard opens the next Step's Board when it has one (same link as **Open whiteboard**), else focuses the Step quest card; Flashcard corner opens `#/warmup` when questions are due, else focuses the Warm-up card; NeetCode desk focuses the NeetCode card (problems never open by themselves); Trophy shelf focuses the trophy shelf. A plain left click on **Open whiteboard**, **Do warm-up** or **Do it now** walks to that station first and follows the link on arrival; middle and modified clicks, and any case with no visible walk (no WebGL, off-screen, hidden tab, reduced motion, already standing there), follow the link at once. Colours follow the theme toggle. Without WebGL the canvas is left out and the status line and buttons still work.
 3. **HUD** (panel): level badge and title (Intern, Junior, Engineer, Senior, Staff, Principal), total XP, XP bar (`role=progressbar`), "N XP to Level n+1", streak flame and count.
 4. Date (muted, "Tuesday 10 November") and **h1** (Newsreader): "Today's quests", or "Day cleared." when every Quest is done or a free clear. Right of it: "k of 3 done · +N XP today".
 5. First-run note and the `role=status` line (flash messages such as "Lesson 3 done.", export, Reviewed).
 6. Three-segment quest bar (done = ink), then three **Quest cards** in a list (three columns from 960 px, else stacked). Each card: label with icon, status dot, h2, body, XP chip ("+140 XP" open, "+130 XP earned" done) and status text.
    - **Warm-up quest**. "N questions · M min", up to 5 previews "from <Lesson title>", **Do warm-up** (secondary, `#/warmup`) and **Skip today** (text).
    - **NeetCode quest**. Label "NeetCode quest · 60 min · <Phase short name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed**. Footer "41 of 68 solved".
-   - **Lesson quest**. Label "Lesson quest · Stage N, <Stage title>". h2 "Lesson N: <title>". `summary`, Mini-boss / Final boss tag for design / mock, section pills. Primary button "Start lesson · M min" or "Resume lesson · <section>". Done today: h2 names the Lesson finished, "Lesson done today.", secondary "Keep going · Lesson N+1".
-7. Subline (muted): pace line (rule 6.5) + streak, e.g. "31 Lessons left, 31 study days to 14 December: on pace. 0-day streak."
-8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **Roadmap strip** (7 columns): "Roadmap · k of 31 Lessons", link "Open the map", 8 Stage groups (done = ink, next = accent, other = track; bosses as diamond / crown icons), "You are here: Lesson N, <title>" and "Next boss in N Lessons: …".
+   - **Step quest**. Label "Step quest · Week N". h2 "Step N: <title>" with a kind tag (Watch, Your turn, Redo, Review). Body: the Step's date, one link per video or article (new tab), then its related Lessons as optional "Read: <title>" links. Your turn and Redo Steps have **Open whiteboard** (opens that Step's Board, section 4.7) and **Mark done**; Watch and Review Steps have **Mark watched**. Either button ticks the Step with today's date. Done today: h2 names the Step, "Step done today.", then a "Keep going · Step N+1: <title>" section with that Step's body and buttons.
+7. Subline (muted): pace line (rule 6.5) + streak, e.g. "On pace: 3 of 3 Steps due. 0-day streak."
+8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **Roadmap strip** (7 columns): "Roadmap · k of 27 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
 
-Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Lesson. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, Phase complete, or no next Lesson). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day Phase 1 is finished the NeetCode Quest stays on the Phase 1 problems solved that day.
+Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, Phase complete, or every Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day Phase 1 is finished the NeetCode Quest stays on the Phase 1 problems solved that day.
 
 States:
 
-- **First run** (no progress): Lesson quest names Lesson 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1: "Progress is saved in this browser only. Export it from Backup."
-- **Resume**: the next Lesson has `at` set and is not done. Button reads "Resume lesson · <section name>". Opens the Lesson scrolled to that section.
+- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1: "Progress is saved in this browser only. Export it from Backup."
+- **Next Step**: the first unticked Step, in order, even when it was due on an earlier date (catch-up). Past Steps are ticked by the learner.
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
 - **Warm-up skipped**: "Warm-up skipped. N questions still due." with **Do it now** (focus moves there). Skip state is per day (key `interview-quest-v2-warmup-skipped` = today). Skipping changes no recall data.
-- **Next Lesson file not written yet**: next Lesson = lowest-order not-done Lesson that has a file. If none have a file, the Lesson quest h2 is "No Lessons written yet".
-- **All written Lessons done, fewer than 31**: h2 "All N written Lessons done", "M more coming." and a link to the Roadmap. The pace line still counts all 31.
-- **All Lessons done**: h2 "All 31 Lessons done", "Roadmap complete. Re-read any Lesson from the Roadmap." with a link. Warm-up and NeetCode keep working.
+- **All Steps done**: h2 "All 27 Steps done", "Video plan complete. Open any Lesson from the Roadmap to re-read it." Warm-up and NeetCode keep working.
 - **All NeetCode done** (Phase 2 complete): NeetCode quest says "All 150 solved." Reviews still show.
 - **Sunday**: subline adds "Sunday is a rest day."
 - **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
 
-**Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today."), only when XP, level or Day cleared goes up in this tab during the session, including after Finish on the Lesson page. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
+**Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today."), only when XP, level or Day cleared goes up in this tab during the session, including after ticking a Step. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
 
-Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, office station buttons, Warm-up, NeetCode, Lesson, trophy shelf, Roadmap strip). No custom shortcuts.
+Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, office station buttons, Warm-up, NeetCode, Step, trophy shelf, Roadmap strip). No custom shortcuts.
 
 On phones (< 820 px): one column in the same order, h1 34 px.
 
@@ -187,16 +189,17 @@ Keyboard and a11y: Show answer, Missed it, Got it, Change and Finish are buttons
 
 ### 4.4 Roadmap (`#/roadmap`)
 
-A world map (#57): each Stage is a world on a vertical path.
+A world map (#57): each calendar week of the learner's own dates is a world on a vertical path. The Video plan's 27 Steps are grouped by the week their date falls in.
 
-- h1 "Roadmap" (Newsreader). Subline "6 of 31 Lessons done." + pace line. Then "You are here: World N, Lesson M." and "Next boss in K Lessons: Lesson X, <title>." ("Boss fight next: …" when it is the next Lesson). All done: "All worlds cleared."
-- A list of 8 worlds. Each: world badge on the path (done = ink with a check, current = accent ring, other = muted; badge and path hidden under 480 px), panel with h2 "World N · <short>", "k of n" or "Cleared", "Stage N: <title>", then the node row and a title list.
-  - Node row (a list, never wraps): circle for a Lesson, diamond for a `design` Lesson (mini-boss), crown tile for Lesson 31 (final boss, "Final boss" under it). Done = ink fill (check on circles); next = accent ring that pulses, with a "You are here" tag; not started = `--control-border` outline; not written = muted, not a link. Short connectors between nodes (ink after a done node, else track). Nodes shrink under 480 px so the longest world fits at 360 px.
-  - Each written node is a link to `#/lesson/<id>` named "Lesson N: <title>[, mini-boss | final boss][, done | next | resume]".
-  - Title list under the row, for sighted readers (`aria-hidden`, links with `tabIndex=-1`): number, title (check when done), "Next" / "Resume" / "Not written yet" tag, `minutes`.
-- All written Lessons are links (soft lock).
-- The world holding the next Lesson is scrolled into view on open.
-- Keyboard: Tab moves through the node links in Roadmap order.
+- h1 "Roadmap" (Newsreader). Subline "6 of 27 Steps done." + pace line. Then "You are here: Week N, Step M." and "Next boss in K Steps: Step X, <title>." ("Boss fight next: …" when it is the next Step). All done: "All worlds cleared."
+- A list of worlds, one per week. Each: world badge on the path (done = ink with a check, current = accent ring, other = muted; hidden under 480 px), panel with h2 "Week N", "k of n" or "Cleared", then the node row and a title list.
+  - Node row: circle for a `watch` or `review` Step, diamond for `your-turn` and `redo` Steps (mini-bosses), crown tile for the last Step (final boss). Done = ink fill (check on circles); next = accent ring that pulses with a "You are here" tag; not started = `--control-border` outline. Nodes shrink under 480 px.
+  - Each node is a labelled image named "Step N: <title>[, mini-boss | final boss][, done | next]"; the Step row below it holds the Done checkbox and its links.
+  - Title list under the row: number, title (check when done), "Next" tag, the Step's date.
+- Steps are not locked. Any Step can be opened and ticked in any order.
+- Each Step shows its related Lessons as links to `#/lesson/<id>`; the Lesson pages are unchanged.
+- The world holding the next Step is scrolled into view on open.
+- Keyboard: Tab moves through each Step row's checkbox and links, in Roadmap order.
 
 ### 4.5 NeetCode (`#/neetcode`)
 
@@ -213,6 +216,7 @@ A world map (#57): each Stage is a world on a vertical path.
 Contents:
 
 - "Your progress lives only in this browser." Last backup date or "Never".
+- **Start date**: a date field showing the learner's Start date, editable. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
 - **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
 - **Import** (secondary): file picker (`.json`). Applies rule 7.4. Shows result in an `aria-live` region.
 - **Reset progress** (text button, danger colour): confirm dialog "Reset all progress? This can't be undone. Export first if unsure." Then state = first-run seed (rule 7.5, without v1 carry-over).
@@ -220,6 +224,17 @@ Contents:
 - If any `interview-quest-v2-corrupt-*` keys exist: "N unreadable backups kept in browser storage under interview-quest-v2-corrupt-…".
 - Note: "Your v1 data (interview-quest-v1) is kept untouched."
 - Safety copies: if `interview-quest-v2-before-*` keys exist (rule 7.6), a line lists them: "Before your last import or reset a copy was kept under <key>."
+
+### 4.7 Whiteboard (`#/whiteboard`, `#/whiteboard/<step>`)
+
+A built-in drawing space for mock design practice, with a toolbar like Excalidraw's. No new dependency.
+
+- **Boards.** Each `your-turn` and `redo` Step has its own Board, opened by **Open whiteboard** on the Step. The top-bar **Whiteboard** tab opens one free Board that is not tied to a Step. Boards are independent. `#/whiteboard/<id>` for any other id shows Today.
+- **Toolbar.** Select, rectangle, diamond, ellipse, arrow, line, pen, text, eraser and hand (pan), with number shortcuts 1-9; stroke colour (5 swatches that read in light and dark) and fill (none or light); Undo / Redo / Delete / Clear / Export PNG. Colour and fill apply to new shapes and to the selection. Shapes can be moved, resized (corner handles on one selected box or text; line and arrow ends drag) and deleted.
+- **Saving.** Boards save shortly after each change, as shape data (not images), in this browser under their own key `interview-quest-v2-boards` (Board id -> shapes), not inside `StateV2`, so the main state stays small. Export and Import include them (7.4); Reset clears them. Invalid shapes are dropped on load, and points per stroke and shapes per Board are capped.
+- **Undo and redo** cover add, move, resize and delete, and are cleared when the Board is closed.
+- A Step with a Board can be opened and edited again at any time, including after it is ticked.
+- Keyboard: tools and Undo / Redo are buttons in Tab order. Delete removes the selected shape.
 
 ## 5. Lesson file format (from #13)
 
@@ -383,7 +398,7 @@ Definitions used below:
 
 - `Day` = local date `"YYYY-MM-DD"`. `addDays(d, n)`, `weekday(d)` (0 = Sunday), `daysBetween(a, b)` = whole days from a to b.
 - `isStudyDay(d)` = `weekday(d) != 0` (Monday to Saturday).
-- `TARGET = "2026-12-14"`. `TOTAL_LESSONS = 31`.
+- `TOTAL_LESSONS = 31`, `TOTAL_STEPS = 27`. There is no fixed target date.
 - `Lessons` = the 31 entries of `roadmap.json` in order. `written` = the subset with a file.
 
 ### 6.1 Lesson done
@@ -517,46 +532,40 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
 
 ### 6.5 Pace
 
-Local copy only (the file opened from disk, or the dev server). The hosted copy (served over http(s) from any host other than localhost, 127.0.0.1 or [::1]) shows no pace line: the Today subline keeps only the streak and the Sunday note, and the Roadmap subline keeps only "N of 31 Lessons done.".
+Shown in every copy, hosted and local. Pace compares the Steps a learner has ticked with the Steps due by today on that learner's own dates.
 
 ```
-studyDaysLeft(state, today):
-  start = today if no Lesson has done == today else addDays(today, 1)
-  count d from start to TARGET inclusive where isStudyDay(d)
-  (0 if start > TARGET)
-
-lessonsLeft(state) = TOTAL_LESSONS - number of Lessons with done
-delta = studyDaysLeft - lessonsLeft
+stepDate(n) = the n-th study day (Monday to Saturday) counting from the Start date as Step 1.
+              A Start date on a Sunday begins on the Monday after.
+stepsDue(today) = number of Steps with stepDate(n) <= today   (0..27)
+stepsDone = number of ticked Steps
+delta = stepsDone - stepsDue
 ```
 
 Pace line text:
 
-- `lessonsLeft == 0`: "All 31 Lessons done."
-- `today > TARGET`: "<L> Lessons left, past 14 December."
-- `delta == 0`: "<L> Lessons left, <D> study days to 14 December: on pace."
-- `delta > 0`: "...: <delta> ahead."
-- `delta < 0`: "...: <-delta> behind."
+- `stepsDone == 27`: "All 27 Steps done."
+- `delta == 0`: "On pace: <done> of <due> Steps due."
+- `delta > 0`: "<delta> ahead: <done> Steps done, <due> due."
+- `delta < 0`: "<-delta> behind: <done> Steps done, <due> due."
 
-Use "Lesson" / "study day" in the singular when the number is 1.
+Use "Step" in the singular when the number is 1. Sundays have no new Step due. There is no fixed target date.
 
-Worked examples:
+Worked examples (Start date Monday 2026-01-05, for the example only; one Step per study day):
 
-| Today | Lessons done | Done today? | Study days left | Lessons left | Line |
-|---|---|---|---|---|---|
-| Mon 2026-11-09 | 0 | no | 31 | 31 | on pace |
-| Mon 2026-11-09 | 1 | yes | 30 | 30 | on pace |
-| Wed 2026-11-18 | 6 | no | 23 | 25 | 2 behind |
-| Wed 2026-11-18 | 7 | yes | 22 | 24 | 2 behind |
-| Sun 2026-11-15 | 6 | no | 25 | 25 | on pace |
-| Mon 2026-11-09 | 2 | yes | 30 | 29 | 1 ahead |
-| Mon 2026-12-14 | 30 | no | 1 | 1 | on pace |
-| Tue 2026-12-15 | 29 | no | 0 | 2 | 2 Lessons left, past 14 December |
+| Today | Steps done | Steps due | Line |
+|---|---|---|---|
+| Mon 2026-01-05 | 0 | 1 | 1 behind |
+| Mon 2026-01-05 | 1 | 1 | on pace |
+| Sun 2026-01-11 | 6 | 6 | on pace |
+| Tue 2026-01-13 | 6 | 8 | 2 behind |
+| Tue 2026-01-13 | 9 | 8 | 1 ahead |
 
-(31 study days from Mon 11-09 to Mon 12-14: 5 full Mon-Sat weeks = 30, plus Mon 12-14.)
+A Start date on a Sunday: Step 1 is due the next Monday, and nothing is due before it.
 
 ### 6.6 Missed days
 
-- Lessons are a queue, not dated. Missing a day shifts every later Lesson by one. Nothing is marked "late".
+- Steps are due on dates but not locked. Missing a day does not move the dates; the next Step stays the first unticked one. Nothing is marked "late".
 - No penalties, no automatic double days, no catch-up prompts. The only signal is the honest pace line (6.5).
 - NeetCode picks are always computed fresh for today; missed picks are not carried over.
 
@@ -598,6 +607,8 @@ interface RecallCard {
 
 interface StateV2 {
   version: 2;
+  // Video plan (#74): a Start date (Day) and the ticked Steps (Step id -> Day ticked). Exact field
+  // names are in `web/src/logic/state.ts`. Boards live under their own key (section 4.7).
   lessons: Record<string, LessonProgress>;            // key: Lesson id
   recall: Record<string, RecallCard>;                 // key: "<lesson-id>#<question-id>"
   solved: {
@@ -611,6 +622,8 @@ interface StateV2 {
 ```
 
 Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
+
+**Video plan fields.** The Start date is set to today the first time the app opens and stays until the learner edits it on Backup. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with the Start date set to today and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
 
 **Several tabs.** The state provider listens to the `storage` event. When `event.key === "interview-quest-v2"` it runs `validateV2` on `event.newValue` and, if valid, replaces its in-memory state and re-renders (an invalid or null value is ignored). Writes are otherwise last-write-wins: a tab that was open before another tab changed anything reloads on that change, so a stale tab rarely overwrites newer progress. A unit test with a fake `localStorage` and a dispatched storage event covers this.
 
@@ -663,13 +676,13 @@ seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null)
 
 Export:
 
-- File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving.
+- File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving. The file includes the Start date and ticked Steps, plus the saved Boards under `boards` when there are any.
 
 Import (`parseImport(text, current): {kind, state} | error`). Before an import is applied, write the safety copy (rule 7.6):
 
 | File | Detected by | Result |
 |---|---|---|
-| v2 export | `version === 2` | `validateV2`. Replaces the whole state after confirm "Replace your current progress with this file?" |
+| v2 export | `version === 2` | `validateV2`. Replaces the whole state, including the Start date and ticked Steps, after confirm "Replace your current progress with this file?". Boards in the file are validated and replace saved Boards with the same id; saved Boards not in the file are kept, because Boards get no safety copy (rule 7.6) and a file without Boards must not wipe them. |
 | v1 export | no `version`, has `solved` object | `carryV1`. Replaces `solved`, `shaky`, `reviews`, `lastExport`; keeps current `lessons` and `recall`. Confirm "Replace your NeetCode progress with this v1 file? Lesson progress is kept." |
 | anything else | | "Import failed: not a valid progress file. Nothing changed." |
 
@@ -693,7 +706,6 @@ Before Import applies or Reset runs, write the current state (`JSON.stringify`) 
 
 ```json
 {
-  "target": "2026-12-14",
   "stages": [
     {
       "n": 1,
@@ -792,7 +804,7 @@ Game layer (#57): `--xp` is a warm gold (`#e8b85a` dark, `#765300` light) used o
 
 - Teal is the only accent. This list is complete; teal appears nowhere else (acceptance criterion 12 checks it):
   1. Section strip filled segments (Lesson page).
-  2. The next Lesson on the Roadmap: the world map's next node ring (pulsing) and current world badge ring, and the Roadmap strip's "next" cell and boss icon on Today.
+  2. The next Step on the Roadmap: the world map's next node ring (pulsing) and current world badge ring, and the Roadmap strip's "next" cell and boss icon on Today.
   3. **Show answer** and **Show model answer** text buttons.
   4. The interview callout's 3 px left rule.
   5. The focus ring on every control.
@@ -833,7 +845,7 @@ Game layer (#57): `--xp` is a warm gold (`#e8b85a` dark, `#765300` light) used o
 
 ### 10.4 Components
 
-Shell (top bar + nav + ThemeToggle), Panel, Button (primary/secondary/text), Pill, SectionStrip, RecallCard (question, reveal, marks, Change), TradeoffPanels, InterviewCallout, ProblemRow (NeetCode), Banner (backup / storage / corrupt), LiveRegion (status messages), MermaidDiagram. Game layer (#57): Hud, QuestCard (LessonQuest, WarmupQuest, NeetCodeQuest), XpChip, LevelBar, Flame, BadgeIcon, TrophyShelf, RoadmapStrip, MapNode (world map), Rewards (pop + toasts).
+Shell (top bar + nav + ThemeToggle), Panel, Button (primary/secondary/text), Pill, SectionStrip, RecallCard (question, reveal, marks, Change), TradeoffPanels, InterviewCallout, ProblemRow (NeetCode), Banner (backup / storage / corrupt), LiveRegion (status messages), MermaidDiagram. Game layer (#57): Hud, QuestCard (WarmupQuest, NeetCodeQuest, StepQuest), XpChip, LevelBar, Flame, BadgeIcon, TrophyShelf, RoadmapStrip, MapNode (world map), Rewards (pop + toasts).
 
 ### 10.5 Mermaid theme
 
@@ -877,7 +889,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
   - `nextLesson`: skips Lessons with no file; null when every written Lesson is done (the "All written Lessons done" state with 12 of 31 written, and "No Lessons written yet" with 0 written).
   - `finishLesson`: missed marks create box-0 cards due tomorrow; got marks create nothing; refuses when a mark is missing; mock needs no marks.
   - `streak`: every example in 6.3.
-  - `pace`: every row of the 6.5 table, plus singular wording.
+  - `pace` and `schedule`: step dates from a Start date (Sundays skipped, Start date on a Sunday), next Step, every row of the 6.5 table, plus singular wording. `whiteboard`: add, move, delete, undo/redo, serialize and validate. `backup`: round-trip including Start date, ticks and Boards.
   - `neetcode`: `todayPicks` examples in 6.4 (weekday, Saturday, solved-today stays listed, first pick over budget), `currentPhase` switch, `reviewQueue` (2-day and 3-day gaps, max 3, `"before"` counts as old).
   - `validate`: accepts a full valid state; rejects the whole value only for a bad top level (not an object, wrong `version`, missing `solved`); for every other wrong type drops just the bad entry, including the 7.2 worked example (`dropped = 3`); drops unknown slugs; keeps unknown Lesson ids and recall keys.
   - `migrate`: v1 carry-over copies the 4 fields and ignores malformed XP fields; malformed carried field → null; bad top level → copy saved under `-corrupt-` key and `firstRun` used (with a fake `localStorage`); partly bad state → rest kept and raw original saved under `-corrupt-`; `getItem` that always throws → `load()` returns a seed with `storageOk = false`; v1 key unchanged. `storage`: a dispatched `storage` event for `interview-quest-v2` replaces state; an invalid value is ignored.
@@ -895,7 +907,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 - [ ] Build fails on a Lesson file with a missing required field, missing heading or duplicate question id; warns on length limits.
 - [ ] First run with v1 data present: NeetCode solved, Shaky and reviews match v1; `interview-quest-v1` unchanged.
 - [ ] First run with no v1 data: Phase 1 shows 0 solved, Level 1, 0 XP.
-- [ ] Today opens on the next action: the Lesson quest names the next Lesson; pace line, streak, XP and level are correct.
+- [ ] Today opens on the next action: the Step quest names the first unticked Step; pace line, streak, XP and level are correct.
 - [ ] Half-read Lesson shows Resume and reopens at the saved section with marks kept.
 - [ ] Finish lesson is disabled until all questions are marked; after Finish the Roadmap node shows done.
 - [ ] Missed questions appear in the Warm-up the next day; Got it twice retires them; max 5 per day.

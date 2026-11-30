@@ -1,6 +1,6 @@
 # Host on GitHub Pages with anonymous counts
 
-Interview Quest is published as a public website on GitHub Pages, built from the public mirror repo by a workflow that runs only there. The hosted copy sends anonymous counts to GoatCounter so the owner can report measured numbers (Weekly users and Returning users, see `GLOSSARY.md`) instead of estimates. The app calls GoatCounter's count endpoint itself with only a count name (`new`, `week-YYYY-Www`, `return-7d`), each at most once per browser per period. No GoatCounter script, cookie, page path or referrer is involved, and progress never leaves the browser. The local copy opened from disk or the dev server sends nothing, still works offline and keeps the Pace line. This supersedes the "Host the app" rejection in ADR 0001. The single-file build stays, so the same `web/dist/index.html` works hosted and from disk.
+Interview Quest is published as a public website on GitHub Pages, built from the public mirror repo by a workflow that runs only there. The hosted copy sends anonymous counts to GoatCounter so the owner can report measured numbers (Weekly users and Returning users, see `GLOSSARY.md`) instead of estimates. The app calls GoatCounter's count endpoint itself with only a count name (`new`, `week-YYYY-Www`, `return-7d`), each at most once per browser per period. No GoatCounter script, cookie, page path or referrer is involved, and progress never leaves the browser. The local copy opened from disk or the dev server sends nothing and still works offline. This supersedes the "Host the app" rejection in ADR 0001. The single-file build stays, so the same `web/dist/index.html` works hosted and from disk.
 
 ## Considered Options
 
@@ -18,3 +18,4 @@ Interview Quest is published as a public website on GitHub Pages, built from the
 - The site updates only when the dev repo is re-published to the public mirror.
 - Every project site under the account shares the `github.io` origin, and its `localStorage` with it. Interview Quest's keys are prefixed `interview-quest-v2*` so they do not collide.
 - GitHub Pages cannot send CSP or frame headers, and a meta CSP is not added for now.
+- ADR 0003 shows Pace in every copy, so it is no longer hosted-only or local-only.

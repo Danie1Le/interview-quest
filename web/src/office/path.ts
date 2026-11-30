@@ -1,9 +1,9 @@
 // Pure layout and walking logic for the 3D office (issue #58). No three.js here,
 // so it is unit-tested in node and shared by the scene and the HTML station list.
 
-export type StationId = "warmup" | "neetcode" | "lesson" | "trophies";
+export type StationId = "warmup" | "neetcode" | "step" | "trophies";
 /** Button and Tab order under the canvas (the daily order, then the shelf). */
-export const STATION_IDS: readonly StationId[] = ["warmup", "neetcode", "lesson", "trophies"];
+export const STATION_IDS: readonly StationId[] = ["warmup", "neetcode", "step", "trophies"];
 
 /** Floor point: x to the right, z towards the camera. The room spans x -5..5, z -4..3.4. */
 export type Pt = { x: number; z: number };
@@ -20,7 +20,7 @@ export type Station = {
 
 export const STATIONS: Record<StationId, Station> = {
   neetcode: { id: "neetcode", label: "NeetCode desk", spot: { x: -2.6, z: -2.1 }, look: { x: -3, z: -3.5 } },
-  lesson: { id: "lesson", label: "Whiteboard: system design", spot: { x: -0.1, z: -2.7 }, look: { x: 0.9, z: -4 } },
+  step: { id: "step", label: "Whiteboard: system design", spot: { x: -0.1, z: -2.7 }, look: { x: 0.9, z: -4 } },
   warmup: { id: "warmup", label: "Flashcard corner: warm-up", spot: { x: -3.5, z: 0.7 }, look: { x: -5, z: 0.6 } },
   trophies: { id: "trophies", label: "Trophy shelf", spot: { x: 2.4, z: -2.3 }, look: { x: 3.6, z: -3.7 } },
 };
@@ -56,7 +56,7 @@ export const EDGES: readonly [NodeId, NodeId][] = [
   ["neetcode", "west"],
   ["warmup", "west"],
   ["west", "centre"],
-  ["lesson", "centre"],
+  ["step", "centre"],
   ["centre", "east"],
   ["trophies", "east"],
 ];
@@ -185,14 +185,14 @@ export type Activity = { walkingTo: StationId | null; at: StationId | null };
 
 const DOING: Record<StationId, string> = {
   neetcode: "Working on NeetCode",
-  lesson: "At the whiteboard — system design",
+  step: "At the whiteboard — system design",
   warmup: "Reviewing flashcards",
   trophies: "Admiring the trophy shelf",
 };
 
 const PLACE: Record<StationId, string> = {
   neetcode: "the NeetCode desk",
-  lesson: "the whiteboard",
+  step: "the whiteboard",
   warmup: "the flashcard corner",
   trophies: "the trophy shelf",
 };

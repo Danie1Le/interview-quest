@@ -8,7 +8,7 @@ import { href } from "../../router";
 import { QuestCard } from "./QuestCard";
 import { secondary, textBtn } from "./ui";
 
-function statusText(quest: Quest<Lesson>): string {
+function statusText(quest: Quest): string {
   switch (quest.status) {
     case "done":
       return "Cleared";
@@ -30,7 +30,7 @@ export function WarmupQuest({
   onUnskip,
   onGo,
 }: {
-  quest: Quest<Lesson>;
+  quest: Quest;
   view: WarmupView<Lesson>;
   onSkip: () => void;
   onUnskip: () => void;

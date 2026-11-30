@@ -19,6 +19,12 @@ describe("activeDays (spec 6.3)", () => {
     expect([...activeDays(s)].sort()).toEqual(["2026-11-09", "2026-11-10", "2026-11-11"]);
   });
 
+  it("counts ticked Video plan Steps like finished Lessons", () => {
+    const s = state({ lessons: done(["a", "2026-11-13"]), videos: { caching: "2026-11-14", "api-design": "2026-11-16" } });
+    expect([...activeDays(s)].sort()).toEqual(["2026-11-13", "2026-11-14", "2026-11-16"]);
+    expect(streak(s, "2026-11-16")).toBe(3);
+  });
+
   it("ignores Warm-up answers and Shaky reviews", () => {
     const s = state({
       recall: { "a#q": { box: 1, due: "2026-11-13", seen: "2026-11-10" } },

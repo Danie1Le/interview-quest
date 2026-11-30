@@ -3,8 +3,10 @@
 import { STORAGE_KEY, seed, validateV2, type StateV2 } from "./state";
 import { load, save } from "./migrate";
 import { exportFile, writeSafetyCopy, type ExportFile, type ImportResult } from "./backup";
+import { withStart } from "./videoPlan";
 import type { StorageLike } from "./storage";
-import type { Day } from "./dates";
+import { dayOf, type Day } from "./dates";
+import { clearBoards, loadBoards, mergeBoards } from "./whiteboard";
 
 export interface Snapshot {
   readonly state: StateV2;
@@ -64,12 +66,16 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
   const readFailed = loaded.readFailed === true;
   const subs = new Set<() => void>();
 
-  const set = (state: StateV2, persist: boolean) => {
+  const set = (next: StateV2, persist: boolean) => {
+    // A null start (first open, Reset, an old backup) becomes today: Day 1 of the Video plan.
+    const state = persist ? withStart(next, dayOf(new Date(now()))) : next;
     const storageOk = persist && !readFailed ? save(storage, state) : snap.storageOk;
     // Not persisted means it came from another tab.
     snap = { ...snap, state, storageOk, external: persist ? snap.external : snap.external + 1 };
     subs.forEach((fn) => fn());
   };
+
+  if (snap.state.start === null) set(snap.state, true); // first open
 
   const onStorage = (e: Event) => {
     const { key, newValue } = e as Event & { key?: string | null; newValue?: string | null };
@@ -93,15 +99,17 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
       const safetyCopy = writeSafetyCopy(storage, snap.state, "import", now);
       const { solved, shaky, reviews, lastExport } = result.state;
       set(result.kind === "v1" ? { ...snap.state, solved, shaky, reviews, lastExport } : result.state, true);
+      if (result.kind === "v2" && result.boards) mergeBoards(storage, result.boards);
       return { safetyCopy };
     },
     reset() {
       const safetyCopy = writeSafetyCopy(storage, snap.state, "reset", now);
       set(seed(), true);
+      clearBoards(storage);
       return { safetyCopy };
     },
     exportNow(today) {
-      const file = exportFile(snap.state, today);
+      const file = exportFile(snap.state, today, loadBoards(storage));
       set(file.state, true);
       return file;
     },

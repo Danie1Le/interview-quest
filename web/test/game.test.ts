@@ -10,6 +10,7 @@ import {
   nextUnlocks,
   quests,
   rewardsBetween,
+  stepWeeks,
   worldMap,
   xpBreakdown,
   xpToday,
@@ -21,6 +22,7 @@ import { setSolved } from "../src/logic/neetcode-list";
 import { streak } from "../src/logic/streak";
 import { ROADMAP } from "../src/content/roadmap";
 import { lessons } from "../src/content/lessons";
+import { STEPS } from "../src/content/videos";
 import { PHASES, PROBLEM_BY_SLUG } from "../src/data/neetcode";
 import type { StateV2 } from "../src/logic/state";
 import { done, lesson, state } from "./session";
@@ -116,6 +118,13 @@ describe("xpBreakdown", () => {
     expect(expected).toBeGreaterThan(0);
   });
 
+  it("ticked Steps: a finished Lesson's XP each; unknown ids ignored", () => {
+    const s = clean({ videos: { caching: MON, "api-design": "2026-11-14", "not-a-step": MON } });
+    expect(xpBreakdown(s, WRITTEN)).toMatchObject({ videos: 2 * XP_RULES.lesson, total: 2 * XP_RULES.lesson });
+    // Finished Lessons keep counting next to them.
+    expect(xpBreakdown({ ...s, lessons: done([id(5), MON]) }, WRITTEN).total).toBe(3 * XP_RULES.lesson);
+  });
+
   it("Shaky reviews 5 each", () => {
     const s = clean({ reviews: [{ slug: "two-integer-sum", date: MON }, { slug: "two-integer-sum", date: "2026-11-20" }] });
     expect(xpBreakdown(s, WRITTEN)).toMatchObject({ reviews: 10, total: 10 });
@@ -134,16 +143,21 @@ describe("xpToday", () => {
     expect(xpToday(s, WRITTEN, MON)).toBe(140 + 25 + 10 + 5);
     expect(xpToday(s, WRITTEN, "2026-11-17")).toBe(0);
   });
+
+  it("includes Steps ticked today", () => {
+    const s = clean({ videos: { caching: MON, "api-design": "2026-11-14", "not-a-step": MON } });
+    expect(xpToday(s, WRITTEN, MON)).toBe(XP_RULES.lesson);
+  });
 });
 
 describe("quests", () => {
-  it("daily order: Warm-up, NeetCode, Lesson", () => {
-    expect(quests(state(), WRITTEN, MON).map((q) => q.id)).toEqual(["warmup", "neetcode", "lesson"]);
+  it("daily order: Warm-up, NeetCode, Step", () => {
+    expect(quests(state(), WRITTEN, MON).map((q) => q.id)).toEqual(["warmup", "neetcode", "step"]);
   });
 
-  it("first run: Warm-up free, NeetCode and Lesson open", () => {
+  it("first run: Warm-up free, NeetCode and Step 1 open", () => {
     const [w, n, l] = quests(state(), WRITTEN, MON);
-    expect(l).toMatchObject({ id: "lesson", status: "todo", xp: 140, lesson: L1 });
+    expect(l).toMatchObject({ id: "step", status: "todo", xp: XP_RULES.lesson, step: STEPS[0] });
     expect(w).toMatchObject({ id: "warmup", status: "free", xp: 0, progress: { done: 0, total: 0 } });
     const picks = todayPicks(state(), MON);
     expect(n).toMatchObject({
@@ -155,22 +169,25 @@ describe("quests", () => {
     expect(dayCleared([w, n, l])).toBe(false);
   });
 
-  it("Lesson quest: done today shows the finished Lesson and the XP it earned", () => {
-    const s = state({ lessons: done([L1.id, MON]), recall: { [`${L1.id}#a`]: { box: 0, due: "2026-11-17" } } });
-    expect(questById(quests(s, WRITTEN, MON), "lesson")).toMatchObject({ status: "done", xp: 130, lesson: L1 });
-    // Next day the next Lesson is the quest again.
-    expect(questById(quests(s, WRITTEN, "2026-11-17"), "lesson")).toMatchObject({ status: "todo", lesson: L2, xp: 120 });
+  it("Step quest: done today names the last Step ticked today and the XP earned", () => {
+    const s = state({ videos: { [STEPS[0].id]: MON, [STEPS[1].id]: MON } });
+    expect(questById(quests(s, WRITTEN, MON), "step")).toMatchObject({ status: "done", xp: 2 * XP_RULES.lesson, step: STEPS[1] });
+    // Next day the next Step is the quest again.
+    expect(questById(quests(s, WRITTEN, "2026-11-17"), "step")).toMatchObject({ status: "todo", step: STEPS[2] });
   });
 
-  it("Lesson quest: mini-boss and final boss XP", () => {
-    const upTo = (n: number) => done(...WRITTEN.slice(0, n).map((l): [string, string] => [l.id, "2026-11-10"]));
-    expect(questById(quests(state({ lessons: upTo(2) }), WRITTEN, MON), "lesson")).toMatchObject({ lesson: L23, xp: 180 });
-    expect(questById(quests(state({ lessons: upTo(3) }), WRITTEN, MON), "lesson")).toMatchObject({ lesson: L31, xp: 300 });
+  it("Step quest: catch-up in order, the first unticked Step even when a later one is ticked", () => {
+    const s = state({ videos: { [STEPS[0].id]: "2026-11-10", [STEPS[2].id]: "2026-11-11" } });
+    expect(questById(quests(s, WRITTEN, MON), "step")).toMatchObject({ status: "todo", step: STEPS[1] });
   });
 
-  it("Lesson quest: free once every written Lesson is done", () => {
-    const s = state({ lessons: done(...WRITTEN.map((l): [string, string] => [l.id, "2026-11-10"])) });
-    expect(questById(quests(s, WRITTEN, MON), "lesson")).toMatchObject({ status: "free", xp: 0 });
+  it("Step quest: free once every Step is ticked", () => {
+    const s = state({ videos: Object.fromEntries(STEPS.map((x) => [x.id, "2026-11-10"])) });
+    expect(questById(quests(s, WRITTEN, MON), "step")).toMatchObject({ status: "free", xp: 0 });
+  });
+
+  it("Step quest: finishing a Lesson does not clear it (Lessons are optional reading)", () => {
+    expect(questById(quests(state({ lessons: done([L1.id, MON]) }), WRITTEN, MON), "step").status).toBe("todo");
   });
 
   it("Warm-up quest: due, skipped, done", () => {
@@ -209,7 +226,7 @@ describe("quests", () => {
     const p1 = PHASES[0].problems;
     const last = p1[p1.length - 1];
     const before = Object.fromEntries(p1.filter((p) => p !== last).map((p) => [p.slug, "before"]));
-    let s = state({ lessons: done([L1.id, MON]), solved: { p1: before, p2: {} } });
+    let s = state({ videos: { [STEPS[0].id]: MON }, solved: { p1: before, p2: {} } });
     expect(todayPicks(s, MON)[0].slug).toBe(last.slug); // still Phase 1
     s = setSolved(s, "p1", last.slug, true, MON); // Phase 1 complete: picks now come from Phase 2
     const q = questById(quests(s, WRITTEN, MON), "neetcode");
@@ -220,7 +237,7 @@ describe("quests", () => {
   });
 
   it("day cleared: every quest done or free; a skipped Warm-up never clears", () => {
-    let s = state({ lessons: done([L1.id, MON]) });
+    let s = state({ videos: { [STEPS[0].id]: MON } });
     for (const p of todayPicks(s, MON)) s = setSolved(s, "p1", p.slug, true, MON);
     expect(dayCleared(quests(s, WRITTEN, MON))).toBe(true);
     const withDue = { ...s, recall: { [`${L1.id}#a`]: { box: 0 as const, due: MON } } };
@@ -291,14 +308,22 @@ describe("badges", () => {
     expect(bs.filter((b) => b.earned)).toEqual([]);
   });
 
-  it("Roadmap: first Lesson, Stage cleared with progress, final boss", () => {
+  it("Roadmap: Stage cleared with progress; Lessons alone earn no Step badge", () => {
     const stage1 = ROADMAP.stages[0].lessons.map((l): [string, string] => [l.id, MON]);
     const b = byId(badges(state({ lessons: done(...stage1, [id(31), MON]) })));
-    expect(b["first-lesson"].earned).toBe(true);
     expect(b["stage-1"]).toMatchObject({ earned: true, progress: { done: 5, total: 5 } });
     expect(b["stage-2"]).toMatchObject({ earned: false, progress: { done: 0, total: 5 } });
     expect(b["stage-8"]).toMatchObject({ earned: false, progress: { done: 1, total: 5 } });
-    expect(b["final-boss"].earned).toBe(true);
+    expect(b["first-step"].earned).toBe(false);
+    expect(b["final-boss"].earned).toBe(false);
+  });
+
+  it("first step from any ticked Step, final boss from the last Step", () => {
+    const first = byId(badges(state({ videos: { [STEPS[3].id]: MON } })));
+    expect(first["first-step"].earned).toBe(true);
+    expect(first["final-boss"].earned).toBe(false);
+    const last = byId(badges(state({ videos: { [STEPS[STEPS.length - 1].id]: MON } })));
+    expect(last["final-boss"].earned).toBe(true);
   });
 
   it("streak badges use the longest run, so they stay after the streak breaks", () => {
@@ -346,7 +371,63 @@ describe("badges", () => {
   });
 });
 
-describe("worldMap and nextBoss", () => {
+describe("stepWeeks and nextBoss (spec 4.4)", () => {
+  // Start Fri 2026-11-13: Fri, Sat, then Monday-to-Saturday weeks; Sundays are off.
+  const START = "2026-11-13";
+  const nodes = (s: StateV2, today = MON) => stepWeeks(s, today).flatMap((w) => w.nodes);
+
+  it("groups the 27 Steps by calendar week of the learner's dates", () => {
+    const weeks = stepWeeks(state({ start: START }), MON);
+    expect(weeks.map((w) => [w.n, w.nodes.length])).toEqual([[1, 2], [2, 6], [3, 6], [4, 6], [5, 6], [6, 1]]);
+    const all = weeks.flatMap((w) => w.nodes);
+    expect(all.map((n) => n.order)).toEqual(STEPS.map((_, i) => i + 1));
+    expect(all[0].date).toBe("2026-11-13");
+    expect(all[2].date).toBe("2026-11-16"); // Step 3: Mon Nov 16
+    expect(all[26].date).toBe("2026-12-14"); // Step 27: Mon Dec 14
+  });
+
+  it("a Sunday start begins on the Monday after", () => {
+    const weeks = stepWeeks(state({ start: "2026-11-15" }), MON);
+    expect(weeks[0].nodes[0].date).toBe("2026-11-16");
+    expect(weeks.map((w) => w.nodes.length)).toEqual([6, 6, 6, 6, 3]);
+  });
+
+  it("no start date yet: today is Day 1", () => {
+    expect(nodes(state(), MON)[0].date).toBe(MON);
+  });
+
+  it("design and redo Steps are mini-bosses, the last Step the final boss", () => {
+    for (const n of nodes(state({ start: START }))) {
+      const board = n.kind === "your-turn" || n.kind === "redo";
+      expect(n.boss).toBe(n.order === STEPS.length ? "final" : board ? "mini" : null);
+    }
+  });
+
+  it("done / here / todo and week status, with catch-up in order", () => {
+    const s = state({ start: START, videos: { [STEPS[0].id]: START, [STEPS[1].id]: START, [STEPS[3].id]: MON } });
+    const weeks = stepWeeks(s, MON);
+    expect(weeks.map((w) => w.status)).toEqual(["cleared", "current", "ahead", "ahead", "ahead", "ahead"]);
+    expect(weeks[1].done).toBe(1);
+    expect(weeks[1].nodes.slice(0, 2).map((n) => [n.status, n.here])).toEqual([
+      ["next", true],
+      ["done", false],
+    ]);
+    const later = stepWeeks(state({ start: START, videos: { [STEPS[2].id]: MON } }), MON);
+    expect(later[0].status).toBe("current");
+    expect(later.slice(1).map((w) => w.status)).toEqual(["ahead", "ahead", "ahead", "ahead", "ahead"]);
+  });
+
+  it("next boss counts Steps from the next one; 0 when the boss is next; none when all done", () => {
+    const firstBoss = STEPS.findIndex((x) => x.kind === "your-turn") + 1;
+    expect(nextBoss(stepWeeks(state({ start: START }), MON))).toMatchObject({ node: { order: firstBoss }, inSteps: firstBoss - 1 });
+    const upTo = Object.fromEntries(STEPS.slice(0, firstBoss - 1).map((x) => [x.id, MON]));
+    expect(nextBoss(stepWeeks(state({ start: START, videos: upTo }), MON))?.inSteps).toBe(0);
+    const all = Object.fromEntries(STEPS.map((x) => [x.id, MON]));
+    expect(nextBoss(stepWeeks(state({ start: START, videos: all }), MON))).toBeNull();
+  });
+});
+
+describe("worldMap (optional reading: Lessons)", () => {
   it("8 worlds, 31 nodes; design Lessons are mini-bosses and Lesson 31 the final boss", () => {
     const worlds = worldMap(state(), lessons, lessons[0].id);
     expect(worlds).toHaveLength(8);
@@ -369,13 +450,5 @@ describe("worldMap and nextBoss", () => {
     expect(w2[0]).toMatchObject({ order: 6, here: true, status: "next" });
     expect(w2[2]).toMatchObject({ order: 8, here: false, status: "resume" });
     expect(worlds[0].nodes.every((n) => n.status === "done" && !n.here)).toBe(true);
-  });
-
-  it("next boss counts Lessons from the next one; 0 when the boss is next", () => {
-    const worlds = worldMap(state(), lessons, lessons[0].id);
-    const firstBoss = lessons.find((l) => l.kind !== "concept")!;
-    expect(nextBoss(worlds, 1)).toMatchObject({ node: { order: firstBoss.order }, inLessons: firstBoss.order - 1 });
-    expect(nextBoss(worlds, firstBoss.order)?.inLessons).toBe(0);
-    expect(nextBoss(worlds, null)).toBeNull();
   });
 });

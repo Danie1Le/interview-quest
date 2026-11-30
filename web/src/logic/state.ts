@@ -1,6 +1,7 @@
 // v2 state: types (spec 7.1), seed (7.3) and per-entry validation (7.2).
 import { isDay, type Day } from "./dates";
 import { SLUGS } from "../data/neetcode";
+import { STEP_IDS } from "../content/videos";
 
 export type { Day } from "./dates";
 
@@ -46,6 +47,9 @@ export interface StateV2 {
   shaky: Record<string, true>; // key: NeetCode slug
   reviews: Review[];
   lastExport: Day | null;
+  /** Day 1 of this browser's Video plan; null until the first open sets it (`withStart`). */
+  start: Day | null;
+  videos: Record<string, Day>; // key: Step id, value: the day it was ticked
 }
 
 export interface Validated<T> {
@@ -67,9 +71,19 @@ export function isPlainObject(v: unknown): v is Record<string, unknown> {
 const isSectionKey = (v: unknown): v is SectionKey =>
   typeof v === "string" && (SECTION_KEYS as readonly string[]).includes(v);
 
-/** Empty state: no solves, no lessons. */
+/** Empty state: no solves, no lessons, no ticked Steps, no start date yet. */
 export function seed(): StateV2 {
-  return { version: 2, lessons: {}, recall: {}, solved: { p1: {}, p2: {} }, shaky: {}, reviews: [], lastExport: null };
+  return {
+    version: 2,
+    lessons: {},
+    recall: {},
+    solved: { p1: {}, p2: {} },
+    shaky: {},
+    reviews: [],
+    lastExport: null,
+    start: null,
+    videos: {},
+  };
 }
 
 /** Counts dropped entries while the field validators run. */
@@ -159,7 +173,8 @@ function validateReviews(raw: unknown, t: Tally): Review[] {
   return out;
 }
 
-function validateLastExport(raw: unknown, t: Tally): Day | null {
+/** An optional Day (`lastExport`, `start`): missing or null → null; any other non-Day is dropped. */
+function optionalDay(raw: unknown, t: Tally): Day | null {
   if (raw === undefined || raw === null) return null;
   if (isDay(raw)) return raw;
   t.drop();
@@ -187,7 +202,7 @@ export function validateNeetCodeFields(
     solved: { p1: validateSolved(p1, t), p2: validateSolved(p2, t) },
     shaky: validateShaky(raw.shaky, t),
     reviews: validateReviews(raw.reviews, t),
-    lastExport: validateLastExport(raw.lastExport, t),
+    lastExport: optionalDay(raw.lastExport, t),
   };
 }
 
@@ -218,5 +233,13 @@ export function validateV2(raw: unknown): Validated<StateV2> | null {
     else t.drop();
   }
 
-  return { state: { version: 2, lessons, recall, ...nc }, dropped: t.dropped };
+  // Unknown Step ids are dropped silently, like unknown NeetCode slugs.
+  const videos: Record<string, Day> = {};
+  for (const [id, d] of Object.entries(container(raw.videos, t))) {
+    if (!STEP_IDS.has(id)) continue;
+    if (isDay(d)) videos[id] = d;
+    else t.drop();
+  }
+
+  return { state: { version: 2, lessons, recall, ...nc, start: optionalDay(raw.start, t), videos }, dropped: t.dropped };
 }

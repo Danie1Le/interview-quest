@@ -1,11 +1,11 @@
 // What the Today screen shows (spec 4.1), as pure functions of the state, the written Lessons and today.
 import { addDays, weekday, type Day } from "./dates";
-import { nextLesson, resumeSection, type LessonRef } from "./lesson";
-import { lessonsLeft, paceLine, TOTAL_LESSONS } from "./pace";
+import { lessonsLeft, TOTAL_LESSONS, type LessonRef } from "./lesson";
 import { streak } from "./streak";
+import { tickedSteps, videoPace } from "./videoPlan";
+import { STEPS } from "../content/videos";
 import { nextWarmupDue, warmupDue, warmupList, type WarmupItem } from "./warmup";
-import type { SectionKey, StateV2 } from "./state";
-import type { LessonKind } from "../content/types";
+import type { StateV2 } from "./state";
 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = [
@@ -19,94 +19,42 @@ export function formatDay(d: Day): string {
   return `${WEEKDAYS[weekday(d)]} ${day} ${MONTHS[m - 1]}`;
 }
 
-/** Short section names, used for the Today pills and "Resume lesson · <section>". */
-export const SECTION_LABEL: Record<SectionKey, string> = {
-  idea: "Idea",
-  problem: "The problem",
-  estimates: "Estimates",
-  picture: "Picture it",
-  tradeoffs: "Trade-offs",
-  recall: "Recall check",
-  say: "Say it",
-  prompt: "Prompt",
-  checklist: "Checklist",
-  answer: "Model answer",
-};
-
-const SECTIONS_BY_KIND: Record<LessonKind, SectionKey[]> = {
-  concept: ["idea", "picture", "tradeoffs", "recall", "say"],
-  design: ["problem", "estimates", "picture", "tradeoffs", "recall", "say"],
-  mock: ["prompt", "checklist", "answer"],
-};
-
-/** Section pill names for a Lesson kind, in Lesson page order (spec 4.2). */
-export function sectionPills(kind: LessonKind): string[] {
-  return SECTIONS_BY_KIND[kind].map((k) => SECTION_LABEL[k]);
+/** When the Step quest's Step is dated: its day, or "From <day>" when catching up on a past Step. */
+export function stepWhen(date: Day, today: Day): string {
+  return date < today ? `From ${formatDay(date)}` : formatDay(date);
 }
 
-/** A written Lesson as Today needs it. `Lesson` from `content/lessons.ts` fits. */
-export interface TodayLesson extends LessonRef {
-  title: string;
-  stage: number;
-  minutes: number;
+/** Lead-in to the next boss line on the Roadmap and its strip: "Boss fight next: " or "Next boss in 3 Steps: ". */
+export function bossLead(inSteps: number): string {
+  return inSteps === 0 ? "Boss fight next: " : `Next boss in ${plural(inSteps, "Step")}: `;
 }
 
-export type NextView<L extends TodayLesson> =
-  /** Next Lesson to start, or to resume at `resume`. */
-  | { kind: "next"; lesson: L; resume: SectionKey | null }
-  /** No Lesson file exists yet. */
-  | { kind: "none-written" }
-  /** Every written Lesson done; `more` Lessons still to come. */
-  | { kind: "written-done"; written: number; more: number }
-  /** All 31 done. */
-  | { kind: "all-done" };
-
-/** Which Next Lesson state applies (spec 4.1 states). */
-export function nextView<L extends TodayLesson>(state: StateV2, written: readonly L[]): NextView<L> {
-  const left = lessonsLeft(state);
-  if (left === 0) return { kind: "all-done" };
-  const lesson = nextLesson(state, written);
-  if (lesson) return { kind: "next", lesson, resume: resumeSection(state, lesson.id) };
-  if (written.length === 0) return { kind: "none-written" };
-  return { kind: "written-done", written: written.length, more: left };
+/** The Pace line (spec-v2 6.5), for example "2 behind: 3 Steps done, 5 due." */
+function paceLine(state: StateV2, today: Day): string {
+  const { due, ticked, ahead } = videoPace(state, today);
+  if (ticked === STEPS.length) return `All ${STEPS.length} Steps done.`;
+  if (ahead === 0) return `On pace: ${ticked} of ${plural(due, "Step")} due.`;
+  return `${Math.abs(ahead)} ${ahead > 0 ? "ahead" : "behind"}: ${plural(ticked, "Step")} done, ${due} due.`;
 }
 
-/**
- * Lesson quest heading on Today: "Lesson 1: How to approach a system design interview", or the
- * state when there is no next Lesson (spec 4.1 states).
- */
-export function lessonHeading(view: NextView<TodayLesson>): string {
-  switch (view.kind) {
-    case "next":
-      return `Lesson ${view.lesson.order}: ${view.lesson.title}`;
-    case "none-written":
-      return "No Lessons written yet";
-    case "written-done":
-      return `All ${view.written} written Lessons done`;
-    case "all-done":
-      return `All ${TOTAL_LESSONS} Lessons done`;
-  }
-}
-
-/** Subline: pace line (local copy only), streak, and the Sunday note. */
-export function subline(state: StateV2, today: Day, hosted: boolean): string {
-  const parts = [`${streak(state, today)}-day streak.`];
-  if (!hosted) parts.unshift(paceLine(state, today));
+/** Subline: pace line (every copy, hosted and local), streak, and the Sunday note. */
+export function subline(state: StateV2, today: Day): string {
+  const parts = [paceLine(state, today), `${streak(state, today)}-day streak.`];
   if (weekday(today) === 0) parts.push("Sunday is a rest day.");
   return parts.join(" ");
 }
 
-/** Roadmap subline: Lessons done, plus the pace line on the local copy only. */
-export function roadmapSubline(state: StateV2, today: Day, hosted: boolean): string {
-  const done = `${lessonsDone(state)} of ${TOTAL_LESSONS} Lessons done.`;
-  return hosted ? done : `${done} ${paceLine(state, today)}`;
+/** Roadmap subline: Steps done and the pace line. */
+export function roadmapSubline(state: StateV2, today: Day): string {
+  return `${tickedSteps(state).length} of ${STEPS.length} Steps done. ${paceLine(state, today)}`;
 }
 
-/** No progress yet: no Lesson touched, no recall card, no dated solve, no review, never exported. */
+/** No progress yet: no Lesson touched, no Step ticked, no recall card, no dated solve, no review, never exported. */
 export function isFirstRun(state: StateV2): boolean {
   const dated = [state.solved.p1, state.solved.p2].some((m) => Object.values(m).some((d) => d !== "before"));
   return (
     Object.keys(state.lessons).length === 0 &&
+    Object.keys(state.videos).length === 0 &&
     Object.keys(state.recall).length === 0 &&
     state.reviews.length === 0 &&
     state.lastExport === null &&

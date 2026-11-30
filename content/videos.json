@@ -1,0 +1,31 @@
+{
+  "steps": [
+    { "id": "how-to-prepare", "kind": "watch", "title": "How to Prepare for System Design Interviews", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=Ru54dxzCyD0" }], "lessons": ["interview-approach"] },
+    { "id": "delivery-framework", "kind": "watch", "title": "The Delivery Framework", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=FkLAEAcQXcc" }], "lessons": ["interview-approach"] },
+    { "id": "levels-and-estimation", "kind": "watch", "title": "Expectations by level + Back-of-the-envelope?", "links": [{ "label": "Expectations by level", "url": "https://www.youtube.com/watch?v=LjCVenIae7g" }, { "label": "Back-of-the-envelope", "url": "https://www.youtube.com/watch?v=vIqcclmFQQ8" }], "lessons": ["back-of-envelope"] },
+    { "id": "api-design", "kind": "watch", "title": "API Design", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=DQ57zYedMdQ" }], "lessons": ["rpc-vs-rest"] },
+    { "id": "data-modeling", "kind": "watch", "title": "Data Modeling", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=TUcPS6dsWx4" }], "lessons": ["rdbms-acid", "nosql-families"] },
+    { "id": "database-indexes", "kind": "watch", "title": "Database indexes", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=338NIknyedw" }], "lessons": ["denormalization-sql-tuning"] },
+    { "id": "caching", "kind": "watch", "title": "Caching", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=1NngTUYPdpI" }], "lessons": ["where-to-cache", "cache-update-strategies"] },
+    { "id": "bitly-your-turn", "kind": "your-turn", "title": "Bitly, your turn", "links": [], "lessons": ["pastebin-url-shortener"] },
+    { "id": "bitly-mock-1", "kind": "watch", "title": "Bitly mock, first half", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=iUU4O1sWtJA" }], "lessons": ["pastebin-url-shortener"] },
+    { "id": "bitly-mock-2", "kind": "watch", "title": "Bitly mock, second half + written breakdown", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=iUU4O1sWtJA" }, { "label": "Written breakdown", "url": "https://www.hellointerview.com/learn/system-design/problem-breakdowns/bitly" }], "lessons": ["pastebin-url-shortener"] },
+    { "id": "scaling-reads", "kind": "watch", "title": "5 ways to scale reads", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=ljd4WmSHUoY" }], "lessons": ["replication", "where-to-cache"] },
+    { "id": "sharding-consistent-hashing", "kind": "watch", "title": "Sharding + Consistent hashing", "links": [{ "label": "Sharding", "url": "https://www.youtube.com/watch?v=L521gizea4s" }, { "label": "Consistent hashing", "url": "https://www.youtube.com/watch?v=t1y-iCAWVyk" }], "lessons": ["federation-sharding"] },
+    { "id": "cap-theorem", "kind": "watch", "title": "CAP theorem", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=Ibf7wKf8MqU" }], "lessons": ["cap-consistency"] },
+    { "id": "message-queues", "kind": "watch", "title": "Message Queues", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=1ISRd0bS714" }], "lessons": ["queues-back-pressure"] },
+    { "id": "rest-graphql-grpc", "kind": "watch", "title": "REST vs GraphQL vs gRPC", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=Q3f5jmIwN3Y" }], "lessons": ["rpc-vs-rest"] },
+    { "id": "yelp-your-turn", "kind": "your-turn", "title": "Yelp, your turn", "links": [], "lessons": [] },
+    { "id": "yelp-mock-1", "kind": "watch", "title": "Yelp mock, first half", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=yz1jtze4qr8" }], "lessons": [] },
+    { "id": "yelp-mock-2", "kind": "watch", "title": "Yelp mock, second half; write down what you missed", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=yz1jtze4qr8" }], "lessons": [] },
+    { "id": "rate-limiter-your-turn", "kind": "your-turn", "title": "Rate limiter, your turn", "links": [], "lessons": [] },
+    { "id": "rate-limiter-mock", "kind": "watch", "title": "Rate limiter mock", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=MIJFyUPG4Z4" }], "lessons": [] },
+    { "id": "top-k-your-turn", "kind": "your-turn", "title": "Top-K, your turn", "links": [], "lessons": ["sales-rank"] },
+    { "id": "top-k-mock", "kind": "watch", "title": "Top-K mock", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=y-tA2NW4LNY" }], "lessons": ["sales-rank"] },
+    { "id": "news-feed-your-turn", "kind": "your-turn", "title": "News Feed, your turn", "links": [], "lessons": ["twitter-timeline-search"] },
+    { "id": "news-feed-mock", "kind": "watch", "title": "News Feed mock", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=Qj4-GruzyDU" }], "lessons": ["twitter-timeline-search"] },
+    { "id": "bitly-redo", "kind": "redo", "title": "Redo Bitly from memory, out loud, 40-minute timer", "links": [], "lessons": ["pastebin-url-shortener"] },
+    { "id": "yelp-redo", "kind": "redo", "title": "Redo Yelp the same way", "links": [], "lessons": [] },
+    { "id": "delivery-framework-review", "kind": "review", "title": "Rewatch the Delivery Framework at 1.5×", "links": [{ "label": "Video", "url": "https://www.youtube.com/watch?v=FkLAEAcQXcc" }], "lessons": ["mock-interview"] }
+  ]
+}

@@ -1,5 +1,6 @@
 // Backup screen (spec 4.6): export, import (v1 and v2), reset, storage and safety-copy status.
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { ConfirmDialog, primary, secondary } from "../components/ConfirmDialog";
 import { useAppState, useStore } from "../StateProvider";
 import {
   corruptKeys,
@@ -12,58 +13,11 @@ import {
 } from "../logic/backup";
 import { CORRUPT_PREFIX } from "../logic/state";
 import { dayOf } from "../logic/dates";
+import { formatDay } from "../logic/today";
+import { setStart } from "../logic/videoPlan";
 import { downloadText } from "../download";
 
 type Pending = { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string } | { kind: "reset" };
-
-const btn = "inline-flex h-10 cursor-pointer items-center rounded-full px-5 font-medium";
-const primary = `${btn} border-0 bg-text text-on-ink`;
-const secondary = `${btn} border border-control-border bg-ground text-text`;
-
-function ConfirmDialog({
-  title,
-  body,
-  confirmLabel,
-  onConfirm,
-  onCancel,
-}: {
-  title: string;
-  body: string;
-  confirmLabel: string;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      onCancel={(e) => {
-        e.preventDefault();
-        onCancel();
-      }}
-      className="m-auto max-w-[min(440px,calc(100vw-32px))] rounded-panel border border-control-border bg-ground p-6 text-text backdrop:bg-black/50"
-    >
-      <h2 id={titleId} className="m-0 text-[18px] font-semibold">
-        {title}
-      </h2>
-      <p className="mt-3 mb-5">{body}</p>
-      <div className="flex flex-wrap justify-end gap-3">
-        <button type="button" className={secondary} onClick={onCancel} autoFocus>
-          Cancel
-        </button>
-        <button type="button" className={primary} onClick={onConfirm}>
-          {confirmLabel}
-        </button>
-      </div>
-    </dialog>
-  );
-}
 
 export function Backup() {
   const store = useStore();
@@ -75,6 +29,7 @@ export function Backup() {
   const importBtnRef = useRef<HTMLButtonElement>(null);
   const resetBtnRef = useRef<HTMLButtonElement>(null);
   const fileId = useId();
+  const startId = useId();
 
   const say = (text: string, error = false) => {
     setMessage(text);
@@ -148,6 +103,40 @@ export function Backup() {
       </h1>
       <p className="mt-3 mb-0">Your progress lives only in this browser.</p>
       <p className="mt-1 text-[13px] text-muted tabular-nums">Last backup: {state.lastExport ?? "Never"}</p>
+
+      <form
+        className="mt-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const raw = String(new FormData(e.currentTarget).get("start") ?? "");
+          const next = setStart(store.getSnapshot().state, raw);
+          if (!next) return say("Enter a full date, for example 2027-01-04.", true);
+          store.update(() => next);
+          say(`Start date set to ${formatDay(raw)}. Every Step is re-dated; ticks are kept.`);
+        }}
+      >
+        <label htmlFor={startId} className="block font-medium">
+          Start date
+        </label>
+        <p id={`${startId}-hint`} className="m-0 text-[13px] text-muted">
+          Day 1 of your Video plan. Steps fall on study days, Monday to Saturday.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          {/* Uncontrolled, so a half-typed date is not saved; `key` reloads it when the state changes. */}
+          <input
+            key={state.start ?? ""}
+            id={startId}
+            name="start"
+            type="date"
+            defaultValue={state.start ?? ""}
+            aria-describedby={`${startId}-hint`}
+            className="h-10 rounded-card border border-control-border bg-ground px-3 text-text tabular-nums"
+          />
+          <button type="submit" className={secondary}>
+            Set start date
+          </button>
+        </div>
+      </form>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button type="button" className={primary} onClick={doExport}>

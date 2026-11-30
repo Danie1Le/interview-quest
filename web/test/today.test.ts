@@ -1,35 +1,18 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatDay,
-  lessonHeading,
-  isFirstRun,
-  lessonsDone,
-  nextView,
-  sectionPills,
-  roadmapSubline,
-  subline,
-  warmupView,
-  type TodayLesson,
-} from "../src/logic/today";
+import { bossLead, formatDay, isFirstRun, roadmapSubline, stepWhen, subline, warmupView } from "../src/logic/today";
 import { setSolved } from "../src/logic/neetcode-list";
-import { worldMap } from "../src/logic/game";
-import { lessons } from "../src/content/lessons";
 import { ROADMAP } from "../src/content/roadmap";
+import { STEPS } from "../src/content/videos";
 import { done, state } from "./session";
 
 // The first `n` Roadmap Lessons as written files, two questions each.
-const written = (n: number): TodayLesson[] =>
+const written = (n: number) =>
   ROADMAP.lessons.slice(0, n).map((l) => ({
     id: l.id,
     order: l.order,
-    stage: l.stage,
-    title: l.title,
-    kind: "concept",
-    minutes: 30,
+    kind: "concept" as const,
     recall: [{ id: "q1" }, { id: "q2" }],
   }));
-
-const allDone = () => done(...ROADMAP.lessons.map((l): [string, string] => [l.id, "2026-11-10"]));
 
 describe("formatDay", () => {
   it("names weekday, day and month", () => {
@@ -39,65 +22,47 @@ describe("formatDay", () => {
   });
 });
 
-describe("nextView and lessonHeading (spec 4.1 states)", () => {
-  const MON = "2026-11-09";
-
-  it("first run names Lesson 1", () => {
-    const v = nextView(state(), written(10));
-    expect(v).toMatchObject({ kind: "next", resume: null });
-    expect(lessonHeading(v)).toBe("Lesson 1: How to approach a system design interview");
+describe("stepWhen (Step quest date)", () => {
+  it("names the Step's date; a past date is a catch-up: \"From <date>\"", () => {
+    expect(stepWhen("2026-11-16", "2026-11-16")).toBe("Monday 16 November");
+    expect(stepWhen("2026-11-17", "2026-11-16")).toBe("Tuesday 17 November");
+    expect(stepWhen("2026-11-13", "2026-11-16")).toBe("From Friday 13 November");
   });
+});
 
-  it("resume: next Lesson has `at` and is not done", () => {
-    const s = state({ lessons: { "interview-approach": { at: "tradeoffs" } } });
-    expect(nextView(s, written(10))).toMatchObject({ kind: "next", resume: "tradeoffs" });
-  });
-
-  it("skips done Lessons", () => {
-    const s = state({ lessons: done(["interview-approach", MON]) });
-    const v = nextView(s, written(10));
-    expect(lessonHeading(v)).toBe("Lesson 2: Performance, scalability, latency, throughput");
-  });
-
-  it("no Lessons written yet", () => {
-    const v = nextView(state(), []);
-    expect(v).toEqual({ kind: "none-written" });
-    expect(lessonHeading(v)).toBe("No Lessons written yet");
-  });
-
-  it("all written Lessons done, fewer than 31", () => {
-    const ten = written(10);
-    const s = state({ lessons: done(...ten.map((l): [string, string] => [l.id, MON])) });
-    const v = nextView(s, ten);
-    expect(v).toEqual({ kind: "written-done", written: 10, more: 21 });
-    expect(lessonHeading(v)).toBe("All 10 written Lessons done");
-  });
-
-  it("all 31 done", () => {
-    const v = nextView(state({ lessons: allDone() }), written(31));
-    expect(v).toEqual({ kind: "all-done" });
-    expect(lessonHeading(v)).toBe("All 31 Lessons done");
+describe("bossLead", () => {
+  it("boss fight when the boss is next, else counts Steps", () => {
+    expect(bossLead(0)).toBe("Boss fight next: ");
+    expect(bossLead(1)).toBe("Next boss in 1 Step: ");
+    expect(bossLead(7)).toBe("Next boss in 7 Steps: ");
   });
 });
 
 describe("subline", () => {
-  it("local copy: pace line and streak", () => {
-    expect(subline(state(), "2026-11-09", false)).toBe(
-      "31 Lessons left, 31 study days to 14 December: on pace. 0-day streak.",
-    );
+  it("Video plan pace line (spec-v2 6.5) and streak", () => {
+    expect(subline(state(), "2026-11-09")).toBe("On pace: 0 of 0 Steps due. 0-day streak.");
+    const one = state({ start: "2026-11-13", videos: { "how-to-prepare": "2026-11-13" } });
+    expect(subline(one, "2026-11-13")).toBe("On pace: 1 of 1 Step due. 1-day streak.");
   });
 
   it("adds the Sunday note", () => {
-    const s = state({ lessons: done(["interview-approach", "2026-11-14"]) });
-    expect(subline(s, "2026-11-15", false)).toBe(
-      "30 Lessons left, 25 study days to 14 December: 5 behind. 1-day streak. Sunday is a rest day.",
-    );
+    // Start Fri 11-13; on Sun 11-15 the Fri and Sat Steps are due, one is ticked.
+    const s = state({ start: "2026-11-13", videos: { "how-to-prepare": "2026-11-14" } });
+    expect(subline(s, "2026-11-15")).toBe("1 behind: 1 Step done, 2 due. 1-day streak. Sunday is a rest day.");
   });
 
-  it("hosted copy drops the pace line and keeps the streak", () => {
-    const s = state({ lessons: done(["interview-approach", "2026-11-14"]) });
-    expect(subline(state(), "2026-11-09", true)).toBe("0-day streak.");
-    expect(subline(s, "2026-11-15", true)).toBe("1-day streak. Sunday is a rest day.");
+  it("pace line says ahead, and all done", () => {
+    const s = state({ start: "2026-11-13", videos: { "how-to-prepare": "2026-11-12", "delivery-framework": "2026-11-12" } });
+    expect(subline(s, "2026-11-13")).toMatch(/^1 ahead: 2 Steps done, 1 due\. /);
+    const all = state({ start: "2026-11-13", videos: Object.fromEntries(STEPS.map((x) => [x.id, "2026-11-20"])) });
+    expect(subline(all, "2026-11-20")).toMatch(/^All 27 Steps done\. /);
+  });
+
+  it("shows Pace in every copy: it does not depend on the hosted check", () => {
+    // Hosted and local render the same subline; there is no hosted parameter any more.
+    expect(subline.length).toBe(2);
+    const s = state({ start: "2026-11-13", lessons: done(["interview-approach", "2026-11-14"]) });
+    expect(subline(s, "2026-11-15")).toBe("2 behind: 0 Steps done, 2 due. 1-day streak. Sunday is a rest day.");
   });
 });
 
@@ -106,6 +71,8 @@ describe("isFirstRun", () => {
     expect(isFirstRun(state())).toBe(true);
     expect(isFirstRun(state({ lessons: { "interview-approach": { at: "idea" } } }))).toBe(false);
     expect(isFirstRun(state({ lastExport: "2026-11-09" }))).toBe(false);
+    expect(isFirstRun(state({ videos: { caching: "2026-11-09" } }))).toBe(false);
+    expect(isFirstRun(state({ start: "2026-11-09" }))).toBe(true); // set on every first open
     const s = state();
     expect(isFirstRun(setSolved(s, "p1", "binary-search", true, "2026-11-09"))).toBe(false);
   });
@@ -160,40 +127,10 @@ describe("warmupView", () => {
   });
 });
 
-describe("Roadmap strip (worldMap)", () => {
-  it("one group per Stage, one node per Lesson, done / here / todo", () => {
-    const s = state({ lessons: done(["interview-approach", "2026-11-09"]) });
-    const worlds = worldMap(s, lessons, "performance-scalability");
-    expect(worlds).toHaveLength(8);
-    expect(worlds.flatMap((w) => w.nodes)).toHaveLength(31);
-    expect(worlds[0].nodes.slice(0, 3).map((n) => [n.status, n.here])).toEqual([
-      ["done", false],
-      ["next", true],
-      ["todo", false],
-    ]);
-    expect(worlds[0].short).toBe("Foundations");
-    expect(lessonsDone(s)).toBe(1);
-  });
-});
-
-describe("sectionPills", () => {
-  it("follows the Lesson page order for each kind", () => {
-    expect(sectionPills("concept")).toEqual(["Idea", "Picture it", "Trade-offs", "Recall check", "Say it"]);
-    expect(sectionPills("design")).toEqual([
-      "The problem", "Estimates", "Picture it", "Trade-offs", "Recall check", "Say it",
-    ]);
-    expect(sectionPills("mock")).toEqual(["Prompt", "Checklist", "Model answer"]);
-  });
-});
-
 describe("roadmapSubline", () => {
-  it("local copy: Lessons done and the pace line", () => {
-    expect(roadmapSubline(state(), "2026-11-09", false)).toBe(
-      "0 of 31 Lessons done. 31 Lessons left, 31 study days to 14 December: on pace.",
-    );
-  });
-
-  it("hosted copy drops the pace line", () => {
-    expect(roadmapSubline(state(), "2026-11-09", true)).toBe("0 of 31 Lessons done.");
+  it("Steps done and the pace line", () => {
+    expect(roadmapSubline(state(), "2026-11-09")).toBe("0 of 27 Steps done. On pace: 0 of 0 Steps due.");
+    const s = state({ start: "2026-11-13", videos: { "how-to-prepare": "2026-11-13" } });
+    expect(roadmapSubline(s, "2026-11-16")).toBe("1 of 27 Steps done. 2 behind: 1 Step done, 3 due.");
   });
 });

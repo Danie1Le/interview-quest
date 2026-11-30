@@ -13,6 +13,8 @@ import { parse as parseYaml } from "yaml";
 import { Marked, Renderer, type Token, type Tokens } from "marked";
 import {
   diagramSlot,
+  hasBoard,
+  STEP_KINDS,
   type BodySection,
   type BodySectionKey,
   type Diagram,
@@ -114,6 +116,39 @@ export function readRoadmap(file: string): RoadmapEntry[] {
     }
   }
   return out;
+}
+
+/**
+ * Check `content/videos.json` (the Video plan): unique kebab-case ids, a known kind, a title,
+ * https links (none on Board Steps, at least one on video Steps) and related Lessons on the Roadmap.
+ * Returns one error message per problem; empty when the file is good.
+ */
+export function checkVideos(raw: unknown, roadmap: readonly RoadmapEntry[]): string[] {
+  if (!isRecord(raw) || !Array.isArray(raw.steps)) return ["expected { steps: [...] }"];
+  const lessonIds = new Set(roadmap.map((e) => e.id));
+  const seen = new Set<string>();
+  const errors: string[] = [];
+  raw.steps.forEach((s: unknown, i) => {
+    const err = (m: string) => errors.push(`Step ${i + 1}: ${m}`);
+    if (!isRecord(s)) return err("must be an object");
+    const { id, kind, title, links, lessons } = s;
+    if (typeof id !== "string" || !ID_RE.test(id)) err(`id ${JSON.stringify(id)} is not kebab-case`);
+    else if (seen.has(id)) err(`duplicate id "${id}"`);
+    else seen.add(id);
+    if (typeof kind !== "string" || !(STEP_KINDS as readonly string[]).includes(kind)) {
+      err(`kind ${JSON.stringify(kind)} is not one of ${STEP_KINDS.join(", ")}`);
+    }
+    if (typeof title !== "string" || title.trim() === "") err("title must be a non-empty string");
+    const linkOk = (l: unknown) =>
+      isRecord(l) && typeof l.label === "string" && l.label !== "" && typeof l.url === "string" && l.url.startsWith("https://");
+    const board = hasBoard(kind);
+    if (!Array.isArray(links) || !links.every(linkOk)) err("links must be {label, url} with an https:// url");
+    else if (board && links.length > 0) err(`a ${kind} Step has no links`);
+    else if (!board && links.length === 0) err(`a ${kind} Step needs at least one link`);
+    if (!Array.isArray(lessons)) err("lessons must be an array of Lesson ids");
+    else for (const l of lessons) if (!lessonIds.has(l)) err(`Lesson ${JSON.stringify(l)} is not in content/roadmap.json`);
+  });
+  return errors;
 }
 
 /** Load and check every `content/lessons/*.md`. A missing or empty lessons folder is fine. */

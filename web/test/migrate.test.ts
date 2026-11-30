@@ -15,6 +15,8 @@ const carried = (): StateV2 => ({
   shaky: { "two-integer-sum": true },
   reviews: [{ slug: "two-integer-sum", date: "2030-01-04" }],
   lastExport: "2030-01-02",
+  start: null,
+  videos: {},
 });
 
 describe("carryV1", () => {
@@ -154,6 +156,43 @@ describe("load", () => {
     st.failGet = true;
     expect(load(st, now)).toEqual({ state: seed(), storageOk: false, warning: null, readFailed: true });
     expect(load(null, now)).toEqual({ state: seed(), storageOk: false, warning: null, readFailed: true });
+  });
+});
+
+describe("createStore: first open sets the Video plan start", () => {
+  const noon = () => new Date(2026, 10, 13, 12).getTime(); // local Fri 2026-11-13
+
+  it("a null start becomes today, and is saved", () => {
+    const st = new FakeStorage();
+    const store = createStore(st, noon);
+    expect(store.getSnapshot().state.start).toBe("2026-11-13");
+    expect(JSON.parse(st.map.get(STORAGE_KEY)!).start).toBe("2026-11-13");
+  });
+
+  it("an old save without start gets today; a set start is kept", () => {
+    const old = JSON.stringify({ ...seed(), start: undefined, videos: undefined });
+    expect(createStore(new FakeStorage({ [STORAGE_KEY]: old }), noon).getSnapshot().state.start).toBe("2026-11-13");
+    const set = JSON.stringify({ ...seed(), start: "2026-11-01" });
+    expect(createStore(new FakeStorage({ [STORAGE_KEY]: set }), noon).getSnapshot().state.start).toBe("2026-11-01");
+  });
+
+  it("Reset and an old backup without start restart the plan today, not null", () => {
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify({ ...seed(), start: "2026-11-01" }) });
+    const store = createStore(st, noon);
+    store.reset();
+    expect(store.getSnapshot().state.start).toBe("2026-11-13");
+    store.update((s) => ({ ...s, start: "2026-11-01" }));
+    store.applyImport({ ok: true, kind: "v2", state: seed(), dropped: 0, confirm: "" });
+    expect(store.getSnapshot().state.start).toBe("2026-11-13");
+    expect(JSON.parse(st.map.get(STORAGE_KEY)!).start).toBe("2026-11-13");
+  });
+
+  it("unreadable storage: start is set in memory, nothing is written", () => {
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify({ ...seed(), lastExport: "2026-11-01" }) });
+    st.failGet = true;
+    const store = createStore(st, noon);
+    expect(store.getSnapshot().state.start).toBe("2026-11-13");
+    expect(JSON.parse(st.map.get(STORAGE_KEY)!).start).toBeNull();
   });
 });
 

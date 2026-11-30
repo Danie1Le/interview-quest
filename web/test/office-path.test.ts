@@ -33,11 +33,11 @@ describe("office routes", () => {
   });
 
   it("stays put when already there", () => {
-    expect(route("lesson", "lesson")).toEqual(["lesson"]);
+    expect(route("step", "step")).toEqual(["step"]);
   });
 
   it("goes round the desk, not through it", () => {
-    expect(route("neetcode", "lesson")).toEqual(["neetcode", "west", "centre", "lesson"]);
+    expect(route("neetcode", "step")).toEqual(["neetcode", "west", "centre", "step"]);
   });
 
   it("never walks through furniture", () => {
@@ -74,7 +74,7 @@ describe("office routes", () => {
   it("keeps going when the new target is ahead", () => {
     const first = planWalk("neetcode", "trophies");
     const d = pathLength(first.points.slice(0, 2)) + 0.5;
-    expect(replan(first, d, "lesson").nodes).toEqual(["centre", "lesson"]);
+    expect(replan(first, d, "step").nodes).toEqual(["centre", "step"]);
   });
 
   it("re-plans mid-walk from the current position", () => {
@@ -123,14 +123,14 @@ describe("pointAlong", () => {
 describe("status text", () => {
   it("says what the character is doing", () => {
     expect(statusText({ walkingTo: null, at: "neetcode" })).toBe("Working on NeetCode");
-    expect(statusText({ walkingTo: null, at: "lesson" })).toBe("At the whiteboard — system design");
+    expect(statusText({ walkingTo: null, at: "step" })).toBe("At the whiteboard — system design");
     expect(statusText({ walkingTo: null, at: "warmup" })).toBe("Reviewing flashcards");
     expect(statusText({ walkingTo: null, at: "trophies" })).toBe("Admiring the trophy shelf");
     expect(statusText({ walkingTo: null, at: null })).toBe("Taking a break");
   });
 
   it("walking wins over the current station", () => {
-    expect(statusText({ walkingTo: "lesson", at: "neetcode" })).toBe("Walking to the whiteboard…");
+    expect(statusText({ walkingTo: "step", at: "neetcode" })).toBe("Walking to the whiteboard…");
   });
 });
 

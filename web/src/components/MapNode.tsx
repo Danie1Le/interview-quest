@@ -1,11 +1,14 @@
-// World map node (Roadmap, spec 4.4 + #57): circle for a Lesson, diamond for a design Lesson (mini-boss),
-// crown tile for Lesson 31 (final boss). Done = ink fill, next = accent ring, the rest = control-border outline.
-import type { MapNode as Node } from "../logic/game";
+// World map node (Roadmap, spec 4.4 + #57), for a Step or a Lesson: circle for a plain one, diamond for a
+// mini-boss, crown tile for the final boss. Done = ink fill, next = accent ring, the rest = control-border outline.
+import type { MapNode } from "../logic/game";
 import { CheckIcon, CrownIcon } from "./icons";
 
-/** Link name: "Lesson 23: Pastebin, mini-boss, next". State lives in the name so it is announced when tabbing. */
-export function nodeLabel(n: Node): string {
-  const parts = [`Lesson ${n.order}: ${n.title}`];
+/** What a node needs: a Lesson node (`MapNode`) or a Step node (`StepNode`) fits. */
+type Node = Pick<MapNode, "order" | "title" | "boss" | "status" | "here">;
+
+/** Name: "Lesson 23: Pastebin, mini-boss, next". State lives in the name so it is announced when tabbing. */
+export function nodeLabel(n: Node, noun: "Lesson" | "Step"): string {
+  const parts = [`${noun} ${n.order}: ${n.title}`];
   if (n.boss) parts.push(n.boss === "final" ? "final boss" : "mini-boss");
   if (n.status === "done") parts.push("done");
   else if (n.status === "resume") parts.push(n.here ? "next, resume" : "resume");
@@ -34,8 +37,19 @@ function HereTag({ edge }: { edge: "start" | "end" | null }) {
   );
 }
 
-export function MapNode({ n, edge }: { n: Node; edge: "start" | "end" | null }) {
-  const label = nodeLabel(n);
+/** `href` null: not a link (an unwritten Lesson, or a Step, whose row below holds its links). */
+export function MapNode({
+  n,
+  noun,
+  href,
+  edge,
+}: {
+  n: Node;
+  noun: "Lesson" | "Step";
+  href: string | null;
+  edge: "start" | "end" | null;
+}) {
+  const label = nodeLabel(n, noun);
   const t = tone(n);
   let shape;
   if (n.boss === "final") {
@@ -73,7 +87,7 @@ export function MapNode({ n, edge }: { n: Node; edge: "start" | "end" | null }) 
     </>
   );
 
-  if (n.status === "unwritten") {
+  if (href === null) {
     return (
       <span role="img" aria-label={label} title={label} className="relative inline-flex shrink-0">
         {inner}
@@ -82,7 +96,7 @@ export function MapNode({ n, edge }: { n: Node; edge: "start" | "end" | null }) 
   }
   return (
     <a
-      href={`#/lesson/${encodeURIComponent(n.id)}`}
+      href={href}
       aria-label={label}
       title={label}
       className="relative inline-flex shrink-0 rounded-card no-underline"

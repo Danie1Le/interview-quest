@@ -3,11 +3,11 @@ import { addDays, weekday, type Day } from "./dates";
 import type { StateV2 } from "./state";
 
 /**
- * Days with at least one Lesson finished or one NeetCode problem solved ("before" ignored).
+ * Days with at least one Lesson finished, Step ticked or NeetCode problem solved ("before" ignored).
  * Warm-up answers and Shaky reviews do not count.
  */
 export function activeDays(state: StateV2): Set<Day> {
-  const days = new Set<Day>();
+  const days = new Set<Day>(Object.values(state.videos));
   for (const p of Object.values(state.lessons)) if (p.done !== undefined) days.add(p.done);
   for (const map of [state.solved.p1, state.solved.p2]) {
     for (const d of Object.values(map)) if (d !== "before") days.add(d);

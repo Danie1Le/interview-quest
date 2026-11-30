@@ -367,7 +367,7 @@ export function createOffice(canvas: HTMLCanvasElement, events: { onPick(s: Stat
   const hits: Mesh[] = [];
   const hitBox: Record<StationId, [number, number, number, number, number, number]> = {
     neetcode: [-3, 1, -2.9, 2.8, 2.4, 2.4],
-    lesson: [0.6, 1.5, -3.3, 2.8, 3, 1.8],
+    step: [0.6, 1.5, -3.3, 2.8, 3, 1.8],
     warmup: [-4.2, 1.2, 1.3, 1.8, 2.6, 3.4],
     trophies: [3.5, 1.1, -3.2, 2.2, 2.4, 1.8],
   };
@@ -441,7 +441,7 @@ export function createOffice(canvas: HTMLCanvasElement, events: { onPick(s: Stat
     switch (at) {
       case "neetcode":
         return { legL: 0, legR: 0, armL: -1.15 + Math.sin(t * 17) * 0.06, armR: -1.15 + Math.sin(t * 17 + 2) * 0.06 };
-      case "lesson":
+      case "step":
         return { legL: 0, legR: 0, armL: 0.05, armR: -2.5 + Math.sin(t * 2.2) * 0.12 };
       case "warmup":
         return { legL: 0, legR: 0, armL: 0.05, armR: -1.3 + Math.sin(t * 1.5) * 0.05 };

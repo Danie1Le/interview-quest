@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { BOARD_STEP_IDS } from "./content/videos";
+import { FREE_BOARD } from "./logic/whiteboard";
 
 // Hash routes only, so the app works from file:// (spec section 3).
 export type Route =
@@ -7,7 +9,8 @@ export type Route =
   | { name: "warmup" }
   | { name: "roadmap" }
   | { name: "neetcode" }
-  | { name: "backup" };
+  | { name: "backup" }
+  | { name: "whiteboard"; id: string };
 
 /** Map a location hash to a Route. Unknown routes show Today. */
 export function parseRoute(hash: string): Route {
@@ -19,6 +22,12 @@ export function parseRoute(hash: string): Route {
     } catch {
       return { name: "today" }; // malformed escape, e.g. "%"
     }
+  }
+  // `#/whiteboard` is the free board; `#/whiteboard/<id>` only a Step that has a Board.
+  const board = /^\/whiteboard(?:\/([^/]+))?$/.exec(path);
+  if (board) {
+    const id = board[1] ?? FREE_BOARD;
+    return id === FREE_BOARD || BOARD_STEP_IDS.has(id) ? { name: "whiteboard", id } : { name: "today" };
   }
   switch (path) {
     case "/warmup":
@@ -36,7 +45,9 @@ export function parseRoute(hash: string): Route {
 
 /** The hash link for a Route, the inverse of parseRoute. */
 export function href(route: Route): string {
-  return route.name === "lesson" ? `#/lesson/${encodeURIComponent(route.id)}` : route.name === "today" ? "#/" : `#/${route.name}`;
+  if (route.name === "lesson") return `#/lesson/${encodeURIComponent(route.id)}`;
+  if (route.name === "whiteboard") return route.id === FREE_BOARD ? "#/whiteboard" : `#/whiteboard/${route.id}`;
+  return route.name === "today" ? "#/" : `#/${route.name}`;
 }
 
 export function useRoute(): Route {

@@ -19,7 +19,7 @@ export function officeQuests(qs: readonly Quest[]): OfficeQuests {
 
 /** Heading id of the Today panel for each station: the focus target when a walk ends there without a link. */
 export const PANEL_ID: Record<StationId, string> = {
-  lesson: "quest-lesson",
+  step: "quest-step",
   warmup: "quest-warmup",
   neetcode: "quest-neetcode",
   trophies: "trophy-shelf",
@@ -42,16 +42,17 @@ export type ArriveAction = { go: string } | { focus: string };
 /**
  * What arriving at station `s` does. A pending link for `s` is followed; otherwise (a station picked in the
  * office, or a link for another station dropped by a retarget) the station opens what it stands for: the next
- * Lesson (resume included, same link as the quest card), the Warm-up when questions are due. Anything else
- * focuses its panel: a skipped or empty Warm-up, the NeetCode card (its problems open on neetcode.io, never
- * by themselves), the trophy shelf.
+ * Step's Board (`board`, same link as the quest card's Open whiteboard), the Warm-up when questions are due.
+ * Anything else focuses its panel: a watch or review Step (its video opens in a new tab, never by itself),
+ * a skipped or empty Warm-up, the NeetCode card (its problems open on neetcode.io, never by themselves),
+ * the trophy shelf.
  */
 export function arriveAction(
   s: StationId,
-  ctx: { intent: Intent | null; nextLesson: string | null; warmupDue: boolean },
+  ctx: { intent: Intent | null; board: string | null; warmupDue: boolean },
 ): ArriveAction {
   if (ctx.intent?.s === s) return { go: ctx.intent.to };
-  if (s === "lesson" && ctx.nextLesson) return { go: href({ name: "lesson", id: ctx.nextLesson }) };
+  if (s === "step" && ctx.board) return { go: ctx.board };
   if (s === "warmup" && ctx.warmupDue) return { go: href({ name: "warmup" }) };
   return { focus: PANEL_ID[s] };
 }

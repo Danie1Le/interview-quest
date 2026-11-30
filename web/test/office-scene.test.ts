@@ -56,7 +56,7 @@ describe("OfficeScene without WebGL", () => {
     const onArrive = vi.fn();
     await mount({ onArrive });
     await act(async () => button("Whiteboard").click());
-    expect(onArrive).toHaveBeenCalledWith("lesson");
+    expect(onArrive).toHaveBeenCalledWith("step");
     expect(status()).toBe("At the whiteboard — system design");
   });
 
@@ -84,7 +84,7 @@ describe("OfficeScene without WebGL", () => {
     const onArrive = vi.fn();
     const ref = createRef<OfficeControl>();
     await mount({ onArrive, ref });
-    expect(ref.current!.walkTo("lesson")).toBe(false);
+    expect(ref.current!.walkTo("step")).toBe(false);
     expect(onArrive).not.toHaveBeenCalled();
   });
 });

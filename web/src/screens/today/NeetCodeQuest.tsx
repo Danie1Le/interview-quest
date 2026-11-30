@@ -1,6 +1,5 @@
 import { useRef } from "react";
 import { useAppState, useStore } from "../../StateProvider";
-import type { Lesson } from "../../content/lessons";
 import type { Day } from "../../logic/dates";
 import { XP_RULES, type Quest } from "../../logic/game";
 import { currentPhase, markReviewed, reviewQueue, todayPicks } from "../../logic/neetcode";
@@ -19,7 +18,7 @@ function ProblemLink({ p }: { p: Problem }) {
   );
 }
 
-function statusText(quest: Quest<Lesson>): string {
+function statusText(quest: Quest): string {
   switch (quest.status) {
     case "done":
       return "Cleared";
@@ -34,7 +33,7 @@ function statusText(quest: Quest<Lesson>): string {
 const row = "border-t border-border py-2.5 first:border-t-0";
 
 /** NeetCode quest (spec 4.1, rule 6.4): today's picks with Solved checkboxes, then Shaky reviews. */
-export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest<Lesson>; today: Day; onStatus: (message: string) => void }) {
+export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today: Day; onStatus: (message: string) => void }) {
   const store = useStore();
   const { state } = useAppState();
   const headingRef = useRef<HTMLHeadingElement>(null);
