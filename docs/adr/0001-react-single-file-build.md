@@ -6,7 +6,7 @@ v2 is written in React + TypeScript + Tailwind and built with Vite. `vite-plugin
 
 - **Keep v1's no-build classic scripts.** Rejected: Markdown parsing, Mermaid and validation would all ship as hand-loaded globals with no type checks or lint gate.
 - **Vite multi-file build (normal `dist/` with chunks).** Rejected: ES module chunks do not load from `file://` in Chromium, so double-click would break.
-- **Host the app (GitHub Pages or similar).** Rejected: out of scope; the tracker is local-only by decision.
+- **Host the app (GitHub Pages or similar).** Rejected: out of scope; the tracker is local-only by decision. Superseded by ADR 0002, which hosts the same single-file build on GitHub Pages.
 
 ## Consequences
 

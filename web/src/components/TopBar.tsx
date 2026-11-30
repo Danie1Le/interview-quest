@@ -9,6 +9,12 @@ const NAV = [
   { name: "backup", href: "#/backup", label: "Backup" },
 ] as const;
 
+/** New Issue on the public repo with the title pre-filled, so a student can report a bug or suggest a Lesson. */
+const FEEDBACK_URL = "https://github.com/Danie1Le/interview-quest/issues/new?title=Feedback%3A%20";
+
+/** Nav link in its idle (non-current) state; the Feedback link shares it. */
+const IDLE_LINK = "rounded-sm text-muted no-underline hover:text-text";
+
 /** Sun in dark theme (switch to light), moon in light theme (switch to dark). Remembered per browser. */
 function ThemeToggle() {
   const theme = useTheme();
@@ -43,16 +49,23 @@ export function TopBar({ route }: { route: Route }) {
                   <a
                     href={item.href}
                     aria-current={current ? "page" : undefined}
-                    className={
-                      "rounded-sm no-underline " +
-                      (current ? "font-semibold text-text" : "text-muted hover:text-text")
-                    }
+                    className={current ? "rounded-sm font-semibold text-text no-underline" : IDLE_LINK}
                   >
                     {item.label}
                   </a>
                 </li>
               );
             })}
+            <li>
+              <a
+                href={FEEDBACK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={IDLE_LINK}
+              >
+                Feedback
+              </a>
+            </li>
           </ul>
         </nav>
         <ThemeToggle />

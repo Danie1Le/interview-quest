@@ -7,6 +7,7 @@ import { Warmup } from "./screens/Warmup";
 import { Roadmap } from "./screens/Roadmap";
 import { NeetCode } from "./screens/NeetCode";
 import { Backup } from "./screens/Backup";
+import { isHostedCopy } from "./logic/hosted";
 
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
@@ -33,6 +34,11 @@ export function App() {
       <main>
         <Screen route={route} />
       </main>
+      {isHostedCopy(window.location) && (
+        <footer className="mt-16 text-center text-[12px] text-muted">
+          Counts anonymous visits with GoatCounter. Your progress never leaves this browser.
+        </footer>
+      )}
       <Rewards quiet={route.name === "backup"} />
     </div>
   );

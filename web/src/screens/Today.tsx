@@ -5,6 +5,7 @@ import { lessons } from "../content/lessons";
 import { needsBackupReminder } from "../logic/reminder";
 import { REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
 import { formatDay, isFirstRun, lessonsDone, nextView, subline, warmupView } from "../logic/today";
+import { isHostedCopy } from "../logic/hosted";
 import { streak } from "../logic/streak";
 import {
   badges,
@@ -228,7 +229,9 @@ export function Today() {
         <NeetCodeQuest quest={neetcodeQ} today={today} onStatus={setStatus} />
         <LessonQuest quest={lessonQ} view={view} onGo={walkThen("lesson")} />
       </ol>
-      <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">{subline(state, today)}</p>
+      <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">
+        {subline(state, today, isHostedCopy(window.location))}
+      </p>
 
       <div className="mt-10 grid grid-cols-1 gap-4 min-[820px]:grid-cols-12">
         <TrophyShelf badges={allBadges} xp={xp} />

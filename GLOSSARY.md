@@ -1,6 +1,6 @@
 # Interview Quest
 
-A personal study tracker that teaches system design as a fixed path of short lessons and keeps a daily NeetCode checklist, so one person gets interview-ready by 2026-12-14.
+A study tool for CS students preparing for interviews: it teaches system design as a fixed path of short lessons and keeps a daily NeetCode checklist.
 
 ## System design path
 
@@ -45,8 +45,26 @@ The number of consecutive days with at least one finished Lesson or one solved N
 _Avoid_: Chain, run
 
 **Pace**:
-How far ahead or behind the learner is, comparing Lessons left with study days (Monday to Saturday) left until 2026-12-14.
+How far ahead or behind the owner is, comparing Lessons left with study days (Monday to Saturday) left until the owner's target date. Shown only in the owner's own copy.
 _Avoid_: Schedule, deadline status, progress
+
+## Hosted site
+
+**Hosted copy**:
+The app as students open it from the public web address. It shows the privacy line, hides Pace and counts visits.
+_Avoid_: Production, live site, public version
+
+**Local copy**:
+The app opened from a file on the owner's own computer or from the dev server. It shows Pace and counts nothing.
+_Avoid_: Dev build, offline version
+
+**Weekly user**:
+A browser that opened the hosted site in a given week (Monday to Sunday). One person on two devices is two Weekly users.
+_Avoid_: Visitor, session, active user
+
+**Returning user**:
+A browser that opened the hosted site again 7 or more days after its first visit.
+_Avoid_: Return visitor, repeat session
 
 ## Game layer
 

@@ -6,6 +6,7 @@ import {
   lessonsDone,
   nextView,
   sectionPills,
+  roadmapSubline,
   subline,
   warmupView,
   type TodayLesson,
@@ -80,17 +81,23 @@ describe("nextView and lessonHeading (spec 4.1 states)", () => {
 });
 
 describe("subline", () => {
-  it("pace line and streak", () => {
-    expect(subline(state(), "2026-11-09")).toBe(
+  it("local copy: pace line and streak", () => {
+    expect(subline(state(), "2026-11-09", false)).toBe(
       "31 Lessons left, 31 study days to 14 December: on pace. 0-day streak.",
     );
   });
 
   it("adds the Sunday note", () => {
     const s = state({ lessons: done(["interview-approach", "2026-11-14"]) });
-    expect(subline(s, "2026-11-15")).toBe(
+    expect(subline(s, "2026-11-15", false)).toBe(
       "30 Lessons left, 25 study days to 14 December: 5 behind. 1-day streak. Sunday is a rest day.",
     );
+  });
+
+  it("hosted copy drops the pace line and keeps the streak", () => {
+    const s = state({ lessons: done(["interview-approach", "2026-11-14"]) });
+    expect(subline(state(), "2026-11-09", true)).toBe("0-day streak.");
+    expect(subline(s, "2026-11-15", true)).toBe("1-day streak. Sunday is a rest day.");
   });
 });
 
@@ -176,5 +183,17 @@ describe("sectionPills", () => {
       "The problem", "Estimates", "Picture it", "Trade-offs", "Recall check", "Say it",
     ]);
     expect(sectionPills("mock")).toEqual(["Prompt", "Checklist", "Model answer"]);
+  });
+});
+
+describe("roadmapSubline", () => {
+  it("local copy: Lessons done and the pace line", () => {
+    expect(roadmapSubline(state(), "2026-11-09", false)).toBe(
+      "0 of 31 Lessons done. 31 Lessons left, 31 study days to 14 December: on pace.",
+    );
+  });
+
+  it("hosted copy drops the pace line", () => {
+    expect(roadmapSubline(state(), "2026-11-09", true)).toBe("0 of 31 Lessons done.");
   });
 });

@@ -7,8 +7,9 @@ import { CheckIcon } from "../components/icons";
 import { useToday } from "../hooks/useToday";
 import { useAppState } from "../StateProvider";
 import { nextLesson } from "../logic/lesson";
-import { TOTAL_LESSONS, paceLine } from "../logic/pace";
-import { lessonsDone } from "../logic/today";
+import { TOTAL_LESSONS } from "../logic/pace";
+import { lessonsDone, roadmapSubline } from "../logic/today";
+import { isHostedCopy } from "../logic/hosted";
 import { nextBoss, worldMap, type MapNode as Node, type World } from "../logic/game";
 
 const pill = "rounded-full bg-ground px-2 py-0.5 text-[12px] text-muted";
@@ -131,7 +132,7 @@ export function Roadmap() {
         Roadmap
       </h1>
       <p className="mt-2 mb-0 text-muted tabular-nums">
-        {lessonsDone(state)} of {TOTAL_LESSONS} Lessons done. {paceLine(state, today)}
+        {roadmapSubline(state, today, isHostedCopy(window.location))}
       </p>
       {current && next && (
         <p className="mt-1 mb-0 text-muted tabular-nums">

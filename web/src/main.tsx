@@ -5,9 +5,19 @@ import "./styles.css";
 import { App } from "./App";
 import { StateProvider, browserStorage } from "./StateProvider";
 import { createStore } from "./logic/store";
+import { GOATCOUNTER_CODE, countUrl, countVisit } from "./logic/counter";
+import { dayOf } from "./logic/dates";
 
 // Created once, outside React, so StrictMode double renders never load twice.
-const store = createStore(browserStorage());
+const storage = browserStorage();
+const store = createStore(storage);
+
+// Once per page load. A plain image request: no GoatCounter script, no Referer.
+countVisit(location.href, dayOf(new Date()), storage, (name) => {
+  const img = new Image();
+  img.referrerPolicy = "no-referrer";
+  img.src = countUrl(GOATCOUNTER_CODE, name);
+});
 const root = createRoot(document.getElementById("root")!);
 
 // Dev only: /?office=1 shows the office scene preview. import.meta.env.DEV is

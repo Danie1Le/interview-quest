@@ -88,11 +88,18 @@ export function lessonHeading(view: NextView<TodayLesson>): string {
   }
 }
 
-/** Subline: pace line, streak, and the Sunday note. */
-export function subline(state: StateV2, today: Day): string {
-  const parts = [paceLine(state, today), `${streak(state, today)}-day streak.`];
+/** Subline: pace line (local copy only), streak, and the Sunday note. */
+export function subline(state: StateV2, today: Day, hosted: boolean): string {
+  const parts = [`${streak(state, today)}-day streak.`];
+  if (!hosted) parts.unshift(paceLine(state, today));
   if (weekday(today) === 0) parts.push("Sunday is a rest day.");
   return parts.join(" ");
+}
+
+/** Roadmap subline: Lessons done, plus the pace line on the local copy only. */
+export function roadmapSubline(state: StateV2, today: Day, hosted: boolean): string {
+  const done = `${lessonsDone(state)} of ${TOTAL_LESSONS} Lessons done.`;
+  return hosted ? done : `${done} ${paceLine(state, today)}`;
 }
 
 /** No progress yet: no Lesson touched, no recall card, no dated solve, no review, never exported. */

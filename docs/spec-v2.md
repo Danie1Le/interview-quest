@@ -25,8 +25,8 @@ In scope:
 Out of scope (do not build):
 
 - Cross-device sync (gist or any server).
-- Live AI tutor or any network API call from the app. The app makes no requests except the user clicking outbound links.
-- Hosting (GitHub Pages or similar).
+- Live AI tutor or any network API call from the app. The app makes no requests except the user clicking outbound links, and, on the hosted copy only, the anonymous GoatCounter counts (`new`, `week-YYYY-Www`, `return-7d`; spec #65).
+- Hosting beyond the GitHub Pages site and its anonymous counts (ADR 0002). Accounts or any server stay out.
 - The focus timer (v1 feature, dropped). XP, levels, Badges and the 3D office came back as the game layer (#57, #58; section 4.1).
 - Scheduled daily check-in or notifications.
 - Automatic NeetCode sync. The user marks problems solved by hand.
@@ -516,6 +516,8 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
 - Review example: problem X solved 11-10, marked Shaky. On 11-11 not due (1 day). On 11-12 due. Reviewed 11-12. Due again 11-15.
 
 ### 6.5 Pace
+
+Local copy only (the file opened from disk, or the dev server). The hosted copy (served over http(s) from any host other than localhost, 127.0.0.1 or [::1]) shows no pace line: the Today subline keeps only the streak and the Sunday note, and the Roadmap subline keeps only "N of 31 Lessons done.".
 
 ```
 studyDaysLeft(state, today):

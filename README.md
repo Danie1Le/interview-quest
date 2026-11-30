@@ -1,8 +1,8 @@
 # interview-quest
 
-Personal interview prep app: a system design Roadmap of 31 Lessons (adapted from the [system-design-primer](https://github.com/donnemartin/system-design-primer)) plus a NeetCode checklist.
+A study tool for CS students preparing for interviews: a system design Roadmap of 31 Lessons (adapted from the [system-design-primer](https://github.com/donnemartin/system-design-primer)) plus a NeetCode checklist.
 
-Goal: interview-ready by **2026-12-14** (later is fine). Start: 2026-11-09.
+**Use it:** https://danie1le.github.io/interview-quest/
 
 ## What it is
 
@@ -15,22 +15,32 @@ Credit: the Lessons in `content/` are adapted and rewritten from the [system-des
 
 Method and interview notes: [docs/study-guide.md](docs/study-guide.md).
 
-## Build and open
+## Your progress and privacy
 
-Needs Node >= 22.12.
+Progress is saved in your own browser and never leaves it. No sign-up, no cookies. The hosted site counts anonymous visits with GoatCounter (a count name only: no page path, referrer or personal data). Use the Backup screen (Export / Import) to move progress to another browser or computer. The hosted site and a local copy keep separate progress.
+
+## Run it locally
+
+Use the Node version in `web/.nvmrc` (at least 22.12).
 
 ```
 cd web
-npm install
+npm ci
+npm run dev
+```
+
+Or build one file you can open from disk:
+
+```
+cd web
+npm ci
 npm run build
 ```
 
-Then double-click `web/dist/index.html`. No server needed.
+Then double-click `web/dist/index.html`. No server needed, and a local copy sends no counts.
 
-- Open it in the same Chrome or Edge you used before, so old progress carries over.
-- Firefox works for new use, but its storage for local files is separate from Chrome/Edge, so old progress will not appear there.
-- Use the Backup screen (Export / Import) to back up progress or move to another computer.
+- Open it from one fixed path in one browser; storage for local files is per browser and per path.
 
 ## Where content lives
 
-Lessons are Markdown files in `content/lessons/`. Domain terms: [GLOSSARY.md](GLOSSARY.md). Design spec: [docs/spec-v2.md](docs/spec-v2.md).
+Lessons are Markdown files in `content/lessons/`. Domain terms: [GLOSSARY.md](GLOSSARY.md). Design spec: [docs/spec-v2.md](docs/spec-v2.md). Hosting decision: [docs/adr/0002-github-pages-anonymous-counts.md](docs/adr/0002-github-pages-anonymous-counts.md).
