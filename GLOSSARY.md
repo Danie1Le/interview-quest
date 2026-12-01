@@ -61,7 +61,7 @@ One day's study: the Warm-up, today's NeetCode problems (about 60 minutes) and o
 _Avoid_: Day, sitting, block
 
 **Streak**:
-The number of consecutive days with at least one ticked Step or one solved NeetCode problem, where a Sunday without study does not break the run.
+The number of consecutive days with at least one ticked Step, finished Lesson or solved NeetCode problem, where a Sunday without study does not break the run.
 _Avoid_: Chain, run
 
 **Pace**:
@@ -99,7 +99,7 @@ _Avoid_: Return visitor, repeat session
 Derived from the saved progress on every render; nothing here is stored (rules in `web/src/logic/game.ts`).
 
 **XP**:
-Points earned for ticked Steps, Recall check questions got, Warm-up answers, NeetCode solves and Shaky reviews.
+Points earned for ticked Steps, finished Lessons, Recall check questions got, Warm-up answers, NeetCode solves and Shaky reviews.
 _Avoid_: Score, points
 
 **Level**:

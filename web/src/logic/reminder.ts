@@ -5,7 +5,7 @@ import type { StateV2 } from "./state";
 
 /**
  * True 8+ days after the last export, or, never exported, 7+ days after the oldest dated thing
- * (a Lesson finish, a NeetCode solve or a Shaky review). False when there is nothing dated yet.
+ * (a Step tick, a Lesson finish, a NeetCode solve or a Shaky review). False when there is nothing dated yet.
  * The caller hides it for the rest of the day after "Not today".
  */
 export function needsBackupReminder(state: StateV2, today: Day): boolean {

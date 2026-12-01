@@ -1,6 +1,6 @@
 # Interview Quest v2: spec
 
-> **Video plan (#74, ADR 0003).** System design is now the Video plan: 27 Steps replace the Lesson quest, the Lesson-based Roadmap and Pace. Lessons stay as optional reading. A built-in Whiteboard is added (section 4.7). Where this note and sections 4.1, 4.4, 4.6, 4.7, 6.5, 7.1 and 7.4 say something different from the older Lesson text, they win.
+> **Video plan (#74, ADR 0003).** System design is now the Video plan: 27 Steps replace the Lesson quest, the Lesson-based Roadmap and Pace. Lessons stay as optional reading. A built-in Whiteboard is added (section 4.7). Where this note and sections 4.1, 4.4, 4.6, 4.7, 6.3, 6.5, 6.7, 7.1 and 7.4 say something different from the older Lesson text, they win.
 
 Status: draft for approval. Part of #15. Map: #9. Decisions: #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
 
@@ -483,7 +483,7 @@ Sunday is not special: due cards show on Sunday too. Warm-up is optional every d
 
 ### 6.3 Streak
 
-An **active day** has at least one Lesson finished that day (`lessons[*].done`) or at least one NeetCode problem solved that day (`solved.p1[*]` or `solved.p2[*]`, ignoring `"before"`). Warm-up answers and Shaky reviews do not count.
+An **active day** has at least one Step ticked that day (`videos[*]`), one Lesson finished that day (`lessons[*].done`) or at least one NeetCode problem solved that day (`solved.p1[*]` or `solved.p2[*]`, ignoring `"before"`). Warm-up answers and Shaky reviews do not count.
 
 ```
 streak(state, today):
@@ -595,7 +595,7 @@ needsBackupReminder(state, today):
   else daysBetween(since, today) >= (state.lastExport ? 8 : 7)
 ```
 
-Hidden for the rest of the day after **Not today**. The minimum is over both sets together: whichever dated thing is oldest wins, whether a Lesson finish, a NeetCode solve or a Shaky review. Example: last export Mon 11-09 → shows from Tue 11-17. Never exported, first solve 11-09 → shows from Mon 11-16. Never exported, solve 11-09 and a Shaky review dated 11-05 (the oldest dated thing) → `since` = 11-05, shows from Thu 11-12.
+Hidden for the rest of the day after **Not today**. The minimum is over both sets together: whichever dated thing is oldest wins, whether a Step tick, a Lesson finish, a NeetCode solve or a Shaky review. Example: last export Mon 11-09 → shows from Tue 11-17. Never exported, first solve 11-09 → shows from Mon 11-16. Never exported, solve 11-09 and a Shaky review dated 11-05 (the oldest dated thing) → `since` = 11-05, shows from Thu 11-12.
 
 ## 7. Data model
 
@@ -916,7 +916,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
   - `validate`: accepts a full valid state; rejects the whole value only for a bad top level (not an object, wrong `version`, missing `solved`); for every other wrong type drops just the bad entry, including the 7.2 worked example (`dropped = 3`); drops unknown slugs; keeps unknown Lesson ids and recall keys.
   - `migrate`: v1 carry-over copies the 4 fields and ignores malformed XP fields; malformed carried field → null; bad top level → copy saved under `-corrupt-` key and `firstRun` used (with a fake `localStorage`); partly bad state → rest kept and raw original saved under `-corrupt-`; `getItem` that always throws → `load()` returns a seed with `storageOk = false`; v1 key unchanged. `storage`: a dispatched `storage` event for `interview-quest-v2` replaces state; an invalid value is ignored.
   - `import`: v2 file replaces all; v1 file keeps `lessons` and `recall`; junk rejected; a `-before-import-` safety copy is written first, and only the newest 3 `-before-` keys remain (also for Reset).
-  - `backupReminder`: all three examples in 6.7 (including the one where a review is the oldest dated thing).
+  - `needsBackupReminder`: all three examples in 6.7 (including the one where a review is the oldest dated thing).
   - `neetcode data`: counts in section 8.
 - **Lesson linter** (`web/src/content/lint.ts`): runs in `npm run build` and `npm run lint:lessons`, and a Vitest test runs it over `content/lessons/` and fails on any error. Its own tests use fixture files under `web/test/fixtures/lessons/`, one per error and warning rule in 5.4, plus the sample file in 5.5 as the valid fixture.
 - Manual check per UI ticket (orchestrator, in the browser): open `web/dist/index.html` by double-click (`file://`), light and dark, 375 px and 1280 px wide, keyboard only.

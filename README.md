@@ -50,4 +50,4 @@ Then double-click `web/dist/index.html`. No server needed, and a local copy send
 
 ## Where content lives
 
-Lessons are Markdown files in `content/lessons/`. The Video plan is described in the spec and in [ADR 0003](docs/adr/0003-video-plan-replaces-lesson-path.md). Domain terms: [GLOSSARY.md](GLOSSARY.md). Design spec: [docs/spec-v2.md](docs/spec-v2.md). Hosting decision: [docs/adr/0002-github-pages-anonymous-counts.md](docs/adr/0002-github-pages-anonymous-counts.md).
+Lessons are Markdown files in `content/lessons/`. The Video plan is described in the spec and in [ADR 0003](docs/adr/0003-video-plan-replaces-lesson-path.md). Domain terms: [GLOSSARY.md](GLOSSARY.md). Design spec: [docs/spec-v2.md](docs/spec-v2.md). Hosting decision: [docs/adr/0002-github-pages-anonymous-counts.md](docs/adr/0002-github-pages-anonymous-counts.md). The Video plan's Steps live in `content/videos.json`, checked by `checkVideos` in `npm run lint:lessons`.
