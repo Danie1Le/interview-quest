@@ -1,17 +1,17 @@
 // World map node (Roadmap, spec 4.4 + #57), for a Step or a Lesson: circle for a plain one, diamond for a
 // mini-boss, crown tile for the final boss. Done = ink fill, next = accent ring, the rest = control-border outline.
-import type { MapNode } from "../logic/game";
+import type { MapNode, StepNode } from "../logic/game";
 import { CheckIcon, CrownIcon } from "./icons";
 
 /** What a node needs: a Lesson node (`MapNode`) or a Step node (`StepNode`) fits. */
-type Node = Pick<MapNode, "order" | "title" | "boss" | "status" | "here">;
+type Node = Pick<MapNode | StepNode, "order" | "title" | "boss" | "status" | "here">;
 
 /** Name: "Lesson 23: Pastebin, mini-boss, next". State lives in the name so it is announced when tabbing. */
 export function nodeLabel(n: Node, noun: "Lesson" | "Step"): string {
   const parts = [`${noun} ${n.order}: ${n.title}`];
   if (n.boss) parts.push(n.boss === "final" ? "final boss" : "mini-boss");
   if (n.status === "done") parts.push("done");
-  else if (n.status === "resume") parts.push(n.here ? "next, resume" : "resume");
+  else if (n.status === "resume") parts.push("resume");
   else if (n.here) parts.push("next");
   else if (n.status === "unwritten") parts.push("not written yet");
   return parts.join(", ");

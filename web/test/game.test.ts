@@ -29,8 +29,6 @@ import { done, lesson, state } from "./session";
 
 const MON = "2026-11-16";
 const id = (order: number) => ROADMAP.lessons[order - 1].id;
-/** Fresh state (the seed is already empty), so XP starts at 0. */
-const clean = (patch: Partial<StateV2> = {}) => state({ solved: { p1: {}, p2: {} }, ...patch });
 
 // Lessons 1 and 2 as concept Lessons with 4 and 2 questions, Lesson 23 as a design Lesson, Lesson 31 the mock.
 const L1 = lesson(id(1), 1, ["a", "b", "c", "d"]);
@@ -64,11 +62,11 @@ describe("levels", () => {
 
 describe("xpBreakdown", () => {
   it("0 for an empty state", () => {
-    expect(xpBreakdown(clean(), WRITTEN).total).toBe(0);
+    expect(xpBreakdown(state(), WRITTEN).total).toBe(0);
   });
 
   it("Lessons: kind XP plus 10 per Got it (questions without a recall card)", () => {
-    const s = clean({
+    const s = state({
       lessons: done([L1.id, MON], [L23.id, MON], [L31.id, MON]),
       recall: { [`${L1.id}#b`]: { box: 0, due: "2026-11-17" }, [`${L1.id}#d`]: { box: 2, due: null, seen: MON } },
     });
@@ -81,11 +79,11 @@ describe("xpBreakdown", () => {
   });
 
   it("a done Lesson with no file counts as a concept Lesson", () => {
-    expect(xpBreakdown(clean({ lessons: done([id(5), MON]) }), WRITTEN).lessons).toBe(XP_RULES.lesson);
+    expect(xpBreakdown(state({ lessons: done([id(5), MON]) }), WRITTEN).lessons).toBe(XP_RULES.lesson);
   });
 
   it("Warm-up counts each question once, whatever its box", () => {
-    const s = clean({
+    const s = state({
       recall: {
         "x#1": { box: 0, due: MON },
         "x#2": { box: 1, due: "2026-11-19", seen: MON },
@@ -96,7 +94,7 @@ describe("xpBreakdown", () => {
   });
 
   it("NeetCode by difficulty, per Phase, \"before\" included, unknown slugs ignored", () => {
-    const s = clean({
+    const s = state({
       solved: {
         p1: { "two-integer-sum": "before", "longest-substring-without-duplicates": MON, "nope-not-a-problem": MON },
         p2: { "two-integer-sum": MON, "trapping-rain-water": MON },
@@ -119,21 +117,21 @@ describe("xpBreakdown", () => {
   });
 
   it("ticked Steps: a finished Lesson's XP each; unknown ids ignored", () => {
-    const s = clean({ videos: { caching: MON, "api-design": "2026-11-14", "not-a-step": MON } });
+    const s = state({ videos: { caching: MON, "api-design": "2026-11-14", "not-a-step": MON } });
     expect(xpBreakdown(s, WRITTEN)).toMatchObject({ videos: 2 * XP_RULES.lesson, total: 2 * XP_RULES.lesson });
     // Finished Lessons keep counting next to them.
     expect(xpBreakdown({ ...s, lessons: done([id(5), MON]) }, WRITTEN).total).toBe(3 * XP_RULES.lesson);
   });
 
   it("Shaky reviews 5 each", () => {
-    const s = clean({ reviews: [{ slug: "two-integer-sum", date: MON }, { slug: "two-integer-sum", date: "2026-11-20" }] });
+    const s = state({ reviews: [{ slug: "two-integer-sum", date: MON }, { slug: "two-integer-sum", date: "2026-11-20" }] });
     expect(xpBreakdown(s, WRITTEN)).toMatchObject({ reviews: 10, total: 10 });
   });
 });
 
 describe("xpToday", () => {
   it("sums only work dated today", () => {
-    const s = clean({
+    const s = state({
       lessons: done([L1.id, MON], [L2.id, "2026-11-14"]),
       recall: { "x#1": { box: 2, due: null, seen: MON }, "x#2": { box: 1, due: "2026-11-19", seen: "2026-11-14" } },
       solved: { p1: { "two-integer-sum": MON, "valid-palindrome": "2026-11-14", "is-anagram": "before" }, p2: {} },
@@ -145,7 +143,7 @@ describe("xpToday", () => {
   });
 
   it("includes Steps ticked today", () => {
-    const s = clean({ videos: { caching: MON, "api-design": "2026-11-14", "not-a-step": MON } });
+    const s = state({ videos: { caching: MON, "api-design": "2026-11-14", "not-a-step": MON } });
     expect(xpToday(s, WRITTEN, MON)).toBe(XP_RULES.lesson);
   });
 });
@@ -270,12 +268,12 @@ describe("rewardsBetween", () => {
 /** One active day per entry: each a Phase 2 solve of a different problem. */
 function activeOn(...days: string[]): StateV2 {
   const slugs = PHASES[1].problems.map((p) => p.slug);
-  return clean({ solved: { p1: {}, p2: Object.fromEntries(days.map((d, i) => [slugs[i], d])) } });
+  return state({ solved: { p1: {}, p2: Object.fromEntries(days.map((d, i) => [slugs[i], d])) } });
 }
 
 describe("longestStreak (rule 6.3 over all time)", () => {
   it("0 with no active day", () => {
-    expect(longestStreak(clean())).toBe(0);
+    expect(longestStreak(state())).toBe(0);
   });
 
   it("finds the longest run, not the latest", () => {
@@ -429,7 +427,7 @@ describe("stepWeeks and nextBoss (spec 4.4)", () => {
 
 describe("worldMap (optional reading: Lessons)", () => {
   it("8 worlds, 31 nodes; design Lessons are mini-bosses and Lesson 31 the final boss", () => {
-    const worlds = worldMap(state(), lessons, lessons[0].id);
+    const worlds = worldMap(state(), lessons);
     expect(worlds).toHaveLength(8);
     const nodes = worlds.flatMap((w) => w.nodes);
     expect(nodes).toHaveLength(31);
@@ -440,15 +438,42 @@ describe("worldMap (optional reading: Lessons)", () => {
     expect(nodes[30].boss).toBe("final");
   });
 
-  it("done / here / resume states and world status", () => {
+  it("world status is cleared or ahead, and no node is here", () => {
     const s = state({ lessons: { ...done(...ROADMAP.stages[0].lessons.map((l): [string, string] => [l.id, MON])), [id(8)]: { at: "idea" } } });
-    const worlds = worldMap(s, lessons, id(6));
+    const worlds = worldMap(s, lessons);
     expect(worlds[0]).toMatchObject({ status: "cleared", done: 5 });
-    expect(worlds[1].status).toBe("current");
-    expect(worlds[2].status).toBe("ahead");
+    expect(worlds.slice(1).every((w) => w.status === "ahead")).toBe(true);
     const w2 = worlds[1].nodes;
-    expect(w2[0]).toMatchObject({ order: 6, here: true, status: "next" });
-    expect(w2[2]).toMatchObject({ order: 8, here: false, status: "resume" });
-    expect(worlds[0].nodes.every((n) => n.status === "done" && !n.here)).toBe(true);
+    expect(w2[0]).toMatchObject({ order: 6, status: "todo" });
+    expect(w2[2]).toMatchObject({ order: 8, status: "resume" });
+    expect(worlds[0].nodes.every((n) => n.status === "done")).toBe(true);
+    expect(worlds.flatMap((w) => w.nodes).some((n) => n.here)).toBe(false);
+  });
+
+  describe("node status (spec 4.4)", () => {
+    const status = (s: StateV2, lessonId: string, written = lessons) =>
+      worldMap(s, written).flatMap((w) => w.nodes).find((n) => n.id === lessonId)!.status;
+
+    it("done", () => {
+      expect(status(state({ lessons: { [id(1)]: { done: "2026-11-01" } } }), id(1))).toBe("done");
+    });
+    it("done beats at and marks", () => {
+      expect(status(state({ lessons: { [id(1)]: { done: "2026-11-01", at: "idea", marks: { x: "got" } } } }), id(1))).toBe("done");
+    });
+    it("resume from at", () => {
+      expect(status(state({ lessons: { [id(1)]: { at: "idea" } } }), id(1))).toBe("resume");
+    });
+    it("resume from marks", () => {
+      expect(status(state({ lessons: { [id(1)]: { marks: { x: "got" } } } }), id(1))).toBe("resume");
+    });
+    it("empty marks is todo, not resume", () => {
+      expect(status(state({ lessons: { [id(1)]: { marks: {} } } }), id(1))).toBe("todo");
+    });
+    it("resume for a later Lesson", () => {
+      expect(status(state({ lessons: { [id(2)]: { at: "idea" } } }), id(2))).toBe("resume");
+    });
+    it("unwritten when the Lesson has no file", () => {
+      expect(status(state(), id(1), lessons.filter((l) => l.id !== id(1)))).toBe("unwritten");
+    });
   });
 });

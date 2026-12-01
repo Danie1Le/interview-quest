@@ -3,7 +3,6 @@
 import { addDays, weekday, type Day } from "./dates";
 import { isDone, questionKey, type LessonRef } from "./lesson";
 import { currentPhase, todayPicks } from "./neetcode";
-import { nodeStatus, type NodeStatus } from "./roadmap-node";
 import { activeDays } from "./streak";
 import { warmupList } from "./warmup";
 import type { StateV2 } from "./state";
@@ -34,15 +33,12 @@ export const XP_RULES = {
   review: 5,
 } as const;
 
-/** The parts of a written Lesson XP needs. A full `Lesson` fits. */
-export type XpLesson = LessonRef;
-
 export function lessonXp(kind: LessonKind): number {
   return kind === "mock" ? XP_RULES.finalBoss : kind === "design" ? XP_RULES.miniBoss : XP_RULES.lesson;
 }
 
 /** XP a finished Lesson paid: its kind, plus Got it questions (every question without a recall card). */
-function finishedLessonXp(state: StateV2, id: string, byId: ReadonlyMap<string, XpLesson>): number {
+function finishedLessonXp(state: StateV2, id: string, byId: ReadonlyMap<string, LessonRef>): number {
   const w = byId.get(id);
   if (!w) return XP_RULES.lesson; // done but no file any more: count it as a concept Lesson
   if (w.kind === "mock") return lessonXp("mock");
@@ -50,7 +46,7 @@ function finishedLessonXp(state: StateV2, id: string, byId: ReadonlyMap<string, 
   return lessonXp(w.kind) + (w.recall.length - missed) * XP_RULES.recallGot;
 }
 
-const byIdOf = (written: readonly XpLesson[]) => new Map(written.map((l) => [l.id, l]));
+const byIdOf = (written: readonly LessonRef[]) => new Map(written.map((l) => [l.id, l]));
 
 function solveXp(slug: string): number {
   const p = PROBLEM_BY_SLUG.get(slug);
@@ -68,7 +64,7 @@ export interface XpBreakdown {
 }
 
 /** Total XP, derived from the state. `lessons` includes the Recall check Got it XP. */
-export function xpBreakdown(state: StateV2, written: readonly XpLesson[]): XpBreakdown {
+export function xpBreakdown(state: StateV2, written: readonly LessonRef[]): XpBreakdown {
   const byId = byIdOf(written);
   let lessons = 0;
   for (const l of ROADMAP.lessons) if (isDone(state, l.id)) lessons += finishedLessonXp(state, l.id, byId);
@@ -89,7 +85,7 @@ export function xpBreakdown(state: StateV2, written: readonly XpLesson[]): XpBre
  * problems solved and Shaky reviews. A Warm-up question answered before and again today counts here,
  * though the total counts it once.
  */
-export function xpToday(state: StateV2, written: readonly XpLesson[], today: Day): number {
+export function xpToday(state: StateV2, written: readonly LessonRef[], today: Day): number {
   const byId = byIdOf(written);
   let xp = 0;
   for (const l of ROADMAP.lessons) if (state.lessons[l.id]?.done === today) xp += finishedLessonXp(state, l.id, byId);
@@ -151,7 +147,7 @@ export interface Quest {
 }
 
 /** The Warm-up, NeetCode and Step quests for `today`, in that order. `warmupSkipped` = Skip today was pressed today. */
-export function quests(state: StateV2, written: readonly XpLesson[], today: Day, warmupSkipped = false): Quest[] {
+export function quests(state: StateV2, written: readonly LessonRef[], today: Day, warmupSkipped = false): Quest[] {
   // A ticked Step pays a concept Lesson's XP (as in xpBreakdown).
   const doneToday = tickedSteps(state).filter((s) => state.videos[s.id] === today);
   const next = nextStep(state);
@@ -330,9 +326,9 @@ export interface MapNode {
   title: string;
   kind: LessonKind;
   boss: Boss;
-  /** Roadmap node state (spec 4.4): done, next, resume, todo, unwritten. */
-  status: NodeStatus;
-  /** The next Lesson: "You are here". */
+  /** Roadmap node state (spec 4.4). Lessons are optional reading (ADR 0003), so none is "next". */
+  status: "done" | "resume" | "todo" | "unwritten";
+  /** Always false: Lessons have no "You are here". The map node component reads it for Steps too. */
   here: boolean;
   /** Minutes, when written. */
   minutes: number | null;
@@ -342,39 +338,38 @@ export interface World {
   n: number;
   title: string;
   short: string;
-  /** cleared = every Lesson done; current = holds the next Lesson; ahead / behind otherwise. */
+  /** cleared = every node done; current = holds the next one; ahead / behind otherwise. Lesson worlds are only cleared or ahead. */
   status: "cleared" | "current" | "ahead" | "behind";
   nodes: MapNode[];
   done: number;
 }
 
-export interface MapLesson extends XpLesson {
+export interface MapLesson extends LessonRef {
   minutes: number;
 }
 
 /** Stages as worlds: design Lessons are mini-bosses, the mock interview is the final boss. */
-export function worldMap(state: StateV2, written: readonly MapLesson[], nextId: string | null): World[] {
+export function worldMap(state: StateV2, written: readonly MapLesson[]): World[] {
   const byId = new Map(written.map((l) => [l.id, l]));
-  const hereStage = ROADMAP.lessons.find((l) => l.id === nextId)?.stage ?? null;
   return ROADMAP.stages.map((s) => {
     const nodes = s.lessons.map((l): MapNode => {
       const w = byId.get(l.id);
       const kind = w?.kind ?? "concept";
+      const p = state.lessons[l.id];
+      const started = p !== undefined && (p.at !== undefined || Object.keys(p.marks ?? {}).length > 0);
       return {
         id: l.id,
         order: l.order,
         title: l.title,
         kind,
         boss: kind === "mock" ? "final" : kind === "design" ? "mini" : null,
-        status: w ? nodeStatus(state, l, nextId) : "unwritten",
-        here: l.id === nextId,
+        status: !w ? "unwritten" : isDone(state, l.id) ? "done" : started ? "resume" : "todo",
+        here: false,
         minutes: w?.minutes ?? null,
       };
     });
     const done = nodes.filter((n) => n.status === "done").length;
-    const status: World["status"] =
-      done === nodes.length ? "cleared" : s.n === hereStage ? "current" : hereStage !== null && s.n < hereStage ? "behind" : "ahead";
-    return { n: s.n, title: s.title, short: s.short, status, nodes, done };
+    return { n: s.n, title: s.title, short: s.short, status: done === nodes.length ? "cleared" : "ahead", nodes, done };
   });
 }
 

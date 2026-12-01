@@ -171,7 +171,6 @@ function WeekRow({
 function lessonTag(n: Node): string | null {
   if (n.status === "unwritten") return "Not written yet";
   if (n.status === "resume") return "Resume";
-  if (n.here) return "Next";
   return null;
 }
 
@@ -222,7 +221,7 @@ function OptionalReading() {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   // No "You are here" on Lessons: the Steps above are the path. Built only while shown.
-  const worlds = open ? worldMap(state, lessons, null) : [];
+  const worlds = open ? worldMap(state, lessons) : [];
   return (
     <section aria-labelledby={`${panelId}-h`} className="mt-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
