@@ -1,5 +1,6 @@
 import type { Route } from "../router";
-import { setTheme, useTheme } from "../theme";
+import { useTheme } from "../theme";
+import { switchTheme } from "../themeTransition";
 import { MoonIcon, SunIcon } from "./icons";
 import { useSync } from "../syncSession";
 import { STATUS_TEXT, type SyncStatus } from "../logic/syncEngine";
@@ -25,7 +26,7 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      onClick={() => setTheme(next)}
+      onClick={(e) => switchTheme(e.currentTarget)}
       aria-label={`Switch to ${next} theme`}
       title={`Switch to ${next} theme`}
       className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full border border-control-border bg-transparent text-text"

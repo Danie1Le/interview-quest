@@ -36,6 +36,13 @@
   --xp: #765300;
 }
 
+/* Theme toggle circle reveal (src/themeTransition.ts): the new theme is drawn over the old one, so no cross-fade. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 /* Tailwind theme mapped to the tokens: bg-surface, text-muted, border-control-border, ... */
 @theme inline {
   --color-ground: var(--ground);
