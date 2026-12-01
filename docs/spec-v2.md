@@ -209,6 +209,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 - Problem list grouped by category in `CATEGORY_ORDER`. Each row: checkbox **Solved** (label = problem name), link "Open" to `https://neetcode.io/problems/<slug>/question`, pill "<Difficulty>", toggle **Shaky** (`aria-pressed`, only enabled when solved). Category header shows "k of n".
 - Ticking Solved sets `solved[phase][slug] = today`. Unticking deletes the key. Problems solved before v1 (`"before"`) show as solved with no date.
 - Phase 2 is viewable before Phase 1 is done; its problems can be ticked.
+- **Import solved problems** (collapsed panel): paste one problem per line, as a neetcode.io problem link, a slug or a name (case-insensitive, ignoring a leading number or bullet and a trailing difficulty; whole names only, so "House Robber" never matches "House Robber II"). A preview shows "N problems recognised · M already solved" and lists the lines it could not match. **Mark N as solved before** sets `"before"` in every Phase that lists the problem, only where unset: dated solves, Shaky flags and reviews are kept. Rules in `logic/neetcode-list.ts` (`parseSolvedList`, `unmarked`, `markSolvedBefore`).
 - Empty state impossible (the list is static). All solved: "Phase complete." at the top.
 
 ### 4.6 Backup (`#/backup`)

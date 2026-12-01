@@ -5,7 +5,7 @@ import { CONFIRM_V2, exportFile, parseImport } from "../src/logic/backup";
 import { STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { BOARDS_KEY, loadBoards, type Shape } from "../src/logic/whiteboard";
 import { mergeSync } from "../src/logic/sync";
-import { setSolved, setShaky } from "../src/logic/neetcode-list";
+import { markSolvedBefore, setSolved, setShaky } from "../src/logic/neetcode-list";
 import { markReviewed } from "../src/logic/neetcode";
 import { tick, untick } from "../src/logic/videoPlan";
 import { SLUGS } from "../src/data/neetcode";
@@ -133,6 +133,15 @@ describe("the store records a change time for every kind of change", () => {
     expect(changed()).toMatchObject({ [`solved.p1/${SLUG}`]: 6_000, [`shaky/${SLUG}`]: 6_000, lastExport: 6_000 });
   });
 
+  it("an Import of solved problems records each Phase entry it sets, and not a kept dated solve", () => {
+    const { clock, store, changed } = setup({ solved: { p1: { [SLUG]: "2026-11-03" }, p2: {} } });
+    clock.now = 30_000;
+    store.update((s) => markSolvedBefore(s, [SLUG, "trapping-rain-water"]));
+    expect(changed()).toEqual({
+      [`solved.p2/${SLUG}`]: 30_000,
+      "solved.p2/trapping-rain-water": 30_000,
+    });
+  });
   it("the Start date the first open fills in is not a change", () => {
     const st = new FakeStorage();
     const store = createStore(st, () => new Date(2026, 10, 30, 12).getTime());

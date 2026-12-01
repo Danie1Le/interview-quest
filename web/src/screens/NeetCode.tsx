@@ -1,10 +1,96 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { dayOf } from "../logic/dates";
 import { currentPhase, markReviewed, reviewQueue, todayPicks } from "../logic/neetcode";
-import { groupByCategory, setShaky, setSolved, solvedCount } from "../logic/neetcode-list";
+import {
+  groupByCategory,
+  markSolvedBefore,
+  parseSolvedList,
+  setShaky,
+  setSolved,
+  solvedCount,
+  unmarked,
+} from "../logic/neetcode-list";
+import { plural } from "../logic/today";
 import { PHASES, type PhaseId, type Problem } from "../data/neetcode";
 import { ProblemRow } from "../components/ProblemRow";
+import { panel, primary } from "../components/ui";
+
+/** Unknown lines shown before "and N more". */
+const UNKNOWN_SHOWN = 10;
+/** Paste cap: far above 150 problem links, small enough that parsing per keystroke stays instant. */
+const MAX_PASTE = 20_000;
+
+/** Paste box that marks problems solved before the app (spec 4.5), collapsed until opened. */
+function ImportSolved() {
+  const { state } = useAppState();
+  const store = useStore();
+  const id = useId();
+  const [text, setText] = useState("");
+  const [done, setDone] = useState("");
+  const doneRef = useRef<HTMLParagraphElement>(null);
+  const list = useMemo(() => parseSolvedList(text), [text]);
+  const todo = unmarked(state, list.slugs);
+  const already = list.slugs.length - todo.length;
+  const shown = text.trim() !== "";
+
+  return (
+    <details className={`mt-8 ${panel}`}>
+      <summary className="cursor-pointer rounded-sm text-[22px] leading-[1.3] font-medium">Import solved problems</summary>
+      <label htmlFor={id} className="mt-3 block">
+        Problems you solved before the app, one per line: a neetcode.io link, a slug or a name.
+      </label>
+      <textarea
+        id={id}
+        rows={6}
+        maxLength={MAX_PASTE}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          setDone("");
+        }}
+        className="mt-2 block w-full rounded-card border border-control-border bg-ground p-3 text-text"
+      />
+      {/* Always mounted, so screen readers announce the counts as they change. */}
+      <p aria-live="polite" className="mt-3 mb-0 tabular-nums">
+        {shown && `${plural(list.slugs.length, "problem")} recognised · ${already} already solved`}
+      </p>
+      {shown && (
+        <div className="tabular-nums">
+          {list.unknown.length > 0 && (
+            <>
+              <p className="mt-2 mb-0 text-muted">Not recognised:</p>
+              <ul className="mt-1 mb-0 list-disc pl-5 text-muted">
+                {list.unknown.slice(0, UNKNOWN_SHOWN).map((line, i) => (
+                  <li key={i} className="break-all">
+                    {line}
+                  </li>
+                ))}
+                {list.unknown.length > UNKNOWN_SHOWN && <li>and {list.unknown.length - UNKNOWN_SHOWN} more</li>}
+              </ul>
+            </>
+          )}
+          <button
+            type="button"
+            disabled={todo.length === 0}
+            onClick={() => {
+              store.update((s) => markSolvedBefore(s, list.slugs));
+              setDone(`Marked ${todo.length} as solved before.`);
+              setText("");
+              doneRef.current?.focus(); // the button unmounts with the preview; keep focus in the panel
+            }}
+            className={`mt-4 ${primary} disabled:cursor-not-allowed disabled:opacity-50`}
+          >
+            Mark {todo.length} as solved before
+          </button>
+        </div>
+      )}
+      <p ref={doneRef} role="status" tabIndex={-1} className="mt-3 mb-0 min-h-[1.55em] outline-none">
+        {done}
+      </p>
+    </details>
+  );
+}
 
 export function NeetCode() {
   const { state } = useAppState();
@@ -118,6 +204,8 @@ export function NeetCode() {
           </ul>
         )}
       </div>
+
+      <ImportSolved />
 
       {groups.map((g) => (
         <div key={g.category} className="mt-10">
