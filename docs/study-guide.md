@@ -7,7 +7,7 @@
 3. Code the solution yourself, then state time and space complexity.
 4. Next day: re-code from scratch if it felt shaky.
 5. Review at +3 and +7 days. Re-solve only the ones you could not do cold.
-6. Log the pattern (two pointers, BFS, DP state) not just the problem.
+6. Log the pattern (two pointers, BFS, DP state) next to the problem name.
 
 ## New-grad interview expectations
 

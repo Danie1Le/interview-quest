@@ -20,5 +20,5 @@ Design Steps open a built-in Whiteboard. Each Step has its own saved Board, and 
 - The Start date is stored only in the learner's browser and in their exports. No date is kept in the repo.
 - Past Steps are ticked by the learner. The app does not infer them.
 - Pace shows in every copy, so ADR 0002's hosted-only rule for it is gone.
-- The Whiteboard is less capable than Excalidraw. It covers shapes, lines, text and a pen, with undo and redo.
+- The Whiteboard does less than Excalidraw: shapes, lines, text and a pen, with colours, resizing, undo, redo and PNG export.
 - Boards are bigger than the old progress data, so exports grow with drawings.
