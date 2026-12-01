@@ -4,9 +4,9 @@ Interview Quest is a free study app for CS students getting ready for software e
 
 Use it at https://danie1le.github.io/interview-quest/
 
-[![Interview Quest in 20 seconds](docs/media/brag.gif)](docs/media/brag.mp4)
+https://github.com/user-attachments/assets/fafe4649-0ac4-48c0-b9f5-f4e9b86c86c9
 
-The clip above loops without sound. [Watch the full video with music](docs/media/brag.mp4).
+[Watch the full 60-second film](https://danie1le.github.io/interview-quest/media/interview-quest-film.mp4)
 
 ## What's in it
 
