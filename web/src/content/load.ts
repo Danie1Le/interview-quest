@@ -14,6 +14,7 @@ import { Marked, Renderer, type Token, type Tokens } from "marked";
 import {
   diagramSlot,
   hasBoard,
+  ID_RE,
   STEP_KINDS,
   type BodySection,
   type BodySectionKey,
@@ -61,7 +62,6 @@ export interface LoadResult {
   total: number;
 }
 
-export const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const FILE_RE = /^(\d{2})-(.+)\.md$/;
 const PRIMER_PREFIX = "https://github.com/donnemartin/system-design-primer";
 const KINDS: readonly LessonKind[] = ["concept", "design", "mock"];

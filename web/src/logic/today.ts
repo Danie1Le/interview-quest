@@ -1,6 +1,6 @@
 // What the Today screen shows (spec 4.1), as pure functions of the state, the written Lessons and today.
 import { addDays, weekday, type Day } from "./dates";
-import { lessonsLeft, TOTAL_LESSONS, type LessonRef } from "./lesson";
+import type { LessonRef } from "./lesson";
 import { streak } from "./streak";
 import { tickedSteps, videoPace } from "./videoPlan";
 import { STEPS } from "../content/videos";
@@ -89,11 +89,6 @@ export function warmupView<L extends LessonRef>(
   // Capped at 5 with more still due: those come back tomorrow.
   const next = warmupDue(state, written, today).length > 0 ? addDays(today, 1) : nextWarmupDue(state, written, today);
   return { kind: "done", next };
-}
-
-/** Lessons done, out of 31. */
-export function lessonsDone(state: StateV2): number {
-  return TOTAL_LESSONS - lessonsLeft(state);
 }
 
 /** "1 question" / "5 questions". */

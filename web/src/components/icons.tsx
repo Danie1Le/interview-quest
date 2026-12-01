@@ -42,9 +42,6 @@ export const LockIcon = icon(
 export const CrownIcon = icon(<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7Z" />);
 export const DiamondIcon = icon(<path d="M12 2 22 12 12 22 2 12z" />);
 export const StarIcon = icon(<path d="m12 2.5 2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" />);
-export const BookIcon = icon(
-  <path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v16H6.5a1.5 1.5 0 0 0 0 3H20v1H6.5A3.5 3.5 0 0 1 3 18.5V5Z" />,
-);
 export const BoltIcon = icon(<path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" />);
 export const CodeIcon = icon(
   <path d="M8.6 16.6 4 12l4.6-4.6L7.2 6 1.2 12l6 6 1.4-1.4Zm6.8 0L20 12l-4.6-4.6L16.8 6l6 6-6 6-1.4-1.4Z" />,

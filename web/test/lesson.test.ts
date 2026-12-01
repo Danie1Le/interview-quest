@@ -1,26 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
   finishLesson,
-  lessonsLeft,
   marksLeft,
   nextLesson,
   questionKey,
   resumeSection,
-  TOTAL_LESSONS,
 } from "../src/logic/lesson";
 import { ROADMAP, ROADMAP_IDS } from "../src/content/roadmap";
 import { LOAD_BALANCERS, done, lesson, lessons, state } from "./session";
 
-describe("lessonsLeft", () => {
-  it("ignores ids not on the Roadmap (stale or renamed)", () => {
-    const s = state({ lessons: done([ROADMAP.lessons[0].id, "2026-11-09"], ["renamed-old", "2026-11-09"]) });
-    expect(lessonsLeft(s)).toBe(30);
-  });
-
-  it("Roadmap has TOTAL_LESSONS Lessons, 8 Stages, unique ids", () => {
-    expect(ROADMAP.lessons).toHaveLength(TOTAL_LESSONS);
+describe("Roadmap", () => {
+  it("has 31 Lessons, 8 Stages, unique ids", () => {
+    expect(ROADMAP.lessons).toHaveLength(31);
     expect(ROADMAP.stages).toHaveLength(8);
-    expect(ROADMAP_IDS.size).toBe(TOTAL_LESSONS);
+    expect(ROADMAP_IDS.size).toBe(31);
     expect(ROADMAP.lessons[0].order).toBe(1);
   });
 });
@@ -115,12 +108,10 @@ describe("nextLesson (spec 6.1, 4.1)", () => {
     const real = ROADMAP.lessons.slice(0, 12).map((l): [string, string] => [l.id, "2026-11-20"]);
     const s = state({ lessons: done(...real) });
     expect(nextLesson(s, written)).toBeNull();
-    expect(lessonsLeft(s)).toBe(19);
   });
 
   it("null when no Lessons are written yet", () => {
     expect(nextLesson(state(), [])).toBeNull();
-    expect(lessonsLeft(state())).toBe(31);
   });
 
   it("missed days: Lessons are a queue, so a gap changes nothing (6.6)", () => {

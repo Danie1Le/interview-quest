@@ -1,6 +1,7 @@
 // Whiteboard shape model: shapes, a reducer with undo/redo, hit testing, and
 // validated storage under BOARDS_KEY. No React and no DOM, so it is unit-tested.
-import { ID_RE, isPlainObject } from "./state";
+import { ID_RE } from "../content/types";
+import { isPlainObject } from "./state";
 import { writeKey, type StorageLike } from "./storage";
 
 export type Point = [number, number];

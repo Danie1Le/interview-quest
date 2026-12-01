@@ -3,7 +3,6 @@
 import { addDays, type Day } from "./dates";
 import type { SectionKey, StateV2 } from "./state";
 import type { LessonKind } from "../content/types";
-import { ROADMAP_IDS } from "../content/roadmap";
 
 /** The parts of a Lesson the rules need. A full `Lesson` from `content/lessons.ts` fits. */
 export interface LessonRef {
@@ -49,22 +48,10 @@ export function finishLesson(state: StateV2, lesson: LessonRef, today: Day): Sta
 /**
  * First written Lesson with no `done`, or null (spec 6.1). `written` must be in roadmap order,
  * as `lessons` from `content/lessons.ts` is. Null means either nothing is written yet or every
- * written Lesson is done; `lessonsLeft` tells "N more coming" from "all 31 done".
+ * written Lesson is done.
  */
 export function nextLesson<L extends LessonRef>(state: StateV2, written: readonly L[]): L | null {
   return written.find((l) => !isDone(state, l.id)) ?? null;
-}
-
-/** Lessons on the Roadmap, written or not. */
-export const TOTAL_LESSONS = 31;
-
-/**
- * `TOTAL_LESSONS` minus Lessons with `done`. Counts only ids on the Roadmap (ids kept by
- * validation after a rename are ignored), and never goes below 0.
- */
-export function lessonsLeft(state: StateV2): number {
-  const done = Object.entries(state.lessons).filter(([id, p]) => ROADMAP_IDS.has(id) && p.done !== undefined).length;
-  return Math.max(0, TOTAL_LESSONS - done);
 }
 
 /** Section to reopen a half-read Lesson at, or null when it is done or was never opened. */

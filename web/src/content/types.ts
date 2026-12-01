@@ -7,6 +7,9 @@ export type Html = string;
 
 export type LessonKind = "concept" | "design" | "mock";
 
+/** Lesson and question id format (spec 5.1). */
+export const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 /**
  * Video plan Step kinds: `watch` a video; `your-turn` design it on a Board before the mock;
  * `redo` a design from memory; `review`. Shared by the app and the content check.

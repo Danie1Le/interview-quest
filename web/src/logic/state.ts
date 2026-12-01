@@ -2,6 +2,7 @@
 import { isDay, type Day } from "./dates";
 import { SLUGS } from "../data/neetcode";
 import { STEP_IDS } from "../content/videos";
+import { ID_RE } from "../content/types";
 
 export type { Day } from "./dates";
 
@@ -63,8 +64,6 @@ export interface Validated<T> {
   dropped: number;
 }
 
-/** Lesson and question id format (spec 5.1). */
-export const ID_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const RECALL_KEY_RE = /^[a-z0-9-]+#[a-z0-9-]+$/;
 /** Kinds of keyed entry: each one's change time sits under `<kind>/<id>` in `changed` (logic/sync.ts). */
 export const ENTRY_KINDS = ["videos", "solved.p1", "solved.p2", "shaky", "lessons", "recall", "boards"] as const;

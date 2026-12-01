@@ -1,11 +1,10 @@
 // The app's view of the written Lessons, compiled in at build time by
-// plugin.ts. Empty until content tickets add files to content/lessons/.
+// plugin.ts.
 
 import data from "virtual:lessons";
 import type { Lesson } from "./types.ts";
 
 export type * from "./types.ts";
-export { splitDiagrams } from "./types.ts";
 
 /** Written Lessons, sorted by roadmap order. */
 export const lessons: readonly Lesson[] = data;
