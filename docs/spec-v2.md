@@ -415,7 +415,7 @@ Definitions used below:
 
 - `Day` = local date `"YYYY-MM-DD"`. `addDays(d, n)`, `weekday(d)` (0 = Sunday), `daysBetween(a, b)` = whole days from a to b.
 - `isStudyDay(d)` = `weekday(d) != 0` (Monday to Saturday).
-- `TOTAL_LESSONS = 31`, `TOTAL_STEPS = 27`. There is no fixed target date.
+- The Video plan has 27 Steps (`STEPS.length`) and the Roadmap has 31 Lessons. There is no fixed target date.
 - `Lessons` = the 31 entries of `roadmap.json` in order. `written` = the subset with a file.
 
 ### 6.1 Lesson done
@@ -918,7 +918,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
   - `import`: v2 file replaces all; v1 file keeps `lessons` and `recall`; junk rejected; a `-before-import-` safety copy is written first, and only the newest 3 `-before-` keys remain (also for Reset).
   - `needsBackupReminder`: all three examples in 6.7 (including the one where a review is the oldest dated thing).
   - `neetcode data`: counts in section 8.
-- **Lesson linter** (`web/src/content/lint.ts`): runs in `npm run build` and `npm run lint:lessons`, and a Vitest test runs it over `content/lessons/` and fails on any error. Its own tests use fixture files under `web/test/fixtures/lessons/`, one per error and warning rule in 5.4, plus the sample file in 5.5 as the valid fixture.
+- **Lesson linter** (`web/src/content/lint.ts`): runs in `npm run build` and `npm run lint:lessons`, and a Vitest test runs it over `content/lessons/` and fails on any error. Its own tests (`web/test/lessons.test.ts`) cover every error and warning rule in 5.4. Most cases are built inline by editing `web/test/fixtures/lessons/valid-concept.md` (the sample file in 5.5); a few keep their own fixture files in that folder.
 - Manual check per UI ticket (orchestrator, in the browser): open `web/dist/index.html` by double-click (`file://`), light and dark, 375 px and 1280 px wide, keyboard only.
 
 ## 12. Acceptance criteria
