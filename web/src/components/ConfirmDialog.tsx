@@ -1,10 +1,6 @@
 // Modal confirm dialog for destructive actions (Backup reset and import, Whiteboard clear).
 import { useEffect, useId, useRef } from "react";
-
-const btn = "inline-flex h-10 cursor-pointer items-center rounded-full px-5 font-medium";
-/** Pill buttons shared by the dialog and the Backup screen. */
-export const primary = `${btn} border-0 bg-text text-on-ink`;
-export const secondary = `${btn} border border-control-border bg-ground text-text`;
+import { primary, secondary } from "./ui";
 
 /** Opens as a modal on mount; Escape and Cancel call `onCancel`. Cancel has focus first. */
 export function ConfirmDialog({

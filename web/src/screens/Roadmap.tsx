@@ -12,7 +12,7 @@ import { boardHref, tick, untick } from "../logic/videoPlan";
 import { href } from "../router";
 import { nextBoss, stepWeeks, worldMap, type MapNode as Node, type StepNode, type Week, type World } from "../logic/game";
 import { KindTag, StepLinks } from "./today/StepParts";
-import { link, pill, secondary } from "./today/ui";
+import { link, pill, secondary } from "../components/ui";
 
 /** One world on the vertical path: the badge (check once cleared), the line to the next world, and its panel. */
 function PathRow({

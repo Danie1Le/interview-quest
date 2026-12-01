@@ -6,7 +6,7 @@ import { formatDay, plural, type WarmupView } from "../../logic/today";
 import { BoltIcon } from "../../components/icons";
 import { href } from "../../router";
 import { QuestCard } from "./QuestCard";
-import { secondary, textBtn } from "./ui";
+import { secondary, textBtn } from "../../components/ui";
 
 function statusText(quest: Quest): string {
   switch (quest.status) {

@@ -8,6 +8,7 @@ import { lessons } from "../content/lessons";
 import { useToday } from "../hooks/useToday";
 import { dayCleared, levelOf, quests, rewardsBetween, xpBreakdown, xpToday, type RewardMark } from "../logic/game";
 import { CrownIcon, StarIcon } from "./icons";
+import { primary } from "./ui";
 
 type Toast = { id: number; kind: "level"; level: number; title: string } | { id: number; kind: "day" };
 
@@ -98,7 +99,7 @@ export function Rewards({ quiet }: { quiet: boolean }) {
             <button
               type="button"
               onClick={dismiss}
-              className="mt-4 inline-flex h-10 cursor-pointer items-center rounded-full border-0 bg-text px-5 font-medium text-on-ink"
+              className={`${primary} mt-4`}
             >
               Nice
             </button>

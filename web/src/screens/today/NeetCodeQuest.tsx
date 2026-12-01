@@ -7,7 +7,7 @@ import { setSolved } from "../../logic/neetcode-list";
 import { DIFFICULTY_NAME, type Problem } from "../../data/neetcode";
 import { CodeIcon } from "../../components/icons";
 import { QuestCard } from "./QuestCard";
-import { link, pill, secondary } from "./ui";
+import { link, pill, secondary } from "../../components/ui";
 
 function ProblemLink({ p }: { p: Problem }) {
   return (

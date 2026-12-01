@@ -1,8 +1,5 @@
 // Shared class strings for the Lesson page (spec 10.3, 10.4).
 
-const btn = "inline-flex h-10 cursor-pointer items-center rounded-full px-5 font-medium";
-export const primaryBtn = `${btn} border-0 bg-text text-on-ink`;
-export const secondaryBtn = `${btn} border border-control-border bg-ground text-text`;
 /** Text button: no fill. `accentText` only for Show answer / Show model answer (teal list, 10.1). */
 const textBtn = "inline-flex min-h-10 cursor-pointer items-center rounded-sm border-0 bg-transparent p-0 font-medium";
 export const accentTextBtn = `${textBtn} text-accent`;

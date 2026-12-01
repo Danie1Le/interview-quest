@@ -4,7 +4,7 @@ import { hasBoard, type StepKind } from "../../content/types";
 import { ROADMAP } from "../../content/roadmap";
 import { href } from "../../router";
 import { DiamondIcon, PlayIcon } from "../../components/icons";
-import { link, pill } from "./ui";
+import { link, pill } from "../../components/ui";
 
 const KIND_LABEL: Record<StepKind, string> = {
   watch: "Watch",

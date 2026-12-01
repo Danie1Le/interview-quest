@@ -1,6 +1,7 @@
 // Backup screen (spec 4.6): export, import (v1 and v2), reset, storage and safety-copy status.
 import { useId, useRef, useState } from "react";
-import { ConfirmDialog, primary, secondary } from "../components/ConfirmDialog";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { primary, secondary } from "../components/ui";
 import { useAppState, useStore } from "../StateProvider";
 import {
   corruptKeys,

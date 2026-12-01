@@ -8,7 +8,7 @@ import { boardHref, tick } from "../../logic/videoPlan";
 import { PlayIcon } from "../../components/icons";
 import { QuestCard } from "./QuestCard";
 import { KindTag, StepLinks } from "./StepParts";
-import { link, primary, secondary } from "./ui";
+import { link, primary, secondary } from "../../components/ui";
 
 /** Kind tag, date and links of one Step, then its buttons: Open whiteboard and Mark done, or Mark watched. */
 function StepBody({

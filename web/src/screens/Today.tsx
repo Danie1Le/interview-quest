@@ -32,7 +32,7 @@ import { NeetCodeQuest } from "./today/NeetCodeQuest";
 import { TrophyShelf } from "./today/TrophyShelf";
 import { RoadmapStrip } from "./today/RoadmapStrip";
 import { useDayFlag } from "./today/useDayFlag";
-import { link, primary, textBtn } from "./today/ui";
+import { link, primary, textBtn } from "../components/ui";
 
 // The load warning (unreadable data) is shown until dismissed once per page load.
 let warningDismissed = false;

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { RecallQuestion } from "../../content/types";
 import type { Mark } from "../../logic/state";
 import { InlineHtml } from "./Html";
-import { accentTextBtn, mutedTextBtn, onSurface, primaryBtn, secondaryBtn } from "./ui";
+import { accentTextBtn, mutedTextBtn, onSurface } from "./ui";
+import { primary, secondary } from "../ui";
 
 /**
  * One Recall check question (spec 4.2 item 5). Show answer reveals the answer and
@@ -66,7 +67,7 @@ export function RecallCard({
             <button
               type="button"
               ref={missedRef}
-              className={secondaryBtn}
+              className={secondary}
               onClick={() => {
                 focusNext.current = "change";
                 onMark("missed");
@@ -76,7 +77,7 @@ export function RecallCard({
             </button>
             <button
               type="button"
-              className={primaryBtn}
+              className={primary}
               onClick={() => {
                 focusNext.current = "change";
                 onMark("got");

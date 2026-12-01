@@ -1,4 +1,4 @@
-// Class names for the Today screen (spec 10.3).
+// Shared class names (spec 10.3): pill buttons, text buttons and panel parts for Today, dialogs, Lesson and Warm-up.
 const btn = "inline-flex h-10 cursor-pointer items-center justify-center rounded-full px-5 font-medium no-underline";
 export const primary = `${btn} border-0 bg-text text-on-ink`;
 export const secondary = `${btn} border border-control-border bg-ground text-text`;

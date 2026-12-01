@@ -4,12 +4,10 @@ import { useAppState, useStore } from "../StateProvider";
 import { lessons } from "../content/lessons";
 import { dayOf } from "../logic/dates";
 import { nextLesson, resumeSection } from "../logic/lesson";
+import { primary, secondary } from "../components/ui";
 import { answerWarmup, warmupSession } from "../logic/warmup";
 import type { Mark } from "../logic/state";
 
-const btn = "inline-flex h-10 cursor-pointer items-center rounded-full px-5 font-medium no-underline";
-const primary = `${btn} border-0 bg-text text-on-ink`;
-const secondary = `${btn} border border-control-border bg-ground text-text`;
 const textBtn = "h-10 cursor-pointer rounded-full border-0 bg-transparent px-0 font-medium text-accent";
 
 function BackLink() {

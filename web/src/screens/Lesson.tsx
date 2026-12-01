@@ -12,7 +12,8 @@ import { BodyHtml, InlineHtml } from "../components/lesson/Html";
 import { RecallCard } from "../components/lesson/RecallCard";
 import { SectionStrip, sectionId } from "../components/lesson/SectionStrip";
 import { Callout, Checklist, Reveal, SayIt, TradeoffPanels } from "../components/lesson/Sections";
-import { primaryBtn, sectionH2 } from "../components/lesson/ui";
+import { sectionH2 } from "../components/lesson/ui";
+import { primary } from "../components/ui";
 
 const h1 = "font-serif text-[34px] leading-[1.15] font-normal tracking-[-0.01em] min-[820px]:text-[40px]";
 const SAVE_EVERY_MS = 1000;
@@ -238,7 +239,7 @@ function LessonPage({ lesson }: { lesson: LessonData }) {
             type="button"
             aria-disabled={left > 0}
             aria-describedby={left > 0 ? hintId : undefined}
-            className={`${primaryBtn} ${left > 0 ? "cursor-not-allowed opacity-45" : ""}`}
+            className={`${primary} ${left > 0 ? "cursor-not-allowed opacity-45" : ""}`}
             onClick={finish}
           >
             Finish lesson

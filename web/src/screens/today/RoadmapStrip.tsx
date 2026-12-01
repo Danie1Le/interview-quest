@@ -3,7 +3,7 @@ import { STEPS } from "../../content/videos";
 import type { StepNode, Week } from "../../logic/game";
 import { bossLead } from "../../logic/today";
 import { CheckIcon, CrownIcon, DiamondIcon } from "../../components/icons";
-import { link } from "./ui";
+import { link } from "../../components/ui";
 
 // Done = ink, here (the next Step) = accent, the rest = track (spec 10.1 segmented bar colours).
 const cellTone = (n: StepNode) => (n.status === "done" ? "bg-text" : n.here ? "bg-accent" : "bg-track");
