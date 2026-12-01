@@ -20,6 +20,14 @@ const fixture = (name: string) => fs.readFileSync(path.join(fixturesDir, name), 
 function lint(...files: SourceFile[]): Promise<LoadResult> {
   return lintSources(files, { roadmap, lessonsDir: fixturesDir });
 }
+type Edit = [from: string | RegExp, to: string];
+/** valid-concept.md with each edit applied; throws if an edit misses, so a later change to the base can't make a case a silent no-op. */
+const variant = (...edits: Edit[]) =>
+  edits.reduce((t, [from, to]) => {
+    if (!(typeof from === "string" ? t.includes(from) : from.test(t))) throw new Error(`variant edit misses: ${from}`);
+    return t.replace(from, to);
+  }, fixture("valid-concept.md"));
+const NO_PICTURE: Edit[] = [["## Picture it\n\n", ""]];
 const lintFixture = (name: string, as = LB) => lint({ name: as, text: fixture(name) });
 
 // Cold jsdom + Mermaid import can take >10 s under parallel load; pay it once, outside any test.
@@ -127,22 +135,31 @@ describe("valid fixtures", () => {
 });
 
 describe("error rules (5.4): the build fails and the Lesson is dropped", () => {
-  const cases: [fixture: string, expected: RegExp[], as?: string][] = [
-    ["err-missing-field.md", [/Missing required field `summary`/, /`minutes` must be an integer/]],
-    ["err-roadmap-mismatch.md", [/`stage` is 3 but roadmap\.json says 2/, /`title` is "Load balancing" but roadmap\.json says "Load balancers"/]],
-    ["err-missing-heading.md", [/Missing heading "## Picture it"/]],
-    ["err-heading-order.md", [/Headings out of order/]],
-    ["err-missing-h3.md", [/"## Trade-offs" is missing "### Avoid when"/]],
-    ["err-question-ids.md", [/Duplicate question id "two-jobs"/, /Question id "LB_SPOF" must match/]],
-    ["err-empty-recall.md", [/`recall` must not be empty on a concept Lesson/]],
-    ["err-mock-recall.md", [/`recall` must be absent or empty on a mock Lesson/], "31-mock-interview.md"],
-    ["err-bad-mermaid.md", [/Mermaid block does not parse/]],
-    ["err-unbundled-mermaid.md", [/Mermaid block uses a mindmap diagram \(cytoscape\), which the app does not bundle\. Use a flowchart\/sequence\/class\/state diagram, or the SVG escape hatch/]],
-    ["err-missing-svg.md", [/Diagram file not found: \.\.\/diagrams\/missing\.svg/]],
+  // name, a fixture file or edits to valid-concept.md, expected messages, file name
+  const cases: [name: string, source: string | Edit[], expected: RegExp[], as?: string][] = [
+    ["missing `summary`, wrongly typed `minutes`", [[/minutes: 30\nsummary: .*\n/, "minutes: thirty\n"]], [/Missing required field `summary`/, /`minutes` must be an integer/]],
+    [
+      "`stage` and `title` differ from roadmap.json",
+      [["stage: 2", "stage: 3"], ["title: Load balancers", "title: Load balancing"]],
+      [/`stage` is 3 but roadmap\.json says 2/, /`title` is "Load balancing" but roadmap\.json says "Load balancers"/],
+    ],
+    ["missing `## Picture it`", NO_PICTURE, [/Missing heading "## Picture it"/]],
+    ["err-heading-order.md", "err-heading-order.md", [/Headings out of order/]],
+    ["`### Avoid when` missing", [[/\n\n### Avoid when[\s\S]*$/, "\n"]], [/"## Trade-offs" is missing "### Avoid when"/]],
+    [
+      "duplicate question id and a question id not matching the regex",
+      [["id: l4-vs-l7", "id: two-jobs"], ["id: lb-spof", "id: LB_SPOF"]],
+      [/Duplicate question id "two-jobs"/, /Question id "LB_SPOF" must match/],
+    ],
+    ["err-empty-recall.md", "err-empty-recall.md", [/`recall` must not be empty on a concept Lesson/]],
+    ["err-mock-recall.md", "err-mock-recall.md", [/`recall` must be absent or empty on a mock Lesson/], "31-mock-interview.md"],
+    ["Mermaid block that fails mermaid.parse", [["LB e1@--> S1[server]", "LB e1@--> --> S1[server]]"]], [/Mermaid block does not parse/]],
+    ["err-unbundled-mermaid.md", "err-unbundled-mermaid.md", [/Mermaid block uses a mindmap diagram \(cytoscape\), which the app does not bundle\. Use a flowchart\/sequence\/class\/state diagram, or the SVG escape hatch/]],
+    ["err-missing-svg.md", "err-missing-svg.md", [/Diagram file not found: \.\.\/diagrams\/missing\.svg/]],
   ];
-  for (const [name, expected, as] of cases) {
+  for (const [name, source, expected, as] of cases) {
     it(name, async () => {
-      const r = await lintFixture(name, as);
+      const r = typeof source === "string" ? await lintFixture(source, as) : await lint({ name: as ?? LB, text: variant(...source) });
       const errs = errors(r);
       for (const re of expected) expect(errs.some((m) => re.test(m)), `${re} in ${JSON.stringify(errs)}`).toBe(true);
       expect(errs).toHaveLength(expected.length);
@@ -193,28 +210,40 @@ describe("error rules (5.4): the build fails and the Lesson is dropped", () => {
 });
 
 describe("warning rules (5.4): reported, Lesson still built", () => {
-  const cases: [fixture: string, expected: RegExp][] = [
-    ["warn-long-idea.md", /"## Idea" is \d+ words \(limit 250\)/],
-    ["warn-no-diagram.md", /Found 0 diagrams \(want exactly 1\)/],
-    ["warn-recall-count.md", /`recall` has 2 questions \(want 3-5\)/],
-    ["warn-points-count.md", /`interview\.points` has 2 points \(want 3-6\)/],
-    ["warn-no-alt.md", /Mermaid block has no `%% alt: \.\.\.` first line/],
-    ["warn-unknown-heading.md", /Unknown heading "## Further notes" is not shown/],
+  const AVOID_LAST = "- Servers keep session state locally: sticky sessions hide the problem.";
+  const UNKNOWN_HEADING: Edit[] = [[AVOID_LAST + "\n", AVOID_LAST + "\n\n## Further notes\n\nNot shown.\n"]];
+  const cases: [name: string, edits: Edit[], expected: RegExp[]][] = [
+    [
+      "`## Idea` longer than 250 words",
+      [["\n\n## Picture it", "\n\n" + Array(20).fill("This sentence pads the Idea section well past the limit of words.").join(" ") + "\n\n## Picture it"]],
+      [/"## Idea" is \d+ words \(limit 250\)/],
+    ],
+    ["2 recall questions", [[/  - id: lb-spof[\s\S]*?(?=interview:)/, ""]], [/`recall` has 2 questions \(want 3-5\)/]],
+    ["2 interview points", [[/    - Choose layer 4[^\n]*\n[^\n]*\n[^\n]*\n/, ""]], [/`interview\.points` has 2 points \(want 3-6\)/]],
+    ["Mermaid block without `%% alt:` line", [[/%% alt: .*\n/, ""]], [/Mermaid block has no `%% alt: \.\.\.` first line/]],
+    ["unknown H2 heading", UNKNOWN_HEADING, [/Unknown heading "## Further notes" is not shown/]],
+    [
+      "Use when has 1 bullet, Avoid when has 5",
+      [[/- You need no single.*\n- You want rolling.*\n/, ""], [AVOID_LAST, AVOID_LAST + "\n- Extra bullet one.\n- Extra bullet two."]],
+      [/"### Use when" has 1 bullets \(want 2-4\)/, /"### Avoid when" has 5 bullets \(want 2-4\)/],
+    ],
   ];
-  for (const [name, expected] of cases) {
+  for (const [name, edits, expected] of cases) {
     it(name, async () => {
-      const r = await lintFixture(name);
+      const r = await lint({ name: LB, text: variant(...edits) });
       expect(errors(r)).toEqual([]);
-      expect(warnings(r)).toHaveLength(1);
-      expect(warnings(r)[0]).toMatch(expected);
+      expect(warnings(r)).toHaveLength(expected.length);
+      expected.forEach((re, i) => expect(warnings(r)[i]).toMatch(re));
       expect(r.lessons).toHaveLength(1);
     });
   }
 
-  it("warn-bullet-count.md", async () => {
-    const r = await lintFixture("warn-bullet-count.md");
+  it("warn-no-diagram.md", async () => {
+    const r = await lintFixture("warn-no-diagram.md");
     expect(errors(r)).toEqual([]);
-    expect(warnings(r)).toEqual(['"### Use when" has 1 bullets (want 2-4)', '"### Avoid when" has 5 bullets (want 2-4)']);
+    expect(warnings(r)).toHaveLength(1);
+    expect(warnings(r)[0]).toMatch(/Found 0 diagrams \(want exactly 1\)/);
+    expect(r.lessons).toHaveLength(1);
   });
 
   it("mermaid fence nested in a blockquote or list: counted, parse-checked, warned", async () => {
@@ -240,7 +269,7 @@ describe("warning rules (5.4): reported, Lesson still built", () => {
   });
 
   it("unknown headings are dropped from the Lesson", async () => {
-    const r = await lintFixture("warn-unknown-heading.md");
+    const r = await lint({ name: LB, text: variant(...UNKNOWN_HEADING) });
     expect(r.lessons[0].sections.map((s) => s.title)).toEqual(["Idea", "Picture it", "Trade-offs"]);
   });
 });
@@ -293,7 +322,7 @@ describe("Vite plugin", () => {
     try {
       fs.copyFileSync(path.join(contentDir, "roadmap.json"), path.join(tmp, "roadmap.json"));
       fs.mkdirSync(path.join(tmp, "lessons"));
-      fs.writeFileSync(path.join(tmp, "lessons", LB), fixture("err-missing-heading.md"));
+      fs.writeFileSync(path.join(tmp, "lessons", LB), variant(...NO_PICTURE));
       const p = lessonsPlugin({ contentDir: tmp });
       (p.configResolved as Hook).call({}, { root: tmp });
       const ctx = {
@@ -326,7 +355,7 @@ describe("Vite plugin", () => {
     try {
       fs.copyFileSync(path.join(contentDir, "roadmap.json"), path.join(tmp, "roadmap.json"));
       fs.mkdirSync(path.join(tmp, "lessons"));
-      fs.writeFileSync(path.join(tmp, "lessons", LB), fixture("err-missing-heading.md"));
+      fs.writeFileSync(path.join(tmp, "lessons", LB), variant(...NO_PICTURE));
       expect(() => runPlugin(tmp)).toThrow(/Lesson lint failed:[\s\S]*Missing heading "## Picture it"/);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
