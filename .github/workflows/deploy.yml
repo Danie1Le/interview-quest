@@ -29,7 +29,8 @@ jobs:
         working-directory: web
       - run: npm test
         working-directory: web
-      - run: npm run build
+      # Multi-file build: link scrapers stop at ~3 MB, and the single-file page is larger (ADR 0001).
+      - run: npm run build:pages
         working-directory: web
       # The full film is served from the site (/media/...), since raw GitHub links download instead of playing.
       - run: mkdir -p web/dist/media && cp docs/media/interview-quest-film.mp4 web/dist/media/

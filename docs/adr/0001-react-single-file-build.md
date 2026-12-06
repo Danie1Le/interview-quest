@@ -14,4 +14,5 @@ v2 is written in React + TypeScript + Tailwind and built with Vite. `vite-plugin
 - All code must work from `file://`: hash routing only, no `fetch` of local files, no service worker, fonts bundled instead of loaded from Google Fonts.
 - Lessons are compiled into the bundle at build time. Editing a Lesson needs a rebuild.
 - Progress lives in `localStorage` for the `file://` page. Moving or renaming `dist/index.html`, or opening it in another browser, can show an empty first-run state, and progress made there diverges from the old copy. Open the app from one fixed path in one browser, and use Export and Import to move progress.
+- The hosted site (ADR 0002) builds multi-file instead, with `npm run build:pages` (`vite build --mode pages`, relative asset paths). Link scrapers cap how much of a page they read (LinkedIn stops at 3 MB), and the single-file page is over 4 MB. The local single-file copy is unchanged.
 - The toolchain needs Node 22.12.0 or newer (`engines.node` and `web/.nvmrc`). That is the tightest engine among the pinned packages (vitest 5.1.0, mermaid 12.3.0, vite 8.3.7).

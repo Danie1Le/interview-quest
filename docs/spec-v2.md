@@ -41,7 +41,7 @@ Out of scope (do not build):
 ## 3. Stack and build
 
 - Vite + React + TypeScript (strict) + Tailwind CSS v4.
-- `vite-plugin-singlefile` inlines every asset. Output: `web/dist/index.html`, opened by double-click (`file://`). See ADR-0001.
+- `vite-plugin-singlefile` inlines every asset. Output: `web/dist/index.html`, opened by double-click (`file://`). The hosted site uses `npm run build:pages`, a normal multi-file build. See ADR-0001.
 - Folder layout:
 
 ```
