@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canShaky,
   groupByCategory,
   markSolvedBefore,
   parseSolvedList,
@@ -53,6 +54,15 @@ describe("setSolved", () => {
     let s = setShaky(setSolved(state(), "p1", unsolved, true, DAY), unsolved, true);
     s = setSolved(s, "p1", unsolved, false, DAY);
     expect(s.shaky[unsolved]).toBe(true);
+  });
+});
+
+describe("canShaky", () => {
+  it("is true when solved in either Phase, including before", () => {
+    expect(canShaky(state(), unsolved)).toBe(false);
+    expect(canShaky(setSolved(state(), "p1", unsolved, true, DAY), unsolved)).toBe(true);
+    expect(canShaky(setSolved(state(), "p2", unsolved, true, DAY), unsolved)).toBe(true);
+    expect(canShaky(state({ solved: { p1: { [unsolved]: "before" }, p2: {} } }), unsolved)).toBe(true);
   });
 });
 

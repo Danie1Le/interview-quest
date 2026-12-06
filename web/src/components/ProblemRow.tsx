@@ -1,4 +1,5 @@
 import { DIFFICULTY_NAME, type PhaseId, type Problem } from "../data/neetcode";
+import { ShakyButton } from "./ShakyButton";
 
 interface Props {
   problem: Problem;
@@ -40,19 +41,7 @@ export function ProblemRow({ problem, phase, idPrefix, solved, shaky, canShaky, 
         <span className="rounded-full bg-ground px-2 py-0.5 text-xs text-muted">
           {DIFFICULTY_NAME[problem.difficulty]}
         </span>
-        <button
-          type="button"
-          aria-pressed={shaky}
-          disabled={!canShaky && !shaky}
-          onClick={() => onShaky(!shaky)}
-          aria-label={`Shaky: ${problem.name}`}
-          className={
-            "h-10 cursor-pointer rounded-full border px-5 font-medium disabled:cursor-not-allowed disabled:opacity-50 " +
-            (shaky ? "border-text bg-text text-on-ink" : "border-control-border bg-ground text-text")
-          }
-        >
-          Shaky
-        </button>
+        <ShakyButton name={problem.name} shaky={shaky} canShaky={canShaky} onShaky={onShaky} />
       </div>
     </li>
   );

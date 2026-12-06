@@ -3,6 +3,7 @@ import { useAppState, useStore } from "../StateProvider";
 import { dayOf } from "../logic/dates";
 import { currentPhase, markReviewed, reviewQueue, todayPicks } from "../logic/neetcode";
 import {
+  canShaky,
   groupByCategory,
   markSolvedBefore,
   parseSolvedList,
@@ -123,7 +124,7 @@ export function NeetCode() {
       idPrefix={idPrefix}
       solved={state.solved[ph][p.slug]}
       shaky={!!state.shaky[p.slug]}
-      canShaky={!!state.solved.p1[p.slug] || !!state.solved.p2[p.slug]}
+      canShaky={canShaky(state, p.slug)}
       onSolved={(v) => {
         if (!v && idPrefix === "today") {
           const next = picks[picks.findIndex((x) => x.slug === p.slug) + 1];

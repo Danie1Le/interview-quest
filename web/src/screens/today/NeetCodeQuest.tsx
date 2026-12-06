@@ -3,9 +3,10 @@ import { useAppState, useStore } from "../../StateProvider";
 import type { Day } from "../../logic/dates";
 import { XP_RULES, type Quest } from "../../logic/game";
 import { currentPhase, markReviewed, reviewQueue, todayPicks } from "../../logic/neetcode";
-import { setSolved } from "../../logic/neetcode-list";
+import { canShaky, setShaky, setSolved } from "../../logic/neetcode-list";
 import { DIFFICULTY_NAME, type Problem } from "../../data/neetcode";
 import { CodeIcon } from "../../components/icons";
+import { ShakyButton } from "../../components/ShakyButton";
 import { QuestCard } from "./QuestCard";
 import { link, pill, secondary } from "../../components/ui";
 
@@ -83,6 +84,12 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
                   />
                   Solved
                 </label>
+                <ShakyButton
+                  name={p.name}
+                  shaky={!!state.shaky[p.slug]}
+                  canShaky={canShaky(state, p.slug)}
+                  onShaky={(v) => store.update((s) => setShaky(s, p.slug, v))}
+                />
               </span>
             </li>
           ))}

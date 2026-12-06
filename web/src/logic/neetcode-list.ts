@@ -98,11 +98,16 @@ export function markSolvedBefore(state: StateV2, slugs: readonly string[]): Stat
   return { ...state, solved };
 }
 
+/** Whether Shaky can be set: the problem is solved (or solved before) in either Phase. */
+export function canShaky(state: StateV2, slug: string): boolean {
+  return !!state.solved.p1[slug] || !!state.solved.p2[slug];
+}
+
 /** Toggle the Shaky flag. Only a solved problem (in either Phase) can be flagged; unflagging always works. */
 export function setShaky(state: StateV2, slug: string, shaky: boolean): StateV2 {
   if (shaky === !!state.shaky[slug]) return state;
   if (shaky) {
-    if (!state.solved.p1[slug] && !state.solved.p2[slug]) return state;
+    if (!canShaky(state, slug)) return state;
     return { ...state, shaky: { ...state.shaky, [slug]: true } };
   }
   const next = { ...state.shaky };
