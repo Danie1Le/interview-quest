@@ -1,4 +1,5 @@
 import { TopBar } from "./components/TopBar";
+import { BackToTop } from "./components/BackToTop";
 import { Rewards } from "./components/Rewards";
 import { useRoute, type Route } from "./router";
 import { Today } from "./screens/Today";
@@ -35,7 +36,7 @@ export function App() {
   const board = route.name === "whiteboard";
   return (
     // The whiteboard fills the window below the top bar (however tall it wraps), so it drops the bottom space other screens keep.
-    <div className={`mx-auto max-w-[1100px] px-4 pt-10 ${board ? "flex min-h-dvh flex-col pb-6" : "pb-[120px]"}`}>
+    <div className={`mx-auto max-w-[1100px] px-4 pt-7 ${board ? "flex min-h-dvh flex-col pb-6" : "pb-[120px]"}`}>
       <TopBar route={route} />
       <main className={board ? "flex flex-1 flex-col" : undefined}>
         <Screen route={route} />
@@ -47,6 +48,7 @@ export function App() {
             : "Counts anonymous visits with GoatCounter. Your progress never leaves this browser."}
         </footer>
       )}
+      {!board && <BackToTop />}
       <Rewards quiet={route.name === "backup"} />
     </div>
   );

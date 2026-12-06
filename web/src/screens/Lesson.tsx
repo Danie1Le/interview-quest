@@ -11,6 +11,7 @@ import { flash } from "../flash";
 import { BodyHtml, InlineHtml } from "../components/lesson/Html";
 import { RecallCard } from "../components/lesson/RecallCard";
 import { SectionStrip, sectionId } from "../components/lesson/SectionStrip";
+import { markJump } from "../logic/scrollChrome";
 import { Callout, Checklist, Reveal, SayIt, TradeoffPanels } from "../components/lesson/Sections";
 import { sectionH2 } from "../components/lesson/ui";
 import { primary } from "../components/ui";
@@ -135,7 +136,10 @@ function LessonPage({ lesson }: { lesson: LessonData }) {
   useEffect(() => {
     const at = resumeSection(store.getSnapshot().state, lesson.id);
     if (!at) return;
-    const frame = requestAnimationFrame(() => document.getElementById(sectionId(at))?.scrollIntoView({ block: "start" }));
+    const frame = requestAnimationFrame(() => {
+      markJump();
+      document.getElementById(sectionId(at))?.scrollIntoView({ block: "start" });
+    });
     return () => cancelAnimationFrame(frame);
   }, [store, lesson.id]);
 

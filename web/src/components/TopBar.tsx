@@ -1,9 +1,11 @@
+import { useEffect, useRef, useState, type RefObject } from "react";
 import type { Route } from "../router";
 import { useTheme } from "../theme";
 import { switchTheme } from "../themeTransition";
 import { MoonIcon, SunIcon } from "./icons";
 import { useSync } from "../syncSession";
 import { STATUS_TEXT, type SyncStatus } from "../logic/syncEngine";
+import { barHidden, nextPeak, takeJump } from "../logic/scrollChrome";
 
 const NAV = [
   { name: "today", href: "#/", label: "Today" },
@@ -57,10 +59,46 @@ function SyncLink() {
   );
 }
 
-/** Shared top bar: app name left, nav and theme toggle right (spec section 4). */
+/** Tracks scroll: whether the page is off the top, and (narrow screens only use it) whether the bar should slide away. */
+function useBarScroll(ref: RefObject<HTMLElement | null>) {
+  const [state, setState] = useState({ scrolled: false, hidden: false });
+  useEffect(() => {
+    let peak = window.scrollY;
+    let hidden = false;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const jump = takeJump();
+      hidden = barHidden(hidden, peak, y, ref.current?.offsetHeight ?? 0, jump);
+      peak = nextPeak(hidden, peak, y, jump);
+      setState((s) => (s.scrolled === y > 0 && s.hidden === hidden ? s : { scrolled: y > 0, hidden }));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    // A jump that did not move the page leaves its mark; real input clears it so the next user scroll counts.
+    const inputs = ["wheel", "touchstart", "keydown"] as const;
+    inputs.forEach((e) => window.addEventListener(e, takeJump, { passive: true }));
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      inputs.forEach((e) => window.removeEventListener(e, takeJump));
+    };
+  }, [ref]);
+  return state;
+}
+
+/** Shared top bar: app name left, nav and theme toggle right (spec section 4). Sticky; on narrow screens, where it wraps to
+ *  several lines, it slides away while scrolling down and returns on scroll up or when keyboard focus enters it. */
 export function TopBar({ route }: { route: Route }) {
+  const ref = useRef<HTMLElement>(null);
+  const { scrolled, hidden } = useBarScroll(ref);
+  const [focused, setFocused] = useState(false);
   return (
-    <header className="mb-12 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <header
+      ref={ref}
+      onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
+      onBlur={() => setFocused(false)}
+      className={`sticky top-0 z-30 -mx-4 mb-9 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b bg-ground px-4 py-3 transition-transform md:h-16 ${
+        scrolled ? "border-border" : "border-transparent"
+      } ${hidden && !focused ? "max-md:-translate-y-full" : ""}`}
+    >
       <a href="#/" className="rounded-sm font-semibold text-text no-underline">
         Interview Quest
       </a>

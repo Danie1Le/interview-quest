@@ -1,3 +1,4 @@
+import { markJump } from "../../logic/scrollChrome";
 import type { SectionRef } from "../../logic/lessonPage";
 
 /** Id of a section's h2, the target of its strip link. */
@@ -7,6 +8,7 @@ export const sectionId = (key: string) => `sec-${key}`;
 export function jumpTo(key: string): void {
   const h = document.getElementById(sectionId(key));
   if (!h) return;
+  markJump();
   h.scrollIntoView({ block: "start" });
   h.focus({ preventScroll: true });
 }
@@ -18,7 +20,7 @@ export function jumpTo(key: string): void {
  */
 export function SectionStrip({ lessonId, sections, current }: { lessonId: string; sections: readonly SectionRef[]; current: number }) {
   return (
-    <nav aria-label="Lesson sections" className="sticky top-0 z-10 -mx-1 mb-6 bg-ground px-1">
+    <nav aria-label="Lesson sections" className="sticky top-0 z-10 -mx-1 mb-6 md:top-16 bg-ground px-1">
       <ol className="m-0 flex list-none gap-[6px] p-0">
         {sections.map((s, i) => (
           <li key={s.key} className="flex-1">

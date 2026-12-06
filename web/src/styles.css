@@ -70,6 +70,13 @@
     background: var(--ground);
   }
 
+  /* The sticky top bar (4rem) must not cover jump targets or focused elements; on narrow screens it slides away instead. */
+  @media (min-width: 48rem) {
+    html {
+      scroll-padding-top: 4rem;
+    }
+  }
+
   body {
     margin: 0;
     background: var(--ground);
