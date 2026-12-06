@@ -4,7 +4,7 @@
 
 ### Issue tracker
 
-Issues live in this repo's GitHub Issues (private), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in this repo's GitHub Issues (public), managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
@@ -23,6 +23,7 @@ Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/d
   - large UI/logic: Opus, high.
   - review: Sonnet medium; Opus for big diffs.
 - Output style: caveman + ponytail.
+- This repo is public and is the only repo: commits and PRs credit Daniel only (noreply author), with no `Co-Authored-By` or "Generated with" lines.
 - Decisions locked:
   - Tracker is local-only. v2 opens from `web/dist/index.html` (`cd web && npm run build`; spec `docs/spec-v2.md`).
   - NeetCode sync is manual.
