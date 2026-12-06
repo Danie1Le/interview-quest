@@ -14,7 +14,7 @@ interface Props {
   onShaky: (shaky: boolean) => void;
 }
 
-/** One NeetCode problem: Solved checkbox (label = name), Open link, difficulty pill, Shaky toggle (spec 4.5). */
+/** One NeetCode problem: Solved checkbox, name as the link to neetcode.io, difficulty pill, Shaky toggle (spec 4.5). */
 export function ProblemRow({ problem, phase, idPrefix, solved, shaky, canShaky, onSolved, onShaky }: Props) {
   const id = `${idPrefix}-${phase}-${problem.slug}`;
   return (
@@ -25,26 +25,21 @@ export function ProblemRow({ problem, phase, idPrefix, solved, shaky, canShaky, 
           type="checkbox"
           checked={!!solved}
           onChange={(e) => onSolved(e.target.checked)}
+          aria-label={`Solved: ${problem.name}`}
           className="size-5 shrink-0 cursor-pointer accent-text"
         />
-        <label htmlFor={id} className="cursor-pointer">
-          {problem.name}
+        <span>
+          <a href={problem.url} target="_blank" rel="noopener noreferrer" className="rounded-sm text-text underline underline-offset-2">
+            {problem.name}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
           {solved === "before" && <span className="ml-2 text-[13px] text-muted">solved before</span>}
-        </label>
+        </span>
       </div>
       <div className="flex items-center gap-3">
         <span className="rounded-full bg-ground px-2 py-0.5 text-xs text-muted">
           {DIFFICULTY_NAME[problem.difficulty]}
         </span>
-        <a
-          href={problem.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open ${problem.name} on neetcode.io`}
-          className="rounded-sm text-text underline underline-offset-2"
-        >
-          Open
-        </a>
         <button
           type="button"
           aria-pressed={shaky}

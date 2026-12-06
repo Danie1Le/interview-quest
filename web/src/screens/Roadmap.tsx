@@ -8,7 +8,7 @@ import { CheckIcon } from "../components/icons";
 import { useToday } from "../hooks/useToday";
 import { useAppState, useStore } from "../StateProvider";
 import { bossLead, formatDay, roadmapSubline } from "../logic/today";
-import { boardHref, tick, untick } from "../logic/videoPlan";
+import { mainLink, otherLinks, tick, untick } from "../logic/videoPlan";
 import { href } from "../router";
 import { nextBoss, stepWeeks, worldMap, type MapNode as Node, type StepNode, type Week, type World } from "../logic/game";
 import { KindTag, StepLinks } from "./today/StepParts";
@@ -96,38 +96,44 @@ function WorldHead({ id, title, sub, done, total }: { id: string; title: string;
   );
 }
 
-/** One Step in the timeline: Done checkbox (ticks or unticks in place), kind, date, links and its Board. */
+/** One Step in the timeline: Done checkbox (ticks or unticks in place), the title as a link to the Step, kind, date and any further links. */
 function StepRow({ n, onTick }: { n: StepNode; onTick: (n: StepNode, done: boolean) => void }) {
-  const id = useId();
-  const board = boardHref(n);
+  const main = mainLink(n);
   const done = n.status === "done";
   return (
     <li className={`border-t border-border py-3 ${n.here ? "-mx-3 rounded-card border-transparent bg-ground px-3" : ""}`}>
       <div className="flex items-start gap-3">
         <input
-          id={id}
           type="checkbox"
           checked={done}
           onChange={(e) => onTick(n, e.target.checked)}
+          aria-label={`Done: Step ${n.order}, ${n.title}`}
           className="mt-0.5 size-5 shrink-0 cursor-pointer accent-text"
         />
         <div className="min-w-0 flex-1">
-          <label htmlFor={id} className={`cursor-pointer ${done ? "text-muted" : ""}`}>
-            <span className="tabular-nums">Step {n.order}:</span> {n.title}
+          <p className={`m-0 ${done ? "text-muted" : ""}`}>
+            <span className="tabular-nums">Step {n.order}:</span>{" "}
+            {main ? (
+              <a
+                href={main.href}
+                {...(main.external && { target: "_blank", rel: "noopener noreferrer" })}
+                className={done ? "rounded-sm underline underline-offset-2" : link}
+              >
+                {n.title}
+                {main.external && <span className="sr-only"> (opens in a new tab)</span>}
+              </a>
+            ) : (
+              n.title
+            )}
             <span className="sr-only">{done ? ", done" : ""}</span>
-          </label>
+          </p>
           <p className="m-0 mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted tabular-nums">
             <KindTag step={n} />
             {formatDay(n.date)}
             {n.here && <span className="rounded-full bg-text px-2 py-0.5 text-[11px] font-semibold text-on-ink">Next</span>}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-            {board && (
-              <a href={board} className={`${link} text-[14px]`}>
-                Open whiteboard
-              </a>
-            )}
-            <StepLinks step={n} />
+            <StepLinks step={n} links={otherLinks(n)} />
           </div>
         </div>
       </div>

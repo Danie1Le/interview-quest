@@ -61,6 +61,18 @@ export function setStart(state: StateV2, raw: string): StateV2 | null {
   return raw === state.start ? state : { ...state, start: raw };
 }
 
+/** Where a Step's title goes: its Board, or else its first link (the video), which opens in a new tab. */
+export function mainLink(step: Step): { href: string; external: boolean } | null {
+  const board = boardHref(step);
+  if (board) return { href: board, external: false };
+  return step.links[0] ? { href: step.links[0].url, external: true } : null;
+}
+
+/** The Step's links that the title does not already carry: a second video or article. */
+export function otherLinks(step: Step): Step["links"] {
+  return boardHref(step) ? step.links : step.links.slice(1);
+}
+
 /** The Board link of a design or redo Step (spec 4.7); null for a watch or review Step, which has no Board. */
 export function boardHref(step: Step): string | null {
   return hasBoard(step.kind) ? href({ name: "whiteboard", id: step.id }) : null;

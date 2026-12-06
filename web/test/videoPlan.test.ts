@@ -3,8 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { checkVideos, readRoadmap } from "../src/content/load";
-import { STEPS } from "../src/content/videos";
-import { boardHref, nextStep, setStart, stepDates, tick, untick, videoPace, withStart } from "../src/logic/videoPlan";
+import { STEPS, type Step } from "../src/content/videos";
+import { boardHref, mainLink, nextStep, otherLinks, setStart, stepDates, tick, untick, videoPace, withStart } from "../src/logic/videoPlan";
 import { state } from "./session";
 
 /** The first `n` Steps ticked on `day`. */
@@ -187,5 +187,32 @@ describe("Board Steps", () => {
     expect(boardHref(byKind("redo"))).toBe(`#/whiteboard/${byKind("redo").id}`);
     expect(boardHref(byKind("watch"))).toBeNull();
     expect(boardHref(byKind("review"))).toBeNull();
+  });
+});
+
+describe("Step title link", () => {
+  const v1 = { label: "Video", url: "https://example.com/1" };
+  const v2 = { label: "Written breakdown", url: "https://example.com/2" };
+  const fixture = (kind: Step["kind"], links: Step["links"]): Step => ({ id: "s", kind, title: "T", links, lessons: [] });
+
+  it("a watch or review Step's title opens its first link in a new tab", () => {
+    for (const kind of ["watch", "review"] as const)
+      expect(mainLink(fixture(kind, [v1, v2]))).toEqual({ href: v1.url, external: true });
+  });
+  it("a Board Step's title opens its Board", () => {
+    const s = fixture("your-turn", []);
+    expect(mainLink(s)).toEqual({ href: boardHref(s), external: false });
+  });
+  it("a Step with no link and no Board has no title link", () => {
+    expect(mainLink(fixture("watch", []))).toBeNull();
+  });
+  it("otherLinks drops the title's link, keeps a second one, and is empty with none", () => {
+    expect(otherLinks(fixture("watch", [v1]))).toEqual([]);
+    expect(otherLinks(fixture("watch", [v1, v2]))).toEqual([v2]);
+    expect(otherLinks(fixture("watch", []))).toEqual([]);
+    expect(otherLinks(fixture("redo", []))).toEqual([]);
+  });
+  it("a Board Step keeps all its links, since the title carries the Board", () => {
+    expect(otherLinks(fixture("redo", [v1]))).toEqual([v1]);
   });
 });
