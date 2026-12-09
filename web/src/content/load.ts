@@ -121,7 +121,7 @@ export function readRoadmap(file: string): RoadmapEntry[] {
 /**
  * Check `content/videos.json` (the Video plan): unique kebab-case ids, a known kind, a title,
  * https links (none on Board Steps, at least one on video Steps) and related Lessons on the Roadmap.
- * Returns one error message per problem; empty when the file is good.
+ * Extras come last and at least one main Step is needed. Returns one error message per problem; empty when the file is good.
  */
 export function checkVideos(raw: unknown, roadmap: readonly RoadmapEntry[]): string[] {
   if (!isRecord(raw) || !Array.isArray(raw.steps)) return ["expected { steps: [...] }"];
@@ -152,6 +152,7 @@ export function checkVideos(raw: unknown, roadmap: readonly RoadmapEntry[]): str
     if (extra === true) afterExtra = true;
     else if (afterExtra) err(`main Step ${JSON.stringify(id)} comes after an extra Step`);
   });
+  if (!raw.steps.some((s) => isRecord(s) && s.extra !== true)) errors.push("needs at least one main Step (not an extra)");
   return errors;
 }
 
