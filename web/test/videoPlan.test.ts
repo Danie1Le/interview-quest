@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { checkVideos, readRoadmap } from "../src/content/load";
 import { STEP_IDS, STEPS, type Step } from "../src/content/videos";
-import { boardHref, finalStep, mainLink, nextStep, otherLinks, setStart, stepDates, tick, untick, videoPace, withStart } from "../src/logic/videoPlan";
+import { MAIN_STEPS, boardHref, finalStep, mainLink, nextStep, otherLinks, setStart, stepDates, tick, untick, videoPace, withStart } from "../src/logic/videoPlan";
 import { state } from "./session";
 
 /** The first `n` Steps ticked on `day`. */
@@ -193,10 +193,25 @@ describe("videoPace (spec-v2 6.5)", () => {
     expect(videoPace(state({ start: "2026-11-15" }), "2026-11-16").due).toBe(1);
   });
 
-  it("all done, and past the last date", () => {
+  it("all done, and past the last date: only the main Steps are due", () => {
     const start = "2026-11-13";
-    expect(videoPace(state({ start, videos: ticked(40) }), "2026-12-29")).toEqual({ due: 40, ticked: 40, ahead: 0 });
-    expect(videoPace(state({ start, videos: ticked(20) }), "2027-01-10")).toEqual({ due: 40, ticked: 20, ahead: -20 });
+    const main = MAIN_STEPS.length;
+    expect(videoPace(state({ start, videos: ticked(main) }), stepDates(start)[main - 1])).toEqual({ due: main, ticked: main, ahead: 0 });
+    expect(videoPace(state({ start, videos: ticked(20) }), "2027-01-10")).toEqual({ due: main, ticked: 20, ahead: 20 - main });
+  });
+
+  it("finishing every main Step on time is never behind once the extras' dates pass", () => {
+    const start = "2026-11-13";
+    const main = MAIN_STEPS.length;
+    const lastExtraDay = stepDates(start)[STEPS.length - 1];
+    expect(videoPace(state({ start, videos: ticked(main) }), lastExtraDay)).toEqual({ due: main, ticked: main, ahead: 0 });
+  });
+
+  it("an extra ticked does not count toward Pace", () => {
+    const start = "2026-11-13";
+    const main = MAIN_STEPS.length;
+    const videos = { ...ticked(main - 1), [STEPS[main].id]: start };
+    expect(videoPace(state({ start, videos }), stepDates(start)[main - 1])).toEqual({ due: main, ticked: main - 1, ahead: -1 });
   });
 
   it("start null: nothing due; unknown ids are not counted", () => {

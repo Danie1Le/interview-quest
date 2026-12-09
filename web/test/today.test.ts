@@ -3,6 +3,7 @@ import { bossLead, formatDay, isFirstRun, roadmapSubline, stepWhen, subline, war
 import { setSolved } from "../src/logic/neetcode-list";
 import { ROADMAP } from "../src/content/roadmap";
 import { STEPS } from "../src/content/videos";
+import { MAIN_STEPS, stepDates } from "../src/logic/videoPlan";
 import { done, state } from "./session";
 
 // The first `n` Roadmap Lessons as written files, two questions each.
@@ -55,7 +56,13 @@ describe("subline", () => {
     const s = state({ start: "2026-11-13", videos: { "how-to-prepare": "2026-11-12", "delivery-framework": "2026-11-12" } });
     expect(subline(s, "2026-11-13")).toMatch(/^1 ahead: 2 Steps done, 1 due\. /);
     const all = state({ start: "2026-11-13", videos: Object.fromEntries(STEPS.map((x) => [x.id, "2026-11-20"])) });
-    expect(subline(all, "2026-11-20")).toMatch(/^All 40 Steps done\. /);
+    expect(subline(all, "2026-11-20")).toMatch(/^All main Steps done\. /);
+  });
+
+  it("all done with only the main Steps ticked, the extras left, even after the extras' dates", () => {
+    const start = "2026-11-13";
+    const videos = Object.fromEntries(MAIN_STEPS.map((x) => [x.id, start]));
+    expect(subline(state({ start, videos }), stepDates(start)[STEPS.length - 1])).toMatch(/^All main Steps done\. /);
   });
 
   it("shows Pace in every copy: it does not depend on the hosted check", () => {

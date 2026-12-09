@@ -2,7 +2,7 @@
 import { addDays, weekday, type Day } from "./dates";
 import type { LessonRef } from "./lesson";
 import { streak } from "./streak";
-import { tickedSteps, videoPace } from "./videoPlan";
+import { MAIN_STEPS, tickedSteps, videoPace } from "./videoPlan";
 import { STEPS } from "../content/videos";
 import { nextWarmupDue, warmupDue, warmupList, type WarmupItem } from "./warmup";
 import type { StateV2 } from "./state";
@@ -32,7 +32,7 @@ export function bossLead(inSteps: number): string {
 /** The Pace line (spec-v2 6.5), for example "2 behind: 3 Steps done, 5 due." */
 function paceLine(state: StateV2, today: Day): string {
   const { due, ticked, ahead } = videoPace(state, today);
-  if (ticked === STEPS.length) return `All ${STEPS.length} Steps done.`;
+  if (ticked === MAIN_STEPS.length) return "All main Steps done.";
   if (ahead === 0) return `On pace: ${ticked} of ${plural(due, "Step")} due.`;
   return `${Math.abs(ahead)} ${ahead > 0 ? "ahead" : "behind"}: ${plural(ticked, "Step")} done, ${due} due.`;
 }
