@@ -133,7 +133,7 @@ export function levelOf(xp: number): LevelInfo {
 // ---------- Today's quests ----------
 
 export type QuestId = "warmup" | "neetcode" | "step";
-/** `free` = nothing to do today (nothing due, all solved, every Step ticked): it counts as cleared. */
+/** `free` = nothing to do today (nothing due, all solved, every main Step ticked): it counts as cleared. */
 export type QuestStatus = "todo" | "done" | "skipped" | "free";
 
 export interface Quest {
@@ -142,7 +142,7 @@ export interface Quest {
   /** XP on offer while open; XP earned today once done. */
   xp: number;
   progress: { done: number; total: number };
-  /** Step quest: the last Step ticked today (when done) or the next Step. */
+  /** Step quest: the last Step ticked today (when done) or the next Step; once every main Step is ticked (free), the next extra. */
   step?: Step;
 }
 
@@ -155,10 +155,11 @@ export function quests(state: StateV2, written: readonly LessonRef[], today: Day
   if (doneToday.length > 0) {
     const xp = doneToday.length * XP_RULES.lesson;
     step = { id: "step", status: "done", xp, progress: { done: 1, total: 1 }, step: doneToday[doneToday.length - 1] };
-  } else if (next) {
+  } else if (next && !next.extra) {
     step = { id: "step", status: "todo", xp: XP_RULES.lesson, progress: { done: 0, total: 1 }, step: next };
   } else {
-    step = { id: "step", status: "free", xp: 0, progress: { done: 0, total: 0 } };
+    // Every main Step is ticked: a free clear. The next extra, if any, is still offered.
+    step = { id: "step", status: "free", xp: 0, progress: { done: 0, total: 0 }, ...(next && { step: next }) };
   }
 
   const cards = Object.values(state.recall);
@@ -424,11 +425,11 @@ export function stepWeeks(state: StateV2, today: Day): Week[] {
   return weeks;
 }
 
-/** The next boss not yet beaten at or after the next Step, and how many Steps until it (0 = it is next). */
+/** The next main-plan boss not yet beaten at or after the next Step, and how many Steps until it (0 = it is next). Extras have none. */
 export function nextBoss(weeks: readonly Week[]): { node: StepNode; inSteps: number } | null {
   const nodes = weeks.flatMap((w) => w.nodes);
   const here = nodes.find((n) => n.here);
   if (!here) return null;
-  const node = nodes.find((n) => n.boss !== null && n.status !== "done" && n.order >= here.order);
+  const node = nodes.find((n) => n.boss !== null && !n.extra && n.status !== "done" && n.order >= here.order);
   return node ? { node, inSteps: node.order - here.order } : null;
 }

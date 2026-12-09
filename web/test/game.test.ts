@@ -16,6 +16,7 @@ import {
   xpToday,
   type Badge,
   questById,
+  questCleared,
 } from "../src/logic/game";
 import { todayPicks } from "../src/logic/neetcode";
 import { setSolved } from "../src/logic/neetcode-list";
@@ -23,6 +24,7 @@ import { streak } from "../src/logic/streak";
 import { ROADMAP } from "../src/content/roadmap";
 import { lessons } from "../src/content/lessons";
 import { STEPS } from "../src/content/videos";
+import { MAIN_STEPS, finalStep } from "../src/logic/videoPlan";
 import { PHASES, PROBLEM_BY_SLUG } from "../src/data/neetcode";
 import type { StateV2 } from "../src/logic/state";
 import { done, lesson, state } from "./session";
@@ -182,6 +184,20 @@ describe("quests", () => {
   it("Step quest: free once every Step is ticked", () => {
     const s = state({ videos: Object.fromEntries(STEPS.map((x) => [x.id, "2026-11-10"])) });
     expect(questById(quests(s, WRITTEN, MON), "step")).toMatchObject({ status: "free", xp: 0 });
+    expect(questById(quests(s, WRITTEN, MON), "step").step).toBeUndefined();
+  });
+
+  it("Step quest: free once every main Step is ticked, and the next extra is still offered", () => {
+    const s = state({ videos: Object.fromEntries(MAIN_STEPS.map((x) => [x.id, "2026-11-10"])) });
+    const q = questById(quests(s, WRITTEN, MON), "step");
+    expect(q).toMatchObject({ status: "free", xp: 0, step: STEPS[MAIN_STEPS.length] });
+    expect(q.step?.extra).toBe(true);
+    expect(questCleared(q)).toBe(true);
+  });
+
+  it("Step quest: a main Step left keeps it open", () => {
+    const videos = Object.fromEntries(MAIN_STEPS.slice(0, -1).map((x) => [x.id, "2026-11-10"]));
+    expect(questById(quests(state({ videos }), WRITTEN, MON), "step")).toMatchObject({ status: "todo", step: finalStep() });
   });
 
   it("Step quest: finishing a Lesson does not clear it (Lessons are optional reading)", () => {
@@ -424,6 +440,15 @@ describe("stepWeeks and nextBoss (spec 4.4)", () => {
     expect(nextBoss(stepWeeks(state({ start: START, videos: upTo }), MON))?.inSteps).toBe(0);
     const all = Object.fromEntries(STEPS.map((x) => [x.id, MON]));
     expect(nextBoss(stepWeeks(state({ start: START, videos: all }), MON))).toBeNull();
+  });
+
+  it("the final boss is the last next boss: an extra mini-boss never follows it", () => {
+    const beforeFinal = Object.fromEntries(MAIN_STEPS.slice(0, -1).map((x) => [x.id, MON]));
+    expect(nextBoss(stepWeeks(state({ start: START, videos: beforeFinal }), MON))).toMatchObject({ node: { id: finalStep().id }, inSteps: 0 });
+    const mainDone = Object.fromEntries(MAIN_STEPS.map((x) => [x.id, MON]));
+    const weeks = stepWeeks(state({ start: START, videos: mainDone }), MON);
+    expect(weeks.flatMap((w) => w.nodes).some((n) => n.here && n.extra)).toBe(true); // an extra is still next
+    expect(nextBoss(weeks)).toBeNull();
   });
 });
 
