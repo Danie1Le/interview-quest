@@ -129,7 +129,7 @@ Contents, top to bottom:
 7. Subline (muted): pace line (rule 6.5) + streak, e.g. "On pace: 3 of 3 Steps due. 0-day streak."
 8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **Roadmap strip** (7 columns): "Roadmap · k of 40 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last main Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
 
-Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, Phase complete, or every Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day Phase 1 is finished the NeetCode Quest stays on the Phase 1 problems solved that day.
+Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, Phase complete, or every main Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day Phase 1 is finished the NeetCode Quest stays on the Phase 1 problems solved that day.
 
 States:
 
@@ -138,7 +138,7 @@ States:
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
 - **Warm-up skipped**: "Warm-up skipped. N questions still due." with **Do it now** (focus moves there). Skip state is per day (key `interview-quest-v2-warmup-skipped` = today). Skipping changes no recall data.
-- **All Steps done**: h2 "All 40 Steps done", "Video plan complete. Open any Lesson from the Roadmap to re-read it." Warm-up and NeetCode keep working.
+- **All Steps done**: h2 "All main Steps done" once every main Step is ticked (a free clear), "Video plan complete. Open any Lesson from the Roadmap to re-read it." When extras are left it says "Main plan complete. The extras are optional." and offers the next extra under "Optional · Step N: <title>" with its usual buttons. Warm-up and NeetCode keep working.
 - **All NeetCode done** (Phase 2 complete): NeetCode quest says "All 150 solved." Reviews still show.
 - **Sunday**: subline adds "Sunday is a rest day."
 - **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
@@ -191,7 +191,7 @@ Keyboard and a11y: Show answer, Missed it, Got it, Change and Finish are buttons
 
 A world map (#57): each calendar week of the learner's own dates is a world on a vertical path. The Video plan's 40 Steps are grouped by the week their date falls in.
 
-- h1 "Roadmap" (Newsreader). Subline "6 of 40 Steps done." + pace line. Then "You are here: Week N, Step M." and "Next boss in K Steps: Step X, <title>." ("Boss fight next: …" when it is the next Step). All done: "All worlds cleared."
+- h1 "Roadmap" (Newsreader). Subline "6 of 40 Steps done." + pace line. Then "You are here: Week N, Step M." and "Next boss in K Steps: Step X, <title>." ("Boss fight next: …" when it is the next Step). When every main Step is ticked: "All worlds cleared." (plus "The extras are optional." while extras are left), and no next boss: the extras have none.
 - A list of worlds, one per week. Each: world badge on the path (done = ink with a check, current = accent ring, other = muted; hidden under 480 px), panel with h2 "Week N", "k of n" or "Cleared", then the node row and a title list.
   - Node row: circle for a `watch` or `review` Step, diamond for `your-turn` and `redo` Steps (mini-bosses), crown tile for the last main Step (final boss; the extras after it are not). Done = ink fill (check on circles); next = accent ring that pulses with a "You are here" tag; not started = `--control-border` outline. Nodes shrink under 480 px.
   - Each node is a labelled image named "Step N: <title>[, mini-boss | final boss][, done | next]"; the Step row below it holds the Done checkbox and its links.
@@ -417,6 +417,7 @@ Definitions used below:
 - `Day` = local date `"YYYY-MM-DD"`. `addDays(d, n)`, `weekday(d)` (0 = Sunday), `daysBetween(a, b)` = whole days from a to b.
 - `isStudyDay(d)` = `weekday(d) != 0` (Monday to Saturday).
 - The Video plan has 40 Steps (`STEPS.length`) and the Roadmap has 31 Lessons. There is no fixed target date.
+- A Step is an **extra** when `videos.json` marks it `"extra": true`: the harder infrastructure designs at the end of the plan, optional. Every other Step is a **main Step**; extras always come after every main Step (`checkVideos` enforces it, and needs at least one main Step). The **last main Step** is the final boss: the last Step without `extra`, which earns the Final boss Badge and gets the crown. Extras keep their dates, stay on the Roadmap and can be ticked, but do not count toward Pace, "all done", "All worlds cleared" or the next boss. `MAIN_STEPS` (`videoPlan.ts`) is the one list of main Steps.
 - `Lessons` = the 31 entries of `roadmap.json` in order. `written` = the subset with a file.
 
 ### 6.1 Lesson done
@@ -550,19 +551,19 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
 
 ### 6.5 Pace
 
-Shown in every copy, hosted and local. Pace compares the Steps a learner has ticked with the Steps due by today on that learner's own dates.
+Shown in every copy, hosted and local. Pace compares the main Steps a learner has ticked with the main Steps due by today on that learner's own dates. Extras never count, so finishing every main Step on time is never "behind" once the extras' dates pass.
 
 ```
 stepDate(n) = the n-th study day (Monday to Saturday) counting from the Start date as Step 1.
               A Start date on a Sunday begins on the Monday after.
-stepsDue(today) = number of Steps with stepDate(n) <= today   (0..40)
-stepsDone = number of ticked Steps
+stepsDue(today) = number of main Steps with stepDate(n) <= today   (0..34)
+stepsDone = number of ticked main Steps
 delta = stepsDone - stepsDue
 ```
 
 Pace line text:
 
-- `stepsDone == 40`: "All 40 Steps done."
+- `stepsDone == 34` (every main Step): "All main Steps done."
 - `delta == 0`: "On pace: <done> of <due> Steps due."
 - `delta > 0`: "<delta> ahead: <done> Steps done, <due> due."
 - `delta < 0`: "<-delta> behind: <done> Steps done, <due> due."

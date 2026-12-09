@@ -11,7 +11,7 @@ export interface Step {
   links: LinkRef[];
   /** Related Lesson ids: optional reading. */
   lessons: string[];
-  /** An extra Step after the main plan: the harder designs. Pace counts it; the final boss is the last main Step. */
+  /** An extra Step after the main plan: the harder designs. Pace and the all-done states skip it; the final boss is the last main Step. */
   extra?: boolean;
 }
 

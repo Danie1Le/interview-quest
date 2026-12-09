@@ -5,7 +5,7 @@ A study tool for CS students preparing for interviews: it teaches system design 
 ## System design plan
 
 **Video plan**:
-The whole system design path: 40 Steps in a fixed order, the same for everyone, easiest designs first. The last six Steps are extras: the harder infrastructure designs (rate limiter, Top-K). Pace counts them, but the final boss is the last main Step. Each learner follows it on their own dates.
+The whole system design path: 40 Steps in a fixed order, the same for everyone, easiest designs first. The last six Steps are extras: the harder infrastructure designs (rate limiter, Top-K). Pace, the all-done states and the next boss count only the main Steps, and the final boss is the last main Step. Each learner follows it on their own dates.
 _Avoid_: Curriculum, course, syllabus, schedule
 
 **Step**:
