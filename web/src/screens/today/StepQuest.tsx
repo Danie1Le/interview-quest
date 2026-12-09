@@ -1,6 +1,5 @@
 import { useRef, type MouseEvent } from "react";
 import { useStore } from "../../StateProvider";
-import { STEPS } from "../../content/videos";
 import type { Day } from "../../logic/dates";
 import type { Quest, StepNode, Week } from "../../logic/game";
 import { stepWhen } from "../../logic/today";
@@ -75,10 +74,20 @@ export function StepQuest({
   };
 
   const n = nodes.find((x) => x.id === quest.step?.id);
-  if (!n) {
+  if (!n || quest.status === "free") {
     return (
-      <QuestCard quest={quest} Icon={PlayIcon} label="Step quest" heading={`All ${STEPS.length} Steps done`} headingRef={headingRef} status="Free clear">
-        <p className="m-0 text-muted">Video plan complete. Open any Lesson from the Roadmap to re-read it.</p>
+      <QuestCard quest={quest} Icon={PlayIcon} label="Step quest" heading="All main Steps done" headingRef={headingRef} status="Free clear">
+        <p className="m-0 text-muted">
+          {n ? "Main plan complete. The extras are optional." : "Video plan complete."} Open any Lesson from the Roadmap to re-read it.
+        </p>
+        {n && (
+          <section aria-label={`Optional extra: Step ${n.order}`} className="mt-4 border-t border-border pt-4">
+            <p className="m-0 mb-2 font-medium tabular-nums">
+              Optional · Step {n.order}: {n.title}
+            </p>
+            <StepBody n={n} today={today} onTick={onTick} onGo={onGo} />
+          </section>
+        )}
         <p className="mt-3 mb-0">
           <a href="#/roadmap" className={link}>
             Open the Roadmap

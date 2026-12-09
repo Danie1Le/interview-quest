@@ -1,6 +1,6 @@
 # interview-quest
 
-Interview Quest is a free study app for CS students getting ready for software engineering interviews. For system design it follows a 27-Step Video plan built on free Hello Interview videos, with design-it-yourself days before each mock and a whiteboard to draw on. For coding it keeps a NeetCode checklist: Blind 75 without the Hards first, then NeetCode 150. Thirty-one optional reading Lessons, adapted from the [system-design-primer](https://github.com/donnemartin/system-design-primer), sit behind the videos.
+Interview Quest is a free study app for CS students getting ready for software engineering interviews. For system design it follows a 40-Step Video plan built on free Hello Interview videos, with design-it-yourself days before each mock and a whiteboard to draw on. It is beginner-first: product designs like Bitly, Twitter and Yelp come early, each long mock is split over two days, and the harder infrastructure designs (rate limiter, Top-K) come last as extras. For coding it keeps a NeetCode checklist: Blind 75 without the Hards first, then NeetCode 150. Thirty-one optional reading Lessons, adapted from the [system-design-primer](https://github.com/donnemartin/system-design-primer), sit behind the videos.
 
 Use it at https://danie1le.github.io/interview-quest/
 

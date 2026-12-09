@@ -3,8 +3,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { checkVideos, readRoadmap } from "../src/content/load";
-import { STEPS, type Step } from "../src/content/videos";
-import { boardHref, mainLink, nextStep, otherLinks, setStart, stepDates, tick, untick, videoPace, withStart } from "../src/logic/videoPlan";
+import { STEP_IDS, STEPS, type Step } from "../src/content/videos";
+import { MAIN_STEPS, boardHref, finalStep, mainLink, nextStep, otherLinks, setStart, stepDates, tick, untick, videoPace, withStart } from "../src/logic/videoPlan";
 import { state } from "./session";
 
 /** The first `n` Steps ticked on `day`. */
@@ -15,14 +15,50 @@ const roadmap = readRoadmap(path.join(content, "roadmap.json"));
 const rawVideos = () => JSON.parse(fs.readFileSync(path.join(content, "videos.json"), "utf8"));
 
 describe("content/videos.json", () => {
-  it("has the 27 Steps in spec order, and passes the content check", () => {
-    expect(STEPS).toHaveLength(27);
+  it("has the 40 Steps in beginner-first order, and passes the content check", () => {
+    expect(STEPS).toHaveLength(40);
     expect(STEPS[0]).toMatchObject({ id: "how-to-prepare", kind: "watch", lessons: ["interview-approach"] });
     expect(STEPS[7]).toMatchObject({ id: "bitly-your-turn", kind: "your-turn", links: [] });
-    expect(STEPS[24]).toMatchObject({ kind: "redo", title: "Redo Bitly from memory, out loud, 40-minute timer" });
-    expect(STEPS[26]).toMatchObject({ kind: "review", lessons: ["mock-interview"] });
-    expect(new Set(STEPS.map((s) => s.id)).size).toBe(27);
+    expect(STEPS[10]).toMatchObject({ id: "twitter-your-turn", kind: "your-turn", lessons: ["twitter-timeline-search"] });
+    expect(STEPS[12]).toMatchObject({ id: "news-feed-your-turn", kind: "your-turn" });
+    expect(STEPS[14]).toMatchObject({ id: "scaling-reads", kind: "watch" });
+    expect(STEPS[31]).toMatchObject({ id: "bitly-redo", kind: "redo", title: "Redo Bitly from memory, out loud, 40-minute timer" });
+    expect(STEPS[33]).toMatchObject({ kind: "review", lessons: ["mock-interview"] });
+    expect(new Set(STEPS.map((s) => s.id)).size).toBe(40);
     expect(checkVideos(rawVideos(), roadmap)).toEqual([]);
+  });
+
+  it("tallies 28 watch, 9 your-turn, 2 redo and 1 review Steps", () => {
+    const tally = (k: string) => STEPS.filter((s) => s.kind === k).length;
+    expect(["watch", "your-turn", "redo", "review"].map(tally)).toEqual([28, 9, 2, 1]);
+  });
+
+  it("ends with the harder infrastructure designs as extras, each long mock split into two halves", () => {
+    const extras = STEPS.slice(MAIN_STEPS.length);
+    expect(extras.map((s) => s.id)).toEqual([
+      "rate-limiter-your-turn",
+      "rate-limiter-mock",
+      "rate-limiter-mock-2",
+      "top-k-your-turn",
+      "top-k-mock",
+      "top-k-mock-2",
+    ]);
+    expect(extras.every((s) => s.extra === true && s.title.startsWith("Extra: "))).toBe(true);
+    expect(MAIN_STEPS.some((s) => s.extra || s.title.startsWith("Extra"))).toBe(false);
+    expect(STEPS[35].title).toBe("Extra: Rate limiter mock, first half");
+    expect(STEPS[36].links).toEqual(STEPS[35].links);
+    expect(STEPS[39].links).toEqual(STEPS[38].links);
+  });
+
+  it("keeps every Step id of the 27-Step plan, so earlier ticks still count", () => {
+    const old = [
+      "how-to-prepare", "delivery-framework", "levels-and-estimation", "api-design", "data-modeling", "database-indexes",
+      "caching", "bitly-your-turn", "bitly-mock-1", "bitly-mock-2", "scaling-reads", "sharding-consistent-hashing",
+      "cap-theorem", "message-queues", "rest-graphql-grpc", "yelp-your-turn", "yelp-mock-1", "yelp-mock-2",
+      "rate-limiter-your-turn", "rate-limiter-mock", "top-k-your-turn", "top-k-mock", "news-feed-your-turn",
+      "news-feed-mock", "bitly-redo", "yelp-redo", "delivery-framework-review",
+    ];
+    expect(old.filter((id) => !STEP_IDS.has(id))).toEqual([]);
   });
 });
 
@@ -39,6 +75,22 @@ describe("checkVideos", () => {
   it("rejects a file without a steps array", () => {
     expect(checkVideos({}, roadmap)).toEqual(["expected { steps: [...] }"]);
     expect(checkVideos([], roadmap)).toEqual(["expected { steps: [...] }"]);
+  });
+
+  it("extra is an optional boolean, and every extra comes after every main Step", () => {
+    const steps = [step({ id: "a" }), step({ id: "b", extra: true }), step({ id: "c" }), step({ id: "d", extra: "yes" }), step({ id: "e", extra: true })];
+    expect(checkVideos({ steps }, roadmap)).toEqual([
+      'Step 3: main Step "c" comes after an extra Step',
+      "Step 4: extra must be true or false",
+      'Step 4: main Step "d" comes after an extra Step',
+    ]);
+    expect(checkVideos({ steps: [step({ id: "a", extra: false }), step({ id: "b", extra: true })] }, roadmap)).toEqual([]);
+  });
+
+  it("needs at least one main Step, since the final boss is the last one", () => {
+    const msg = "needs at least one main Step (not an extra)";
+    expect(checkVideos({ steps: [step({ id: "a", extra: true }), step({ id: "b", extra: true })] }, roadmap)).toEqual([msg]);
+    expect(checkVideos({ steps: [] }, roadmap)).toEqual([msg]);
   });
 
   it("reports each bad Step by position", () => {
@@ -66,12 +118,20 @@ describe("checkVideos", () => {
   });
 });
 
+describe("finalStep", () => {
+  it("is the last main Step, not an extra", () => {
+    expect(finalStep()).toBe(MAIN_STEPS[MAIN_STEPS.length - 1]);
+    expect(finalStep().extra).toBeUndefined();
+    expect(finalStep().id).toBe("delivery-framework-review");
+  });
+});
+
 describe("stepDates", () => {
-  it("Fri 2026-11-13 start: Step 3 on Mon 11-16, Step 27 on Mon 12-14, never a Sunday", () => {
+  it("Fri 2026-11-13 start: Step 3 on Mon 11-16, Step 40 on Tue 12-29, never a Sunday", () => {
     const d = stepDates("2026-11-13");
-    expect(d).toHaveLength(27);
+    expect(d).toHaveLength(40);
     expect(d.slice(0, 3)).toEqual(["2026-11-13", "2026-11-14", "2026-11-16"]);
-    expect(d[26]).toBe("2026-12-14");
+    expect(d[39]).toBe("2026-12-29");
     expect(d).not.toContain("2026-11-15");
     expect(d).not.toContain("2026-11-22");
   });
@@ -94,7 +154,7 @@ describe("nextStep", () => {
   });
 
   it("is null with all done, and ignores ticks for unknown ids", () => {
-    expect(nextStep(state({ videos: ticked(27) }))).toBeNull();
+    expect(nextStep(state({ videos: ticked(40) }))).toBeNull();
     expect(nextStep(state({ videos: { "not-a-step": "2026-11-13" } }))).toBe(STEPS[0]);
   });
 });
@@ -140,10 +200,25 @@ describe("videoPace (spec-v2 6.5)", () => {
     expect(videoPace(state({ start: "2026-11-15" }), "2026-11-16").due).toBe(1);
   });
 
-  it("all done, and past the last date", () => {
+  it("all done, and past the last date: only the main Steps are due", () => {
     const start = "2026-11-13";
-    expect(videoPace(state({ start, videos: ticked(27) }), "2026-12-14")).toEqual({ due: 27, ticked: 27, ahead: 0 });
-    expect(videoPace(state({ start, videos: ticked(20) }), "2027-01-10")).toEqual({ due: 27, ticked: 20, ahead: -7 });
+    const main = MAIN_STEPS.length;
+    expect(videoPace(state({ start, videos: ticked(main) }), stepDates(start)[main - 1])).toEqual({ due: main, ticked: main, ahead: 0 });
+    expect(videoPace(state({ start, videos: ticked(20) }), "2027-01-10")).toEqual({ due: main, ticked: 20, ahead: 20 - main });
+  });
+
+  it("finishing every main Step on time is never behind once the extras' dates pass", () => {
+    const start = "2026-11-13";
+    const main = MAIN_STEPS.length;
+    const lastExtraDay = stepDates(start)[STEPS.length - 1];
+    expect(videoPace(state({ start, videos: ticked(main) }), lastExtraDay)).toEqual({ due: main, ticked: main, ahead: 0 });
+  });
+
+  it("an extra ticked does not count toward Pace", () => {
+    const start = "2026-11-13";
+    const main = MAIN_STEPS.length;
+    const videos = { ...ticked(main - 1), [STEPS[main].id]: start };
+    expect(videoPace(state({ start, videos }), stepDates(start)[main - 1])).toEqual({ due: main, ticked: main - 1, ahead: -1 });
   });
 
   it("start null: nothing due; unknown ids are not counted", () => {

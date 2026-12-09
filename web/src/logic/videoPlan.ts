@@ -13,6 +13,14 @@ export function stepDates(start: Day): Day[] {
   return out;
 }
 
+/** The main Steps: every Step but the extras. Pace, the all-done states and the bosses count these only. */
+export const MAIN_STEPS: readonly Step[] = STEPS.filter((s) => !s.extra);
+
+/** The final boss: the last main Step. The extras after it don't move it. */
+export function finalStep(): Step {
+  return MAIN_STEPS[MAIN_STEPS.length - 1]; // checkVideos guarantees at least one main Step
+}
+
 /** Ticked Steps, in Step order. Ticks for ids no longer in the plan are ignored. */
 export function tickedSteps(state: StateV2): Step[] {
   return STEPS.filter((s) => state.videos[s.id] !== undefined);
@@ -36,17 +44,17 @@ export function untick(state: StateV2, id: string): StateV2 {
   return { ...state, videos };
 }
 
-/** Pace: Steps ticked against Steps due. `ahead` is ticked minus due; negative means behind. */
+/** Pace: main Steps ticked against main Steps due. `ahead` is ticked minus due; negative means behind. */
 export interface VideoPace {
   due: number;
   ticked: number;
   ahead: number;
 }
 
-/** Pace (spec-v2 6.5): Steps dated today or earlier are due. No start date yet: nothing is due. */
+/** Pace (spec-v2 6.5): main Steps dated today or earlier are due; extras never count. No start date yet: nothing is due. */
 export function videoPace(state: StateV2, today: Day): VideoPace {
-  const ticked = tickedSteps(state).length;
-  const due = state.start === null ? 0 : stepDates(state.start).filter((d) => d <= today).length;
+  const ticked = MAIN_STEPS.filter((s) => state.videos[s.id] !== undefined).length;
+  const due = state.start === null ? 0 : stepDates(state.start).slice(0, MAIN_STEPS.length).filter((d) => d <= today).length;
   return { due, ticked, ahead: ticked - due };
 }
 

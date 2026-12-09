@@ -1,5 +1,5 @@
 // Roadmap (spec 4.4): the Video plan as a day-by-day timeline, one world per calendar week of the learner's
-// dates. Design and redo Steps are mini-bosses, the last Step is the final boss. Steps are never locked: each
+// dates. Design and redo Steps are mini-bosses, the last main Step is the final boss. Steps are never locked: each
 // can be ticked or unticked in place. Below it, the Lessons world map as optional reading.
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { lessons } from "../content/lessons";
@@ -260,6 +260,7 @@ export function Roadmap() {
   const current = weeks.find((w) => w.status === "current");
   const here = weeks.flatMap((w) => w.nodes).find((n) => n.here);
   const boss = nextBoss(weeks);
+  const mainDone = !here || here.extra === true; // only extras are left
   const rowRef = useRef<HTMLLIElement | null>(null);
 
   // Bring the week with the next Step into view once, on open (no scroll when already visible).
@@ -278,13 +279,13 @@ export function Roadmap() {
         Roadmap
       </h1>
       <p className="mt-2 mb-0 text-muted tabular-nums">{roadmapSubline(state, today)}</p>
-      {current && here && (
+      {current && here && !mainDone && (
         <p className="mt-1 mb-0 text-muted tabular-nums">
           You are here: <span className="text-text">Week {current.n}, Step {here.order}</span>.{" "}
           {boss && `${bossLead(boss.inSteps)}Step ${boss.node.order}, ${boss.node.title}.`}
         </p>
       )}
-      {!here && <p className="mt-1 mb-0 font-medium">All worlds cleared.</p>}
+      {mainDone && <p className="mt-1 mb-0 font-medium">All worlds cleared.{here && " The extras are optional."}</p>}
       <ol aria-label="Video plan by week" className="mt-8 mb-0 list-none p-0">
         {weeks.map((w, i) => (
           <WeekRow
