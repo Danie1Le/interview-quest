@@ -34,7 +34,7 @@ describe("content/videos.json", () => {
   });
 
   it("ends with the harder infrastructure designs as extras, each long mock split into two halves", () => {
-    const extras = STEPS.slice(34);
+    const extras = STEPS.slice(MAIN_STEPS.length);
     expect(extras.map((s) => s.id)).toEqual([
       "rate-limiter-your-turn",
       "rate-limiter-mock",
@@ -44,7 +44,7 @@ describe("content/videos.json", () => {
       "top-k-mock-2",
     ]);
     expect(extras.every((s) => s.extra === true && s.title.startsWith("Extra: "))).toBe(true);
-    expect(STEPS.slice(0, 34).some((s) => s.extra || s.title.startsWith("Extra"))).toBe(false);
+    expect(MAIN_STEPS.some((s) => s.extra || s.title.startsWith("Extra"))).toBe(false);
     expect(STEPS[35].title).toBe("Extra: Rate limiter mock, first half");
     expect(STEPS[36].links).toEqual(STEPS[35].links);
     expect(STEPS[39].links).toEqual(STEPS[38].links);
@@ -87,6 +87,12 @@ describe("checkVideos", () => {
     expect(checkVideos({ steps: [step({ id: "a", extra: false }), step({ id: "b", extra: true })] }, roadmap)).toEqual([]);
   });
 
+  it("needs at least one main Step, since the final boss is the last one", () => {
+    const msg = "needs at least one main Step (not an extra)";
+    expect(checkVideos({ steps: [step({ id: "a", extra: true }), step({ id: "b", extra: true })] }, roadmap)).toEqual([msg]);
+    expect(checkVideos({ steps: [] }, roadmap)).toEqual([msg]);
+  });
+
   it("reports each bad Step by position", () => {
     const steps = [
       step(),
@@ -113,8 +119,9 @@ describe("checkVideos", () => {
 });
 
 describe("finalStep", () => {
-  it("is the last main Step, Step 34, not an extra", () => {
-    expect(finalStep()).toBe(STEPS[33]);
+  it("is the last main Step, not an extra", () => {
+    expect(finalStep()).toBe(MAIN_STEPS[MAIN_STEPS.length - 1]);
+    expect(finalStep().extra).toBeUndefined();
     expect(finalStep().id).toBe("delivery-framework-review");
   });
 });

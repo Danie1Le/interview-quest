@@ -332,12 +332,12 @@ describe("badges", () => {
     expect(b["final-boss"].earned).toBe(false);
   });
 
-  it("first step from any ticked Step, final boss from Step 34, the last main Step, with the extras unticked", () => {
+  it("first step from any ticked Step, final boss from the last main Step, with the extras unticked", () => {
     const first = byId(badges(state({ videos: { [STEPS[3].id]: MON } })));
     expect(first["first-step"].earned).toBe(true);
     expect(first["final-boss"].earned).toBe(false);
-    const step34 = byId(badges(state({ videos: { "delivery-framework-review": MON } })));
-    expect(step34["final-boss"].earned).toBe(true);
+    const lastMain = byId(badges(state({ videos: { [finalStep().id]: MON } })));
+    expect(lastMain["final-boss"].earned).toBe(true);
     const lastExtra = byId(badges(state({ videos: { [STEPS[STEPS.length - 1].id]: MON } })));
     expect(lastExtra["final-boss"].earned).toBe(false);
   });
@@ -412,10 +412,10 @@ describe("stepWeeks and nextBoss (spec 4.4)", () => {
     expect(nodes(state(), MON)[0].date).toBe(MON);
   });
 
-  it("design and redo Steps are mini-bosses, Step 34 (the last main Step) the final boss", () => {
+  it("design and redo Steps are mini-bosses, the last main Step the final boss", () => {
     for (const n of nodes(state({ start: START }))) {
       const board = n.kind === "your-turn" || n.kind === "redo";
-      expect(n.boss).toBe(n.order === 34 ? "final" : board ? "mini" : null);
+      expect(n.boss).toBe(n.id === finalStep().id ? "final" : board ? "mini" : null);
     }
   });
 
