@@ -5,7 +5,7 @@ A study tool for CS students preparing for interviews: it teaches system design 
 ## System design plan
 
 **Video plan**:
-The whole system design path: 27 Steps in a fixed order, the same for everyone. Each learner follows it on their own dates.
+The whole system design path: 40 Steps in a fixed order, the same for everyone, easiest designs first. The last six Steps are extras: the harder infrastructure designs (rate limiter, Top-K). Pace counts them, but the final boss is the last main Step. Each learner follows it on their own dates.
 _Avoid_: Curriculum, course, syllabus, schedule
 
 **Step**:
@@ -115,10 +115,10 @@ Every Quest of the day is done or a free clear. A skipped Warm-up does not count
 _Avoid_: Perfect day
 
 **Badge**:
-One of 22 trophies for milestones (the first and last Step, Stages, streaks, solve counts, habits). Once earned it stays earned.
+One of 22 trophies for milestones (the first and last main Step, Stages, streaks, solve counts, habits). Once earned it stays earned.
 _Avoid_: Achievement, trophy (the shelf holds Badges)
 
 **World**:
-A week shown on the Roadmap's world map. Design and redo Steps are mini-bosses; the last Step is the final boss.
+A week shown on the Roadmap's world map. Design and redo Steps are mini-bosses; the last main Step (not an extra) is the final boss.
 _Avoid_: Level (that word is for XP)
 

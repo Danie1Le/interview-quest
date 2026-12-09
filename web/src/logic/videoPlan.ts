@@ -13,6 +13,11 @@ export function stepDates(start: Day): Day[] {
   return out;
 }
 
+/** The final boss: the last main Step. The extras after it don't move it. */
+export function finalStep(): Step {
+  return STEPS.findLast((s) => !s.extra)!;
+}
+
 /** Ticked Steps, in Step order. Ticks for ids no longer in the plan are ignored. */
 export function tickedSteps(state: StateV2): Step[] {
   return STEPS.filter((s) => state.videos[s.id] !== undefined);

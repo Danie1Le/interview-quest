@@ -128,10 +128,11 @@ export function checkVideos(raw: unknown, roadmap: readonly RoadmapEntry[]): str
   const lessonIds = new Set(roadmap.map((e) => e.id));
   const seen = new Set<string>();
   const errors: string[] = [];
+  let afterExtra = false;
   raw.steps.forEach((s: unknown, i) => {
     const err = (m: string) => errors.push(`Step ${i + 1}: ${m}`);
     if (!isRecord(s)) return err("must be an object");
-    const { id, kind, title, links, lessons } = s;
+    const { id, kind, title, links, lessons, extra } = s;
     if (typeof id !== "string" || !ID_RE.test(id)) err(`id ${JSON.stringify(id)} is not kebab-case`);
     else if (seen.has(id)) err(`duplicate id "${id}"`);
     else seen.add(id);
@@ -147,6 +148,9 @@ export function checkVideos(raw: unknown, roadmap: readonly RoadmapEntry[]): str
     else if (!board && links.length === 0) err(`a ${kind} Step needs at least one link`);
     if (!Array.isArray(lessons)) err("lessons must be an array of Lesson ids");
     else for (const l of lessons) if (!lessonIds.has(l)) err(`Lesson ${JSON.stringify(l)} is not in content/roadmap.json`);
+    if (extra !== undefined && typeof extra !== "boolean") err("extra must be true or false");
+    if (extra === true) afterExtra = true;
+    else if (afterExtra) err(`main Step ${JSON.stringify(id)} comes after an extra Step`);
   });
   return errors;
 }

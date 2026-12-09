@@ -1,5 +1,5 @@
 // Roadmap (spec 4.4): the Video plan as a day-by-day timeline, one world per calendar week of the learner's
-// dates. Design and redo Steps are mini-bosses, the last Step is the final boss. Steps are never locked: each
+// dates. Design and redo Steps are mini-bosses, the last main Step is the final boss. Steps are never locked: each
 // can be ticked or unticked in place. Below it, the Lessons world map as optional reading.
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { lessons } from "../content/lessons";

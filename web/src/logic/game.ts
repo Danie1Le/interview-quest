@@ -9,7 +9,7 @@ import type { StateV2 } from "./state";
 import { hasBoard, type LessonKind } from "../content/types";
 import { STEPS, type Step } from "../content/videos";
 import { ROADMAP } from "../content/roadmap";
-import { nextStep, stepDates, tickedSteps } from "./videoPlan";
+import { finalStep, nextStep, stepDates, tickedSteps } from "./videoPlan";
 import { PHASES, PROBLEM_BY_SLUG, type Difficulty, type Problem } from "../data/neetcode";
 
 // ---------- XP ----------
@@ -265,7 +265,7 @@ export function longestStreak(state: StateV2): number {
 const STREAK_BADGES = [3, 7, 14];
 const SOLVED_BADGES = [50, 100, 150];
 
-/** The 22 badges: first Step, 8 Stages (optional reading), final boss (the last Step), 3 streaks, first Hard, 3 solve counts, Blind 75, 4 habits. */
+/** The 22 badges: first Step, 8 Stages (optional reading), final boss (the last main Step), 3 streaks, first Hard, 3 solve counts, Blind 75, 4 habits. */
 export function badges(state: StateV2): Badge[] {
   const out: Badge[] = [];
   out.push({ id: "first-step", name: "First step", desc: "Tick your first Step", earned: tickedSteps(state).length >= 1, group: "roadmap" });
@@ -280,8 +280,7 @@ export function badges(state: StateV2): Badge[] {
       progress: { done, total: s.lessons.length },
     });
   }
-  const lastStep = STEPS[STEPS.length - 1].id;
-  out.push({ id: "final-boss", name: "Final boss", desc: "Tick the last Step", earned: state.videos[lastStep] !== undefined, group: "roadmap" });
+  out.push({ id: "final-boss", name: "Final boss", desc: "Tick the last main Step", earned: state.videos[finalStep().id] !== undefined, group: "roadmap" });
 
   // Longest run, so a streak badge stays earned after the streak breaks.
   const best = longestStreak(state);
@@ -379,7 +378,7 @@ export function worldMap(state: StateV2, written: readonly MapLesson[]): World[]
 export interface StepNode extends Step {
   order: number;
   date: Day;
-  /** Design and redo Steps are mini-bosses; the last Step is the final boss. */
+  /** Design and redo Steps are mini-bosses; the last main Step is the final boss. */
   boss: Boss;
   status: "done" | "next" | "todo";
   /** The next Step (the first unticked one): "You are here". */
@@ -401,13 +400,14 @@ export function stepWeeks(state: StateV2, today: Day): Week[] {
   const dates = stepDates(state.start ?? today);
   const nextId = nextStep(state)?.id ?? null;
   const weeks: Week[] = [];
+  const finalId = finalStep().id;
   STEPS.forEach((s, i) => {
     const done = state.videos[s.id] !== undefined;
     const node: StepNode = {
       ...s,
       order: i + 1,
       date: dates[i],
-      boss: i === STEPS.length - 1 ? "final" : hasBoard(s.kind) ? "mini" : null,
+      boss: s.id === finalId ? "final" : hasBoard(s.kind) ? "mini" : null,
       status: done ? "done" : s.id === nextId ? "next" : "todo",
       here: s.id === nextId,
     };
