@@ -83,7 +83,7 @@ export function StepQuest({
         {n && (
           <section aria-label={`Optional extra: Step ${n.order}`} className="mt-4 border-t border-border pt-4">
             <p className="m-0 mb-2 font-medium tabular-nums">
-              Optional · Step {n.order}: {n.title}
+              Optional Â· Step {n.order}: {n.title}
             </p>
             <StepBody n={n} today={today} onTick={onTick} onGo={onGo} />
           </section>
