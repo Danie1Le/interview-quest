@@ -5,10 +5,12 @@ import {
   fillBudget,
   lastSolve,
   markReviewed,
+  reviewedNotShaky,
   reviewQueue,
   todayPicks,
 } from "../src/logic/neetcode";
 import { PHASES, PROBLEMS } from "../src/data/neetcode";
+import { setShaky } from "../src/logic/neetcode-list";
 import type { StateV2 } from "../src/logic/state";
 import { state } from "./session";
 
@@ -154,5 +156,23 @@ describe("reviewQueue (spec 6.4)", () => {
     const before = PHASES[0].problems.slice(0, 5);
     const s = seeded({ shaky: Object.fromEntries([...before].reverse().map((p) => [p.slug, true as const])) });
     expect(reviewQueue(s, MON)).toEqual(before.slice(0, 3));
+  });
+});
+
+describe("reviewedNotShaky (spec 6.4)", () => {
+  const X = "binary-search";
+  const start = () => state({ solved: { p1: {}, p2: { [X]: "2026-11-10" } }, shaky: { [X]: true } });
+
+  it("logs the review, clears Shaky, and the problem never returns", () => {
+    const s = reviewedNotShaky(start(), X, "2026-11-12");
+    expect(s.shaky[X]).toBeUndefined();
+    expect(s.reviews).toEqual([{ slug: X, date: "2026-11-12" }]);
+    for (const d of ["2026-11-12", "2026-11-15", "2026-12-30"]) expect(reviewQueue(s, d)).toEqual([]);
+  });
+
+  it("flagging Shaky again brings it back as normal, 3 days after the review", () => {
+    const s = setShaky(reviewedNotShaky(start(), X, "2026-11-12"), X, true);
+    expect(reviewQueue(s, "2026-11-14")).toEqual([]);
+    expect(reviewQueue(s, "2026-11-15").map((p) => p.slug)).toEqual([X]);
   });
 });

@@ -1,5 +1,6 @@
 // NeetCode daily pick and Shaky reviews (spec 6.4), kept from v1 `quest` and `reviewQueue`.
 import { daysBetween, weekday, type Day } from "./dates";
+import { setShaky } from "./neetcode-list";
 import type { SolvedMap, StateV2 } from "./state";
 import { PHASES, POINTS, PROBLEMS, type Phase, type Problem } from "../data/neetcode";
 
@@ -66,4 +67,9 @@ export function reviewQueue(state: StateV2, today: Day): Problem[] {
 /** Reviewed button: append `{slug, date: today}` to `reviews`. */
 export function markReviewed(state: StateV2, slug: string, today: Day): StateV2 {
   return { ...state, reviews: [...state.reviews, { slug, date: today }] };
+}
+
+/** Shaky toggle on a review row: log the review, then clear Shaky so the problem leaves the queue for good. */
+export function reviewedNotShaky(state: StateV2, slug: string, today: Day): StateV2 {
+  return setShaky(markReviewed(state, slug, today), slug, false);
 }

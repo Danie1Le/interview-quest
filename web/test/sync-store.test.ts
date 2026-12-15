@@ -6,7 +6,7 @@ import { STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { BOARDS_KEY, loadBoards, type Shape } from "../src/logic/whiteboard";
 import { mergeSync } from "../src/logic/sync";
 import { markSolvedBefore, setSolved, setShaky } from "../src/logic/neetcode-list";
-import { markReviewed } from "../src/logic/neetcode";
+import { markReviewed, reviewedNotShaky } from "../src/logic/neetcode";
 import { tick, untick } from "../src/logic/videoPlan";
 import { SLUGS } from "../src/data/neetcode";
 import { addDays } from "../src/logic/dates";
@@ -70,6 +70,17 @@ describe("the store records a change time for every kind of change", () => {
       "recall/dns#ttl": 20_005,
     });
     expect(saved()).toEqual(changed());
+  });
+
+  it("the Shaky toggle on a review row stamps the Shaky removal and the review, and both survive a merge with an older device", () => {
+    const { clock, store, changed } = setup({ shaky: { [SLUG]: true }, changed: { [`shaky/${SLUG}`]: 100 } });
+    const olderDevice = JSON.parse(JSON.stringify(store.syncData().state));
+    clock.now = 9_000;
+    store.update((s) => reviewedNotShaky(s, SLUG, "2026-11-04"));
+    expect(changed()).toEqual({ [`shaky/${SLUG}`]: 9_000, [`reviews/${SLUG}/2026-11-04`]: 9_000 });
+    const merged = mergeSync(store.syncData(), olderDevice, clock.now)!.state;
+    expect(merged.shaky).toEqual({});
+    expect(merged.reviews).toEqual([{ slug: SLUG, date: "2026-11-04" }]);
   });
 
   it("an entry whose value did not change keeps its time", () => {
