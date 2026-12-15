@@ -44,9 +44,9 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
   const reviews = reviewQueue(state, today);
   const solved = phase.problems.filter((p) => done[p.slug]).length;
 
-  const review = (p: Problem, keepShaky = true) => {
-    store.update((s) => (keepShaky ? markReviewed(s, p.slug, today) : reviewedNotShaky(s, p.slug, today)));
-    onStatus(keepShaky ? `Reviewed ${p.name}.` : `Reviewed ${p.name}. No longer Shaky.`);
+  const review = (p: Problem, mark: typeof markReviewed, status: string) => {
+    store.update((s) => mark(s, p.slug, today));
+    onStatus(status);
     headingRef.current?.focus(); // the row and its button are gone
   };
 
@@ -103,10 +103,20 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
               <li key={p.slug} className={`${row} flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5`}>
                 <ProblemLink p={p} />
                 <span className="flex flex-wrap items-center gap-2">
-                  <button type="button" className={secondary} aria-label={`Reviewed: ${p.name}`} onClick={() => review(p)}>
+                  <button
+                    type="button"
+                    className={secondary}
+                    aria-label={`Reviewed: ${p.name}`}
+                    onClick={() => review(p, markReviewed, `Reviewed ${p.name}.`)}
+                  >
                     Reviewed
                   </button>
-                  <ShakyButton name={p.name} shaky canShaky onShaky={() => review(p, false)} />
+                  <ShakyButton
+                    name={p.name}
+                    shaky
+                    canShaky
+                    onShaky={() => review(p, reviewedNotShaky, `Reviewed ${p.name}. No longer Shaky.`)}
+                  />
                 </span>
               </li>
             ))}
