@@ -117,6 +117,12 @@ export function NeetCode() {
     (id ? document.getElementById(id) : null) ?? todayHeading.current?.focus();
   }, [picks.length]);
 
+  // A review row and its button are gone after the click; keep keyboard focus on the Today heading.
+  const review = (mark: typeof markReviewed, slug: string) => {
+    store.update((s) => mark(s, slug, today));
+    todayHeading.current?.focus();
+  };
+
   const row = (p: Problem, ph: PhaseId, idPrefix: string) => (
     <ProblemRow
       key={p.slug}
@@ -182,7 +188,7 @@ export function NeetCode() {
                 className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border py-3 first:border-t-0"
               >
                 <span>{p.name}</span>
-                <span className="flex items-center gap-3">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <a
                     href={p.url}
                     target="_blank"
@@ -194,13 +200,13 @@ export function NeetCode() {
                   </a>
                   <button
                     type="button"
-                    onClick={() => store.update((s) => markReviewed(s, p.slug, today))}
+                    onClick={() => review(markReviewed, p.slug)}
                     aria-label={`Reviewed: ${p.name}`}
                     className="h-10 cursor-pointer rounded-full border border-control-border bg-ground px-5 font-medium text-text"
                   >
                     Reviewed
                   </button>
-                  <ShakyButton name={p.name} shaky canShaky onShaky={() => store.update((s) => reviewedNotShaky(s, p.slug, today))} />
+                  <ShakyButton name={p.name} shaky canShaky onShaky={() => review(reviewedNotShaky, p.slug)} />
                 </span>
               </li>
             ))}
