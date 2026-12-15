@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { dayOf } from "../logic/dates";
-import { currentPhase, markReviewed, reviewQueue, todayPicks } from "../logic/neetcode";
+import { currentPhase, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../logic/neetcode";
 import {
   canShaky,
   groupByCategory,
@@ -14,6 +14,7 @@ import {
 } from "../logic/neetcode-list";
 import { plural } from "../logic/today";
 import { PHASES, type PhaseId, type Problem } from "../data/neetcode";
+import { ShakyButton } from "../components/ShakyButton";
 import { ProblemRow } from "../components/ProblemRow";
 import { panel, primary } from "../components/ui";
 
@@ -199,6 +200,7 @@ export function NeetCode() {
                   >
                     Reviewed
                   </button>
+                  <ShakyButton name={p.name} shaky canShaky onShaky={() => store.update((s) => reviewedNotShaky(s, p.slug, today))} />
                 </span>
               </li>
             ))}

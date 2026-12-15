@@ -124,7 +124,7 @@ Contents, top to bottom:
 5. First-run note and the `role=status` line (flash messages such as "Lesson 3 done.", export, Reviewed).
 6. Three-segment quest bar (done = ink), then three **Quest cards** in a list (three columns from 960 px, else stacked). Each card: label with icon, status dot, h2, body, XP chip ("+140 XP" open, "+130 XP earned" done) and status text.
    - **Warm-up quest**. "N questions · M min", up to 5 previews "from <Lesson title>", **Do warm-up** (secondary, `#/warmup`) and **Skip today** (text).
-   - **NeetCode quest**. Label "NeetCode quest · 60 min · <Phase short name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed**. Footer "41 of 68 solved".
+   - **NeetCode quest**. Label "NeetCode quest · 60 min · <Phase short name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed** and a pressed **Shaky** toggle (unpressing it logs the review and clears Shaky, rule 6.4). Footer "41 of 68 solved".
    - **Step quest**. Label "Step quest · Week N". h2 "Step N: <title>" with a kind tag (Watch, Your turn, Redo, Review). Body: the Step's date, one link per video or article (new tab), then its related Lessons as optional "Read: <title>" links. Your turn and Redo Steps have **Open whiteboard** (opens that Step's Board, section 4.7) and **Mark done**; Watch and Review Steps have **Mark watched**. Either button ticks the Step with today's date. Done today: h2 names the Step, "Step done today.", then a "Keep going · Step N+1: <title>" section with that Step's body and buttons.
 7. Subline (muted): pace line (rule 6.5) + streak, e.g. "On pace: 3 of 3 Steps due. 0-day streak."
 8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **Roadmap strip** (7 columns): "Roadmap · k of 40 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last main Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
@@ -205,7 +205,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 
 - h1 "NeetCode". Subline "<Phase name> · 41 of 68 solved".
 - Phase switch: two buttons **Phase 1** / **Phase 2** (`aria-pressed`). Defaults to the current Phase (rule 6.4).
-- **Today** block at the top: the same picks and reviews as the Today panel.
+- **Today** block at the top: the same picks and reviews as the Today panel, each review row with **Reviewed** and a pressed **Shaky** toggle.
 - Problem list grouped by category in `CATEGORY_ORDER`. Each row: checkbox **Solved** (label = problem name), link "Open" to `https://neetcode.io/problems/<slug>/question`, pill "<Difficulty>", toggle **Shaky** (`aria-pressed`, only enabled when solved). Category header shows "k of n".
 - Ticking Solved sets `solved[phase][slug] = today`. Unticking deletes the key. Problems solved before v1 (`"before"`) show as solved with no date.
 - Phase 2 is viewable before Phase 1 is done; its problems can be ticked.
@@ -541,6 +541,7 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
 ```
 
 - Clicking **Reviewed** appends `{slug, date: today}` to `reviews`.
+- Unpressing **Shaky** on a review row does the same, then clears the Shaky flag, so the problem never returns until it is flagged again (Today status line: "Reviewed <name>. No longer Shaky.").
 - The first pick is always added even if it alone exceeds the budget.
 - Worked example (synthetic fixture: the first 4 Phase 1 problems in list order, "Contains Duplicate", "Valid Anagram", "Two Sum" and "Group Anagrams", are marked solved, e.g. "before" marks from a v1 import). The next unsolved are "Top K Frequent Elements" (M), "Encode and Decode Strings" (M), "Product of Array Except Self" (M).
   - Monday (budget 4): picks = "Top K Frequent Elements" and "Encode and Decode Strings" (2 + 2 = 4).
