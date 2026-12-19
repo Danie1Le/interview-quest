@@ -2,9 +2,9 @@
 // No React and no DOM globals: storage and the event target are passed in, so tests use fakes.
 import { STORAGE_KEY, seed, validateV2, type StateV2 } from "./state";
 import { load, save } from "./migrate";
-import { exportFile, writeSafetyCopy, type ExportFile, type ImportResult } from "./backup";
+import { corruptKeys, exportFile, writeSafetyCopy, type ExportFile, type ImportResult } from "./backup";
 import { withStart } from "./videoPlan";
-import type { StorageLike } from "./storage";
+import { readKey, removeKey, type StorageLike } from "./storage";
 import { dayOf, type Day } from "./dates";
 import { clearBoards, loadBoards, mergeBoards, replaceBoards, saveBoard, type Shape } from "./whiteboard";
 import { mergeSync, stamp, type SyncData } from "./sync";
@@ -102,6 +102,23 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
     return written;
   };
 
+  /** Merge a save per entry into the state and save it, so the newer change of each entry stays. False when not saved. */
+  const mergeIn = (raw: object): boolean => {
+    const local = { state: snap.state, boards: loadBoards(storage) };
+    const merged = mergeSync(local, { ...raw, boards: local.boards }, now());
+    if (merged) set(merged.state, true);
+    return merged !== null && snap.storageOk;
+  };
+
+  // An old-app page that loaded a new save kept it under a corrupt key and saved a fresh state over it
+  // (ADR 0005). Merge each such copy that reads whole back in once, then remove it. Others stay.
+  if (!readFailed) {
+    for (const key of corruptKeys(storage)) {
+      const raw = parseJson(readKey(storage, key) ?? "");
+      if (validateV2(raw)?.dropped === 0 && mergeIn(raw as object)) removeKey(storage, key);
+    }
+  }
+
   if (snap.state.start === null) set(snap.state, true); // first open: the filled-in start is not a change
 
   const onStorage = (e: Event) => {
@@ -112,9 +129,7 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
     if (!v) return;
     if ((raw as { version: unknown }).version !== 2) return set(v.state, false); // another tab already saved it
     // A tab still running the old app saved the old shape over ours: merge it in, so our newer changes stay (ADR 0005).
-    const local = { state: snap.state, boards: loadBoards(storage) };
-    const merged = mergeSync(local, { ...(raw as object), boards: local.boards }, now());
-    if (merged) set(merged.state, true);
+    mergeIn(raw as object);
   };
 
   return {

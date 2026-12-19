@@ -241,8 +241,8 @@ export type NeetCodeFields = Pick<StateV2, "solved" | "shaky" | "reviews" | "las
 /**
  * Validate the NeetCode fields of a save of schema version 1 (v1), 2 or 3. `solved` must already be a
  * plain object. Version 1 and 2 maps `p1`/`p2` become one solve per problem, and their keys in `changed`
- * (already validated) fold the same way. Returns null when `p1` or `p2` is not an object (top level);
- * v1 tolerated a missing `p1`/`p2`, version 2 does not.
+ * (already validated) fold the same way. Returns null (top level) when a version 1 or 2 `p1` or `p2` is
+ * not an object (v1 tolerated a missing one, version 2 does not), or when a version 3 `p1` or `p2` is one.
  */
 export function validateNeetCodeFields(
   raw: Record<string, unknown> & { solved: Record<string, unknown> },
@@ -251,8 +251,11 @@ export function validateNeetCodeFields(
   changed: Record<string, number> = {},
 ): NeetCodeFields | null {
   let solved: Pick<StateV2, "solved" | "changed">;
-  if (version === 3) solved = { solved: validateSolved(raw.solved, t), changed };
-  else {
+  if (version === 3) {
+    // The two-Phase shape under version 3 is a hand-edited file: refuse it, or it would import as no solves.
+    if (isPlainObject(raw.solved.p1) || isPlainObject(raw.solved.p2)) return null;
+    solved = { solved: validateSolved(raw.solved, t), changed };
+  } else {
     const phase = (v: unknown) => (v === undefined && version === 1 ? {} : v);
     const p1 = phase(raw.solved.p1);
     const p2 = phase(raw.solved.p2);
@@ -270,8 +273,8 @@ export function validateNeetCodeFields(
 /**
  * Validate an untrusted save (storage load, import, storage event, sync pull). Spec 7.2.
  * Schema version 3 is current; version 2 converts (ADR 0005). Returns null only for a bad top level:
- * not a plain object, another `version`, `solved` not an object, or a version 2 `solved` without
- * `p1` and `p2` objects. Every other invalid entry is dropped and counted.
+ * not a plain object, another `version`, `solved` not an object, a version 2 `solved` without
+ * `p1` and `p2` objects, or a version 3 `solved` with either. Every other invalid entry is dropped and counted.
  */
 export function validateV2(raw: unknown): Validated<StateV2> | null {
   if (!isPlainObject(raw) || (raw.version !== 2 && raw.version !== 3) || !isPlainObject(raw.solved)) return null;
