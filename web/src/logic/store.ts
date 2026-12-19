@@ -7,7 +7,7 @@ import { withStart } from "./videoPlan";
 import type { StorageLike } from "./storage";
 import { dayOf, type Day } from "./dates";
 import { clearBoards, loadBoards, mergeBoards, replaceBoards, saveBoard, type Shape } from "./whiteboard";
-import { stamp, type SyncData } from "./sync";
+import { mergeSync, stamp, type SyncData } from "./sync";
 
 export interface Snapshot {
   readonly state: StateV2;
@@ -107,8 +107,14 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
   const onStorage = (e: Event) => {
     const { key, newValue } = e as Event & { key?: string | null; newValue?: string | null };
     if (key !== STORAGE_KEY || newValue == null) return;
-    const v = validateV2(parseJson(newValue));
-    if (v) set(v.state, false); // another tab already saved it
+    const raw = parseJson(newValue);
+    const v = validateV2(raw);
+    if (!v) return;
+    if ((raw as { version: unknown }).version !== 2) return set(v.state, false); // another tab already saved it
+    // A tab still running the old app saved the old shape over ours: merge it in, so our newer changes stay (ADR 0005).
+    const local = { state: snap.state, boards: loadBoards(storage) };
+    const merged = mergeSync(local, { ...(raw as object), boards: local.boards }, now());
+    if (merged) set(merged.state, true);
   };
 
   return {

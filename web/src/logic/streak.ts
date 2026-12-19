@@ -9,9 +9,7 @@ import type { StateV2 } from "./state";
 export function activeDays(state: StateV2): Set<Day> {
   const days = new Set<Day>(Object.values(state.videos));
   for (const p of Object.values(state.lessons)) if (p.done !== undefined) days.add(p.done);
-  for (const map of [state.solved.p1, state.solved.p2]) {
-    for (const d of Object.values(map)) if (d !== "before") days.add(d);
-  }
+  for (const d of Object.values(state.solved)) if (d !== "before") days.add(d);
   return days;
 }
 

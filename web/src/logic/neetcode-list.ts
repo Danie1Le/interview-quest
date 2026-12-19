@@ -1,40 +1,39 @@
 // NeetCode tab list rules (spec 4.5): group by category, tick Solved, toggle Shaky.
 import type { Day } from "./dates";
 import type { StateV2 } from "./state";
-import { CATEGORY_ORDER, PHASES, PROBLEMS, SLUGS, type Phase, type PhaseId, type Problem } from "../data/neetcode";
+import { CATEGORY_ORDER, PROBLEMS, SLUGS, type NeetCodeList, type Problem } from "../data/neetcode";
 
 export interface CategoryGroup {
   category: string;
   problems: Problem[];
-  /** Problems solved in this Phase. */
+  /** Problems of this group solved. */
   solved: number;
 }
 
-/** The Phase's problems grouped by category in `CATEGORY_ORDER`; empty categories are left out. */
-export function groupByCategory(phase: Phase, state: StateV2): CategoryGroup[] {
-  const done = state.solved[phase.id];
+/** The list's problems grouped by category in `CATEGORY_ORDER`; empty categories are left out. */
+export function groupByCategory(list: NeetCodeList, state: StateV2): CategoryGroup[] {
   return CATEGORY_ORDER.map((category) => {
-    const problems = phase.problems.filter((p) => p.category === category);
-    return { category, problems, solved: problems.filter((p) => done[p.slug]).length };
+    const problems = list.problems.filter((p) => p.category === category);
+    return { category, problems, solved: problems.filter((p) => state.solved[p.slug]).length };
   }).filter((g) => g.problems.length > 0);
 }
 
-export function solvedCount(phase: Phase, state: StateV2): number {
-  return phase.problems.filter((p) => state.solved[phase.id][p.slug]).length;
+export function solvedCount(list: NeetCodeList, state: StateV2): number {
+  return list.problems.filter((p) => state.solved[p.slug]).length;
 }
 
 /**
- * Tick Solved: `solved[phase][slug] = today` (a "before" mark is kept). Untick: delete the key.
- * Shaky is never touched here.
+ * Tick Solved: `solved[slug] = today` (a "before" mark is kept), so it counts in every list.
+ * Untick: delete the key. Shaky is never touched here.
  */
-export function setSolved(state: StateV2, phase: PhaseId, slug: string, solved: boolean, today: Day): StateV2 {
-  const map = { ...state.solved[phase] };
+export function setSolved(state: StateV2, slug: string, solved: boolean, today: Day): StateV2 {
+  const map = { ...state.solved };
   if (solved) {
     if (map[slug] === undefined) map[slug] = today;
   } else {
     delete map[slug];
   }
-  return { ...state, solved: { ...state.solved, [phase]: map } };
+  return { ...state, solved: map };
 }
 
 export interface SolvedList {
@@ -78,32 +77,27 @@ export function parseSolvedList(text: string): SolvedList {
   return { slugs: [...slugs], unknown };
 }
 
-const listedIn = (slug: string) => PHASES.filter((ph) => ph.problems.some((p) => p.slug === slug));
-
-/** The `slugs` that `markSolvedBefore` would change: unset in some Phase that lists them. */
+/** The `slugs` that `markSolvedBefore` would change: not solved yet. */
 export function unmarked(state: StateV2, slugs: readonly string[]): string[] {
-  return slugs.filter((slug) => listedIn(slug).some((ph) => state.solved[ph.id][slug] === undefined));
+  return slugs.filter((slug) => state.solved[slug] === undefined);
 }
 
 /**
- * Import solved-before problems: `solved[phase][slug] = "before"` in every Phase that lists the problem,
- * only where unset, so a dated solve is never overwritten. Shaky and reviews are untouched.
- * Returns `state` itself when nothing changes.
+ * Import solved-before problems: `solved[slug] = "before"`, only where unset, so a dated solve is
+ * never overwritten. Shaky and reviews are untouched. Returns `state` itself when nothing changes.
  */
 export function markSolvedBefore(state: StateV2, slugs: readonly string[]): StateV2 {
   const todo = unmarked(state, slugs);
   if (todo.length === 0) return state;
-  const solved = { p1: { ...state.solved.p1 }, p2: { ...state.solved.p2 } };
-  for (const slug of todo) for (const ph of listedIn(slug)) solved[ph.id][slug] ??= "before";
-  return { ...state, solved };
+  return { ...state, solved: { ...state.solved, ...Object.fromEntries(todo.map((slug) => [slug, "before"])) } };
 }
 
-/** Whether Shaky can be set: the problem is solved (or solved before) in either Phase. */
+/** Whether Shaky can be set: the problem is solved (or solved before). */
 export function canShaky(state: StateV2, slug: string): boolean {
-  return !!state.solved.p1[slug] || !!state.solved.p2[slug];
+  return !!state.solved[slug];
 }
 
-/** Toggle the Shaky flag. Only a solved problem (in either Phase) can be flagged; unflagging always works. */
+/** Toggle the Shaky flag. Only a solved problem can be flagged; unflagging always works. */
 export function setShaky(state: StateV2, slug: string, shaky: boolean): StateV2 {
   if (shaky === !!state.shaky[slug]) return state;
   if (shaky) {

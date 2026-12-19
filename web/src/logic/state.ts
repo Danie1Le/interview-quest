@@ -1,6 +1,6 @@
 // v2 state: types (spec 7.1), seed (7.3) and per-entry validation (7.2).
 import { isDay, type Day } from "./dates";
-import { SLUGS } from "../data/neetcode";
+import { DEFAULT_LIST, LISTS, SLUGS, type ListId } from "../data/neetcode";
 import { STEP_IDS } from "../content/videos";
 import { ID_RE } from "../content/types";
 
@@ -40,11 +40,18 @@ export interface Review {
   date: Day;
 }
 
+/**
+ * The state of the v2 app. Schema `version` 3 holds one solve per problem; saves of version 2
+ * (`solved.p1` / `solved.p2`) convert on read (ADR 0005), and the old app refuses version 3.
+ */
 export interface StateV2 {
-  version: 2;
+  version: 3;
   lessons: Record<string, LessonProgress>; // key: Lesson id
   recall: Record<string, RecallCard>; // key: "<lesson-id>#<question-id>"
-  solved: { p1: SolvedMap; p2: SolvedMap }; // key: NeetCode slug
+  /** key: NeetCode slug. One solve counts in every list that holds the problem. */
+  solved: SolvedMap;
+  /** The NeetCode list Today's picks come from. */
+  list: ListId;
   shaky: Record<string, true>; // key: NeetCode slug
   reviews: Review[];
   lastExport: Day | null;
@@ -66,12 +73,14 @@ export interface Validated<T> {
 
 const RECALL_KEY_RE = /^[a-z0-9-]+#[a-z0-9-]+$/;
 /** Kinds of keyed entry: each one's change time sits under `<kind>/<id>` in `changed` (logic/sync.ts). */
-export const ENTRY_KINDS = ["videos", "solved.p1", "solved.p2", "shaky", "lessons", "recall", "boards"] as const;
+export const ENTRY_KINDS = ["videos", "solved", "shaky", "lessons", "recall", "boards"] as const;
 export type EntryKind = (typeof ENTRY_KINDS)[number];
-/** A `changed` key: `start`, `lastExport`, `reviews/<slug>/<day>` or `<kind>/<id>` (a Recall id has a `#`). */
+/** A `changed` key: `start`, `lastExport`, `list`, `reviews/<slug>/<day>` or `<kind>/<id>` (a Recall id has a `#`). */
 const CHANGE_KEY_RE = new RegExp(
-  `^(start|lastExport|reviews/[a-z0-9-]+/\\d{4}-\\d{2}-\\d{2}|(${ENTRY_KINDS.join("|").replaceAll(".", "\\.")})/[a-z0-9-]+(#[a-z0-9-]+)?)$`,
+  `^(start|lastExport|list|reviews/[a-z0-9-]+/\\d{4}-\\d{2}-\\d{2}|(${ENTRY_KINDS.join("|")})/[a-z0-9-]+(#[a-z0-9-]+)?)$`,
 );
+/** A version 2 `changed` key of an old two-map solve: `solved.p1/<slug>` or `solved.p2/<slug>`. */
+const PHASE_KEY_RE = /^solved\.(p1|p2)\/([a-z0-9-]+)$/;
 
 export function isPlainObject(v: unknown): v is Record<string, unknown> {
   if (typeof v !== "object" || v === null || Array.isArray(v)) return false;
@@ -85,10 +94,11 @@ const isSectionKey = (v: unknown): v is SectionKey =>
 /** Empty state: no solves, no lessons, no ticked Steps, no start date yet. */
 export function seed(): StateV2 {
   return {
-    version: 2,
+    version: 3,
     lessons: {},
     recall: {},
-    solved: { p1: {}, p2: {} },
+    solved: {},
+    list: DEFAULT_LIST,
     shaky: {},
     reviews: [],
     lastExport: null,
@@ -150,7 +160,7 @@ function validateCard(raw: unknown, t: Tally): RecallCard | null {
   return card;
 }
 
-/** `solved.p1` / `solved.p2`. Unknown slugs are dropped silently. */
+/** A map of solves. Unknown slugs are dropped silently. */
 function validateSolved(raw: Record<string, unknown>, t: Tally): SolvedMap {
   const out: SolvedMap = {};
   for (const [slug, v] of Object.entries(raw)) {
@@ -193,25 +203,64 @@ function optionalDay(raw: unknown, t: Tally): Day | null {
   return null;
 }
 
-/** The NeetCode fields shared by v2 and v1 (`solved`, `shaky`, `reviews`, `lastExport`). */
-export type NeetCodeFields = Pick<StateV2, "solved" | "shaky" | "reviews" | "lastExport">;
+/** The earlier dated solve; "before" only when neither is dated. */
+function earlierSolve(a: Day | "before" | undefined, b: Day | "before" | undefined): Day | "before" | undefined {
+  if (a === undefined || (a === "before" && b !== undefined)) return b;
+  if (b === undefined || b === "before") return a;
+  return a < b ? a : b;
+}
 
 /**
- * Validate the NeetCode fields of a v2 or v1 value. `solved` must already be a plain object.
- * Returns null when `solved.p1` or `solved.p2` is not an object (top level).
- * `missingPhaseOk`: v1 tolerated a missing `p1`/`p2`; v2 does not.
+ * The two solve maps (`p1`, `p2`) of a version 2 or v1 save as one solve per problem (ADR 0005), with
+ * their change times: `solved/<slug>` gets the later time of the maps that hold the problem or, with
+ * neither, the later of their removal markers. No `solved.p1`/`solved.p2` key is left in `changed`.
+ */
+function mergePhases(p1: SolvedMap, p2: SolvedMap, changed: Record<string, number>): Pick<StateV2, "solved" | "changed"> {
+  const solved: SolvedMap = {};
+  const out: Record<string, number> = {};
+  const times: Record<string, { p1?: number; p2?: number }> = {};
+  for (const [key, ms] of Object.entries(changed)) {
+    const m = PHASE_KEY_RE.exec(key);
+    if (m) (times[m[2]] ??= {})[m[1] as "p1" | "p2"] = ms;
+    else out[key] = ms;
+  }
+  for (const slug of new Set([...Object.keys(p1), ...Object.keys(p2), ...Object.keys(times)])) {
+    const v = earlierSolve(p1[slug], p2[slug]);
+    if (v !== undefined) solved[slug] = v;
+    const t = times[slug] ?? {};
+    const held = v === undefined ? [t.p1, t.p2] : [p1[slug] ? t.p1 : 0, p2[slug] ? t.p2 : 0];
+    const ms = Math.max(0, ...held.map((x) => x ?? 0));
+    if (ms > 0) out[`solved/${slug}`] = ms;
+  }
+  return { solved, changed: out };
+}
+
+/** The NeetCode fields of every save (`solved`, `shaky`, `reviews`, `lastExport`), with the change times. */
+export type NeetCodeFields = Pick<StateV2, "solved" | "shaky" | "reviews" | "lastExport" | "changed">;
+
+/**
+ * Validate the NeetCode fields of a save of schema version 1 (v1), 2 or 3. `solved` must already be a
+ * plain object. Version 1 and 2 maps `p1`/`p2` become one solve per problem, and their keys in `changed`
+ * (already validated) fold the same way. Returns null when `p1` or `p2` is not an object (top level);
+ * v1 tolerated a missing `p1`/`p2`, version 2 does not.
  */
 export function validateNeetCodeFields(
   raw: Record<string, unknown> & { solved: Record<string, unknown> },
   t: Tally,
-  missingPhaseOk: boolean,
+  version: 1 | 2 | 3,
+  changed: Record<string, number> = {},
 ): NeetCodeFields | null {
-  const phase = (v: unknown) => (v === undefined && missingPhaseOk ? {} : v);
-  const p1 = phase(raw.solved.p1);
-  const p2 = phase(raw.solved.p2);
-  if (!isPlainObject(p1) || !isPlainObject(p2)) return null;
+  let solved: Pick<StateV2, "solved" | "changed">;
+  if (version === 3) solved = { solved: validateSolved(raw.solved, t), changed };
+  else {
+    const phase = (v: unknown) => (v === undefined && version === 1 ? {} : v);
+    const p1 = phase(raw.solved.p1);
+    const p2 = phase(raw.solved.p2);
+    if (!isPlainObject(p1) || !isPlainObject(p2)) return null;
+    solved = mergePhases(validateSolved(p1, t), validateSolved(p2, t), changed);
+  }
   return {
-    solved: { p1: validateSolved(p1, t), p2: validateSolved(p2, t) },
+    ...solved,
     shaky: validateShaky(raw.shaky, t),
     reviews: validateReviews(raw.reviews, t),
     lastExport: optionalDay(raw.lastExport, t),
@@ -219,14 +268,24 @@ export function validateNeetCodeFields(
 }
 
 /**
- * Validate an untrusted v2 value (storage load, import, storage event). Spec 7.2.
- * Returns null only for a bad top level: not a plain object, `version !== 2`, or `solved`
- * not an object with `p1` and `p2` objects. Every other invalid entry is dropped and counted.
+ * Validate an untrusted save (storage load, import, storage event, sync pull). Spec 7.2.
+ * Schema version 3 is current; version 2 converts (ADR 0005). Returns null only for a bad top level:
+ * not a plain object, another `version`, `solved` not an object, or a version 2 `solved` without
+ * `p1` and `p2` objects. Every other invalid entry is dropped and counted.
  */
 export function validateV2(raw: unknown): Validated<StateV2> | null {
-  if (!isPlainObject(raw) || raw.version !== 2 || !isPlainObject(raw.solved)) return null;
+  if (!isPlainObject(raw) || (raw.version !== 2 && raw.version !== 3) || !isPlainObject(raw.solved)) return null;
+  const version = raw.version;
   const t = new Tally();
-  const nc = validateNeetCodeFields(raw as typeof raw & { solved: Record<string, unknown> }, t, false);
+
+  const changed: Record<string, number> = {};
+  for (const [key, ms] of Object.entries(container(raw.changed, t))) {
+    const keyOk = CHANGE_KEY_RE.test(key) || (version === 2 && PHASE_KEY_RE.test(key));
+    if (keyOk && Number.isSafeInteger(ms) && (ms as number) > 0) changed[key] = ms as number;
+    else t.drop();
+  }
+
+  const nc = validateNeetCodeFields(raw as typeof raw & { solved: Record<string, unknown> }, t, version, changed);
   if (!nc) return null;
 
   // Unknown Lesson ids are kept (content may land later); ids must still match the id format.
@@ -253,12 +312,13 @@ export function validateV2(raw: unknown): Validated<StateV2> | null {
     else t.drop();
   }
 
-  const changed: Record<string, number> = {};
-  for (const [key, ms] of Object.entries(container(raw.changed, t))) {
-    if (CHANGE_KEY_RE.test(key) && Number.isSafeInteger(ms) && (ms as number) > 0) changed[key] = ms as number;
+  // Version 2 had no list: it starts on the default, like a new learner.
+  let list = DEFAULT_LIST;
+  if (version === 3 && raw.list !== undefined) {
+    if (LISTS.some((l) => l.id === raw.list)) list = raw.list as ListId;
     else t.drop();
   }
 
-  const state: StateV2 = { version: 2, lessons, recall, ...nc, start: optionalDay(raw.start, t), videos, changed };
+  const state: StateV2 = { version: 3, lessons, recall, ...nc, list, start: optionalDay(raw.start, t), videos };
   return { state, dropped: t.dropped };
 }

@@ -4,8 +4,7 @@
 // BLIND75 lists the slugs that are also in the Blind 75 list.
 
 export type Difficulty = "E" | "M" | "H";
-export type PhaseId = "p1" | "p2";
-/** A NeetCode list (GLOSSARY: Phase). */
+/** A NeetCode list (GLOSSARY). */
 export type ListId = "nc75" | "nc150" | "nc250";
 
 export interface Problem {
@@ -25,13 +24,6 @@ export interface Problem {
 export interface NeetCodeList {
   id: ListId;
   name: string;
-  problems: readonly Problem[];
-}
-
-export interface Phase {
-  id: PhaseId;
-  name: string;
-  short: string;
   problems: readonly Problem[];
 }
 
@@ -372,13 +364,3 @@ export const DEFAULT_LIST: ListId = "nc250";
 
 export const listById = (id: ListId): NeetCodeList => LISTS.find((l) => l.id === id)!;
 
-// Phase 1: Blind 75 without Hards. Phase 2: all 150.
-export const PHASES: readonly [Phase, Phase] = [
-  {
-    id: "p1",
-    name: "Phase 1 · Blind 75 (no Hards)",
-    short: "Blind 75",
-    problems: PROBLEMS.filter((p) => p.blind && p.difficulty !== "H"),
-  },
-  { id: "p2", name: "Phase 2 · NeetCode 150 from scratch", short: "NeetCode 150", problems: listById("nc150").problems },
-];

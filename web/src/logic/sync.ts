@@ -18,8 +18,8 @@ export interface SyncData {
 export const REVIEW_MARKER_DAYS = 365;
 
 /**
- * Every entry of a snapshot by entry key: `start`, `lastExport`, `videos/<step>`, `solved.p1/<slug>`,
- * `solved.p2/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson#q>`, `boards/<id>` and
+ * Every entry of a snapshot by entry key: `start`, `lastExport`, `list`, `videos/<step>`, `solved/<slug>`,
+ * `shaky/<slug>`, `lessons/<id>`, `recall/<lesson#q>`, `boards/<id>` and
  * `reviews/<slug>/<day>` (value: how many Reviews of that problem that day). Keys follow the data's own order.
  */
 function entries(data: SyncData): Map<string, unknown> {
@@ -27,6 +27,7 @@ function entries(data: SyncData): Map<string, unknown> {
   const out = new Map<string, unknown>();
   if (state.start) out.set("start", state.start);
   if (state.lastExport) out.set("lastExport", state.lastExport);
+  out.set("list", state.list);
   for (const [kind, rec] of Object.entries(records(data))) {
     for (const [id, v] of Object.entries(rec)) out.set(`${kind}/${id}`, v);
   }
@@ -40,8 +41,7 @@ function entries(data: SyncData): Map<string, unknown> {
 /** The keyed records of a snapshot, by entry kind (the part of an entry key before the `/`). */
 const records = ({ state, boards }: SyncData): Record<EntryKind, Record<string, unknown>> => ({
   videos: state.videos,
-  "solved.p1": state.solved.p1,
-  "solved.p2": state.solved.p2,
+  solved: state.solved,
   shaky: state.shaky,
   lessons: state.lessons,
   recall: state.recall,
@@ -54,8 +54,8 @@ function fromEntries(all: Map<string, unknown>, changed: Record<string, number>)
   const { state } = out;
   const recs = records(out);
   for (const [key, v] of all) {
-    if (key === "start" || key === "lastExport") {
-      state[key] = v as StateV2["start"];
+    if (key === "start" || key === "lastExport" || key === "list") {
+      Object.assign(state, { [key]: v });
       continue;
     }
     const cut = key.indexOf("/");
@@ -72,8 +72,7 @@ function fromEntries(all: Map<string, unknown>, changed: Record<string, number>)
 /** Ids that can name an entry of each kind: removal markers for any other id are dropped. */
 const KNOWN: Record<EntryKind, (id: string) => boolean> = {
   videos: (id) => STEP_IDS.has(id),
-  "solved.p1": (id) => SLUGS.has(id),
-  "solved.p2": (id) => SLUGS.has(id),
+  solved: (id) => SLUGS.has(id),
   shaky: (id) => SLUGS.has(id),
   lessons: (id) => ROADMAP_IDS.has(id),
   recall: (id) => id.includes("#") && ROADMAP_IDS.has(id.slice(0, id.indexOf("#"))),
@@ -87,7 +86,7 @@ const KNOWN: Record<EntryKind, (id: string) => boolean> = {
  */
 function pruneMarkers(changed: Record<string, number>, present: Map<string, unknown>, now: number): Record<string, number> {
   const keep = (key: string, t: number) => {
-    if (present.has(key) || key === "start" || key === "lastExport") return true;
+    if (present.has(key) || key === "start" || key === "lastExport" || key === "list") return true;
     const cut = key.indexOf("/");
     const [kind, id] = [key.slice(0, cut), key.slice(cut + 1)];
     if (kind === "reviews") return SLUGS.has(id.slice(0, id.indexOf("/"))) && now - t <= REVIEW_MARKER_DAYS * MS_PER_DAY;

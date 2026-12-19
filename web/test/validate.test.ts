@@ -3,7 +3,7 @@ import { seed, validateV2, type StateV2 } from "../src/logic/state";
 
 function full(): StateV2 {
   return {
-    version: 2,
+    version: 3,
     lessons: {
       "load-balancers": { done: "2026-11-18" },
       dns: { at: "tradeoffs", marks: { "lookup-steps": "got", ttl: "missed" } },
@@ -14,16 +14,14 @@ function full(): StateV2 {
       "load-balancers#algorithms": { box: 1, due: "2026-11-22", seen: "2026-11-19" },
       "load-balancers#lb-spof": { box: 2, due: null, seen: "2026-11-26" },
     },
-    solved: {
-      p1: { "duplicate-integer": "before", "two-integer-sum": "2030-01-02" },
-      p2: { "trapping-rain-water": "2030-01-03" },
-    },
+    solved: { "duplicate-integer": "before", "two-integer-sum": "2030-01-02", "trapping-rain-water": "2030-01-03" },
+    list: "nc150",
     shaky: { "two-integer-sum": true },
     reviews: [{ slug: "two-integer-sum", date: "2030-01-04" }],
     lastExport: "2030-01-02",
     start: "2026-11-13",
     videos: { "how-to-prepare": "2026-11-13", "bitly-your-turn": "2026-11-21" },
-    changed: { "videos/how-to-prepare": 1_763_000_000_000, "shaky/two-integer-sum": 1_763_100_000_000 },
+    changed: { "videos/how-to-prepare": 1_763_000_000_000, "shaky/two-integer-sum": 1_763_100_000_000, "solved/two-integer-sum": 1_763_000_000_000, list: 1_763_000_000_000 },
   };
 }
 
@@ -33,8 +31,7 @@ const viaJson = (v: unknown) => JSON.parse(JSON.stringify(v));
 describe("seed", () => {
   it("is empty: no solves, lessons or reviews", () => {
     const s = seed();
-    expect(s.solved).toEqual({ p1: {}, p2: {} });
-    expect(s).toMatchObject({ version: 2, lessons: {}, recall: {}, solved: { p2: {} }, shaky: {}, reviews: [], lastExport: null });
+    expect(s).toMatchObject({ version: 3, lessons: {}, recall: {}, solved: {}, list: "nc250", shaky: {}, reviews: [], lastExport: null });
     expect(validateV2(viaJson(s))).toEqual({ state: s, dropped: 0 });
   });
 });
@@ -48,15 +45,17 @@ describe("validateV2", () => {
   it("rejects the whole value only for a bad top level", () => {
     for (const raw of [null, undefined, "x", 2, [], [full()]]) expect(validateV2(raw)).toBeNull();
     expect(validateV2({ ...full(), version: 1 })).toBeNull();
+    expect(validateV2({ ...full(), version: 4 })).toBeNull();
     expect(validateV2({ ...full(), version: "2" })).toBeNull();
     const { version: _v, ...noVersion } = full();
     expect(validateV2(noVersion)).toBeNull();
     const { solved: _s, ...noSolved } = full();
     expect(validateV2(noSolved)).toBeNull();
     expect(validateV2({ ...full(), solved: [] })).toBeNull();
-    expect(validateV2({ ...full(), solved: { p1: {} } })).toBeNull();
-    expect(validateV2({ ...full(), solved: { p1: {}, p2: [] } })).toBeNull();
-    expect(validateV2({ ...full(), solved: { p1: null, p2: {} } })).toBeNull();
+    // A version 2 save needs both of its solve maps.
+    expect(validateV2({ ...full(), version: 2, solved: { p1: {} } })).toBeNull();
+    expect(validateV2({ ...full(), version: 2, solved: { p1: {}, p2: [] } })).toBeNull();
+    expect(validateV2({ ...full(), version: 2, solved: { p1: null, p2: {} } })).toBeNull();
   });
 
   it("spec 7.2 worked example: drops 3 entries, keeps the rest", () => {
@@ -97,8 +96,11 @@ describe("validateV2", () => {
         "x#str": "card", // 1
       },
       solved: {
-        p1: { "duplicate-integer": "before", "is-anagram": "2026-02-30", "two-integer-sum": true }, // 2
-        p2: { "trapping-rain-water": "2030-01-03", "anagram-groups": null }, // 1
+        "duplicate-integer": "before",
+        "is-anagram": "2026-02-30", // 1
+        "two-integer-sum": true, // 1
+        "trapping-rain-water": "2030-01-03",
+        "anagram-groups": null, // 1
       },
       shaky: { "two-integer-sum": true, "duplicate-integer": "yes" }, // 1
       reviews: [
@@ -119,7 +121,7 @@ describe("validateV2", () => {
       "x#ok": { box: 2, due: null },
       "x#bad-seen": { box: 1, due: "2026-11-12" },
     });
-    expect(v.state.solved).toEqual({ p1: { "duplicate-integer": "before" }, p2: { "trapping-rain-water": "2030-01-03" } });
+    expect(v.state.solved).toEqual({ "duplicate-integer": "before", "trapping-rain-water": "2030-01-03" });
     expect(v.state.shaky).toEqual({ "two-integer-sum": true });
     expect(v.state.reviews).toEqual([{ slug: "two-integer-sum", date: "2030-01-04" }]);
     expect(v.state.lastExport).toBeNull();
@@ -133,13 +135,14 @@ describe("validateV2", () => {
   });
 
   it("defaults missing optional containers to empty without counting", () => {
-    const v = validateV2({ version: 2, solved: { p1: {}, p2: {} } });
+    const v = validateV2({ version: 3, solved: {} });
     expect(v).toEqual({
       state: {
-        version: 2,
+        version: 3,
         lessons: {},
         recall: {},
-        solved: { p1: {}, p2: {} },
+        solved: {},
+        list: "nc250",
         shaky: {},
         reviews: [],
         lastExport: null,
@@ -154,12 +157,12 @@ describe("validateV2", () => {
   it("drops unknown NeetCode slugs silently", () => {
     const v = validateV2({
       ...full(),
-      solved: { p1: { "not-a-problem": "2026-11-10", constructor: "before" }, p2: { __proto__x: "before" } },
+      solved: { "not-a-problem": "2026-11-10", constructor: "before", __proto__x: "before" },
       shaky: { "not-a-problem": true, toString: true },
       reviews: [{ slug: "not-a-problem", date: "2026-11-12" }],
     })!;
     expect(v.dropped).toBe(0);
-    expect(v.state.solved).toEqual({ p1: {}, p2: {} });
+    expect(v.state.solved).toEqual({});
     expect(v.state.shaky).toEqual({});
     expect(v.state.reviews).toEqual([]);
   });
@@ -176,7 +179,7 @@ describe("validateV2", () => {
   });
 
   it("never lets a __proto__ key change an object's prototype", () => {
-    const v = validateV2(JSON.parse('{"version":2,"solved":{"p1":{},"p2":{}},"lessons":{"__proto__":{"done":"2026-11-10"}}}'))!;
+    const v = validateV2(JSON.parse('{"version":3,"solved":{},"lessons":{"__proto__":{"done":"2026-11-10"}}}'))!;
     expect(v.dropped).toBe(1);
     expect(Object.getPrototypeOf(v.state.lessons)).toBe(Object.prototype);
     expect(v.state.lessons).toEqual({});

@@ -2,7 +2,7 @@
 // Pure functions of the state, the written Lessons and today. Nothing here is saved.
 import { addDays, weekday, type Day } from "./dates";
 import { isDone, questionKey, type LessonRef } from "./lesson";
-import { currentPhase, todayPicks } from "./neetcode";
+import { todayPicks } from "./neetcode";
 import { activeDays } from "./streak";
 import { warmupList } from "./warmup";
 import type { StateV2 } from "./state";
@@ -10,7 +10,7 @@ import { hasBoard, type LessonKind } from "../content/types";
 import { STEPS, type Step } from "../content/videos";
 import { ROADMAP } from "../content/roadmap";
 import { finalStep, nextStep, stepDates, tickedSteps } from "./videoPlan";
-import { PHASES, PROBLEM_BY_SLUG, type Difficulty, type Problem } from "../data/neetcode";
+import { PROBLEM_BY_SLUG, listById, type Difficulty, type Problem } from "../data/neetcode";
 
 // ---------- XP ----------
 
@@ -27,7 +27,7 @@ export const XP_RULES = {
   warmupAnswer: 10,
   /** Bonus when a missed question is retired in Warm-up. */
   recallRetired: 15,
-  /** Each solved NeetCode problem, per Phase ("before" solves count too). */
+  /** Each solved NeetCode problem, once however many lists hold it ("before" solves count too). */
   solve: { E: 10, M: 20, H: 30 } as Record<Difficulty, number>,
   /** Each Shaky review. */
   review: 5,
@@ -74,7 +74,7 @@ export function xpBreakdown(state: StateV2, written: readonly LessonRef[]): XpBr
     if (c.box === 2) warmup += XP_RULES.recallRetired;
   }
   let neetcode = 0;
-  for (const map of [state.solved.p1, state.solved.p2]) for (const slug of Object.keys(map)) neetcode += solveXp(slug);
+  for (const slug of Object.keys(state.solved)) neetcode += solveXp(slug);
   const videos = tickedSteps(state).length * XP_RULES.lesson;
   const reviews = state.reviews.length * XP_RULES.review;
   return { lessons, videos, warmup, neetcode, reviews, total: lessons + videos + warmup + neetcode + reviews };
@@ -93,9 +93,7 @@ export function xpToday(state: StateV2, written: readonly LessonRef[], today: Da
   for (const c of Object.values(state.recall)) {
     if (c.seen === today) xp += XP_RULES.warmupAnswer + (c.box === 2 ? XP_RULES.recallRetired : 0);
   }
-  for (const map of [state.solved.p1, state.solved.p2]) {
-    for (const [slug, d] of Object.entries(map)) if (d === today) xp += solveXp(slug);
-  }
+  for (const [slug, d] of Object.entries(state.solved)) if (d === today) xp += solveXp(slug);
   return xp + state.reviews.filter((r) => r.date === today).length * XP_RULES.review;
 }
 
@@ -176,13 +174,8 @@ export function quests(state: StateV2, written: readonly LessonRef[], today: Day
     progress: { done: answered.length, total },
   };
 
-  const phase = currentPhase(state);
-  // The day Phase 1 is finished, the picks switch to Phase 2. Keep today's quest on the Phase 1
-  // problems solved today, so the biggest milestone does not reopen the quest or undo Day cleared.
-  const p1Today = PHASES[0].problems.filter((p) => state.solved.p1[p.slug] === today);
-  const finishedP1Today = phase.id === "p2" && p1Today.length > 0;
-  const picks = finishedP1Today ? p1Today : todayPicks(state, today);
-  const solved = finishedP1Today ? p1Today : picks.filter((p) => state.solved[phase.id][p.slug] === today);
+  const picks = todayPicks(state, today);
+  const solved = picks.filter((p) => state.solved[p.slug] === today);
   const neetcode: Quest = {
     id: "neetcode",
     status: picks.length === 0 ? "free" : solved.length === picks.length ? "done" : "todo",
@@ -289,15 +282,14 @@ export function badges(state: StateV2): Badge[] {
     out.push({ id: `streak-${n}`, name: `${n}-day streak`, desc: `${n} active days in a row`, earned: best >= n, group: "streak", progress: { done: Math.min(best, n), total: n } });
   }
 
-  const slugs = new Set([...Object.keys(state.solved.p1), ...Object.keys(state.solved.p2)]);
-  const solved = [...slugs].map((s) => PROBLEM_BY_SLUG.get(s)).filter((p): p is Problem => p !== undefined);
+  const solved = Object.keys(state.solved).map((s) => PROBLEM_BY_SLUG.get(s)).filter((p): p is Problem => p !== undefined);
   out.push({ id: "first-hard", name: "First Hard", desc: "Solve a Hard problem", earned: solved.some((p) => p.difficulty === "H"), group: "neetcode" });
   for (const n of SOLVED_BADGES) {
     out.push({ id: `solved-${n}`, name: `${n} solved`, desc: `${n} NeetCode problems solved`, earned: solved.length >= n, group: "neetcode", progress: { done: Math.min(solved.length, n), total: n } });
   }
-  const p1 = PHASES[0].problems;
-  const p1Done = p1.filter((p) => state.solved.p1[p.slug] !== undefined).length;
-  out.push({ id: "phase-1", name: "Blind 75 cleared", desc: "Every Phase 1 problem solved", earned: p1Done === p1.length, group: "neetcode", progress: { done: p1Done, total: p1.length } });
+  const blind = listById("nc75").problems;
+  const blindDone = blind.filter((p) => state.solved[p.slug] !== undefined).length;
+  out.push({ id: "blind-75", name: "Blind 75 cleared", desc: "Every NeetCode 75 problem solved", earned: blindDone === blind.length, group: "neetcode", progress: { done: blindDone, total: blind.length } });
 
   const cards = Object.values(state.recall);
   out.push({ id: "first-warmup", name: "Warmed up", desc: "Answer your first Warm-up question", earned: cards.some((c) => c.seen !== undefined), group: "habit" });

@@ -81,7 +81,7 @@ describe("isFirstRun", () => {
     expect(isFirstRun(state({ videos: { caching: "2026-11-09" } }))).toBe(false);
     expect(isFirstRun(state({ start: "2026-11-09" }))).toBe(true); // set on every first open
     const s = state();
-    expect(isFirstRun(setSolved(s, "p1", "binary-search", true, "2026-11-09"))).toBe(false);
+    expect(isFirstRun(setSolved(s, "binary-search", true, "2026-11-09"))).toBe(false);
   });
 });
 

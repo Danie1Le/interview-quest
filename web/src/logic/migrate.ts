@@ -39,16 +39,12 @@ export function save(storage: StorageLike | null, state: StateV2): boolean {
  * Carry v1 NeetCode progress over: copies only `solved`, `shaky`, `reviews`, `lastExport`.
  * Every other v1 field (XP, achievements, timer, ...) is ignored, even when malformed.
  * Returns null if `raw` is not a v1 state or any carried field or entry is malformed.
- * Unknown NeetCode slugs are dropped silently, as in validateV2.
+ * Its two Phases become one solve per problem (ADR 0005). Unknown NeetCode slugs are dropped silently, as in validateV2.
  */
 export function carryV1(raw: unknown): StateV2 | null {
   if (!isPlainObject(raw) || "version" in raw || !isPlainObject(raw.solved)) return null;
   const t = new Tally();
-  const nc = validateNeetCodeFields(
-    raw as typeof raw & { solved: Record<string, unknown> },
-    t,
-    true, // v1 treated a missing solved.p1 / solved.p2 as empty
-  );
+  const nc = validateNeetCodeFields(raw as typeof raw & { solved: Record<string, unknown> }, t, 1);
   if (!nc || t.dropped > 0) return null;
   return { ...seed(), ...nc };
 }

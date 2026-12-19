@@ -63,7 +63,7 @@ export function readBackup(raw: unknown): { state: StateV2; dropped: number; boa
 
 /**
  * Parse an import file against the current state. Pure: writes nothing.
- * v2 file → the whole state is replaced. v1 file → only the NeetCode fields are replaced;
+ * v2 file (schema version 2 or 3) → the whole state is replaced. v1 file → only the NeetCode fields are replaced;
  * the current `lessons` and `recall` are kept. Anything else → `IMPORT_FAILED`.
  */
 export function parseImport(text: string, current: StateV2): ImportResult {
@@ -73,7 +73,7 @@ export function parseImport(text: string, current: StateV2): ImportResult {
   } catch {
     return { ok: false, error: IMPORT_FAILED };
   }
-  if (isPlainObject(raw) && raw.version === 2) {
+  if (isPlainObject(raw) && "version" in raw) {
     const v = readBackup(raw);
     return v ? { ok: true, kind: "v2", ...v, confirm: CONFIRM_V2 } : { ok: false, error: IMPORT_FAILED };
   }
