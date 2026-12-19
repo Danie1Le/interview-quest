@@ -1,8 +1,8 @@
 // ADR 0005: the old two-Phase shape converts to one solve per problem, and no device or stale tab loses solves.
 import { describe, expect, it } from "vitest";
-import { STORAGE_KEY, isPlainObject, seed, validateV2, type StateV2 } from "../src/logic/state";
+import { CORRUPT_PREFIX, STORAGE_KEY, isPlainObject, seed, validateV2, type StateV2 } from "../src/logic/state";
 import { carryV1 } from "../src/logic/migrate";
-import { exportFile, parseImport } from "../src/logic/backup";
+import { IMPORT_FAILED, corruptKeys, exportFile, parseImport } from "../src/logic/backup";
 import { mergeSync, type SyncData } from "../src/logic/sync";
 import { createStore } from "../src/logic/store";
 import { setSolved } from "../src/logic/neetcode-list";
@@ -68,9 +68,21 @@ describe("an old save converts to one solve per problem", () => {
     expect([v.state.list, v.dropped]).toEqual(["nc250", 1]);
   });
 
-  it("a new save must have a `solved` object; Phase keys in it are not slugs", () => {
+
+  it("a version 3 save with the two-Phase `solved` shape is refused whole: load, Import and a sync pull", () => {
+    const bad = { ...seed(), start: "2026-11-02", solved: { p1: { [A]: "before" }, p2: {} } };
+    expect(validateV2(bad)).toBeNull();
+    expect(validateV2({ ...bad, solved: { p2: { [A]: "before" } } })).toBeNull();
+    expect(parseImport(JSON.stringify(bad), seed())).toEqual({ ok: false, error: IMPORT_FAILED });
+    expect(mergeSync({ state: seed(), boards: {} }, { ...bad, boards: {} }, NOW)).toBeNull();
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify(bad) });
+    const store = createStore(st, () => NOW);
+    expect(store.getSnapshot().warning).toMatch(/^Saved progress was unreadable/);
+    expect(st.map.get(`${CORRUPT_PREFIX}${NOW}`)).toBe(JSON.stringify(bad));
+  });
+
+  it("a new save must have a `solved` object, and Phase keys in `changed` are not entry keys", () => {
     expect(validateV2({ ...seed(), solved: [] })).toBeNull();
-    expect(validateV2({ ...seed(), solved: { p1: { [A]: "before" } } })!.state.solved).toEqual({});
     const v = validateV2({ ...seed(), changed: { [`solved.p1/${A}`]: 5 } })!;
     expect([v.state.changed, v.dropped]).toEqual([{}, 1]);
   });
@@ -137,6 +149,63 @@ describe("Sync across the change (ADR 0005)", () => {
     target.dispatchEvent(e);
     expect(store.getSnapshot().state.solved).toEqual({ [NEW]: "2026-11-07", [A]: "2026-11-08" });
     expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toMatchObject({ version: 3, solved: { [NEW]: "2026-11-07", [A]: "2026-11-08" } });
+  });
+});
+
+describe("an old page that set the new save aside heals on the next new-app load (ADR 0005)", () => {
+  /** A new-app save with entries only the new app has (a NeetCode 250-only solve, the picked list). */
+  function newAppSave(): string {
+    const st = new FakeStorage({ [BOARDS_KEY]: "{}" });
+    const clock = { now: 1000 };
+    const store = createStore(st, () => clock.now);
+    clock.now = 2000;
+    store.update((s) => setSolved(s, A, true, "2026-11-05"));
+    store.update((s) => setSolved(s, NEW, true, "2026-11-06"));
+    store.update((s) => ({ ...s, list: "nc75", shaky: { [A]: true }, videos: { "how-to-prepare": "2026-11-04" } }));
+    return st.map.get(STORAGE_KEY)!;
+  }
+
+  /** What the old app leaves after loading `v3`: the raw save under a corrupt key, a fresh old-shape seed over it. */
+  function oldPageWiped(v3: string, extra: Record<string, string> = {}): FakeStorage {
+    return new FakeStorage({
+      [`${CORRUPT_PREFIX}5000`]: v3,
+      [STORAGE_KEY]: JSON.stringify({ ...oldSave({}, {}), start: "2026-12-01" }),
+      [BOARDS_KEY]: "{}",
+      ...extra,
+    });
+  }
+
+  it("every entry of the set-aside save comes back, the list included, and the copy is removed", () => {
+    const v3 = newAppSave();
+    const st = oldPageWiped(v3);
+    const state = createStore(st, () => NOW).getSnapshot().state;
+    const before = JSON.parse(v3) as StateV2;
+    expect(state.solved).toEqual({ [A]: "2026-11-05", [NEW]: "2026-11-06" });
+    expect(state.list).toBe("nc75");
+    expect(state.shaky).toEqual(before.shaky);
+    expect(state.videos).toEqual(before.videos);
+    expect(state.start).toBe(before.start); // the earlier first open wins
+    expect(st.map.has(`${CORRUPT_PREFIX}5000`)).toBe(false);
+    expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toMatchObject({ version: 3, list: "nc75", solved: state.solved });
+  });
+
+  it("a copy that does not read whole is ignored and kept: garbage, or one with dropped entries", () => {
+    const partial = JSON.stringify({ ...JSON.parse(newAppSave()), list: "phase-1" });
+    const st = oldPageWiped("{not json", { [`${CORRUPT_PREFIX}6000`]: partial });
+    const state = createStore(st, () => NOW).getSnapshot().state;
+    expect(state.solved).toEqual({});
+    expect(state.list).toBe("nc250");
+    expect(st.map.get(`${CORRUPT_PREFIX}5000`)).toBe("{not json");
+    expect(st.map.get(`${CORRUPT_PREFIX}6000`)).toBe(partial);
+  });
+
+  it("it runs once: a later load finds no copy and changes nothing", () => {
+    const st = oldPageWiped(newAppSave());
+    createStore(st, () => NOW);
+    const saved = st.map.get(STORAGE_KEY);
+    expect(corruptKeys(st)).toEqual([]);
+    createStore(st, () => NOW + 1000);
+    expect(st.map.get(STORAGE_KEY)).toBe(saved);
   });
 });
 
