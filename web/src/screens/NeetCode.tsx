@@ -218,7 +218,7 @@ export function NeetCode() {
         <div key={g.category} className="mt-10">
           <h2 className="flex items-baseline justify-between gap-4 text-[22px] leading-[1.3] font-medium">
             <span>{g.category}</span>
-            <span className="text-[13px] font-normal text-muted tabular-nums">
+            <span className="text-[13px] font-normal whitespace-nowrap text-muted tabular-nums">
               {g.solved} of {g.problems.length}
             </span>
           </h2>
