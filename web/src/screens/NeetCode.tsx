@@ -13,7 +13,7 @@ import {
   unmarked,
 } from "../logic/neetcode-list";
 import { plural } from "../logic/today";
-import { LISTS, listById, type ListId, type Problem } from "../data/neetcode";
+import { LISTS, type Problem } from "../data/neetcode";
 import { ShakyButton } from "../components/ShakyButton";
 import { ProblemRow } from "../components/ProblemRow";
 import { panel, primary } from "../components/ui";
@@ -98,16 +98,14 @@ export function NeetCode() {
   const { state } = useAppState();
   const store = useStore();
   const today = dayOf(new Date());
-  const current = currentList(state);
-  const [chosen, setChosen] = useState<ListId>(() => current.id);
-  const phase = listById(chosen);
+  const list = currentList(state);
   const todayHeading = useRef<HTMLHeadingElement>(null);
   const focusNext = useRef<string | null>(null);
 
   const picks = todayPicks(state, today);
   const reviews = reviewQueue(state, today);
-  const groups = groupByCategory(phase, state);
-  const solved = solvedCount(phase, state);
+  const groups = groupByCategory(list, state);
+  const solved = solvedCount(list, state);
 
   // After unticking a Today row removes it, keep keyboard focus: next row, else the Today heading.
   useEffect(() => {
@@ -148,23 +146,24 @@ export function NeetCode() {
         NeetCode
       </h1>
       <p className="mt-1 text-muted tabular-nums">
-        {phase.name} · {solved} of {phase.problems.length} solved
+        {list.name} · {solved} of {list.problems.length} solved
       </p>
-      {solved === phase.problems.length && <p className="mt-2 font-medium">Phase complete.</p>}
+      {solved === list.problems.length && <p className="mt-2 font-medium">{list.name} complete.</p>}
 
-      <div className="mt-6 flex flex-wrap gap-3" role="group" aria-label="Phase">
-        {LISTS.map((p) => (
+      {/* The picked list: Today's picks come from it. One solve counts in every list. */}
+      <div className="mt-6 flex flex-wrap gap-3" role="group" aria-label="NeetCode list">
+        {LISTS.map((l) => (
           <button
-            key={p.id}
+            key={l.id}
             type="button"
-            aria-pressed={p.id === phase.id}
-            onClick={() => setChosen(p.id)}
+            aria-pressed={l.id === list.id}
+            onClick={() => store.update((s) => ({ ...s, list: l.id }))}
             className={
               "h-10 cursor-pointer rounded-full border px-5 font-medium " +
-              (p.id === phase.id ? "border-text bg-text text-on-ink" : "border-control-border bg-ground text-text")
+              (l.id === list.id ? "border-text bg-text text-on-ink" : "border-control-border bg-ground text-text")
             }
           >
-            {p.name}
+            {l.name}
           </button>
         ))}
       </div>
@@ -173,9 +172,9 @@ export function NeetCode() {
         <h2 ref={todayHeading} tabIndex={-1} className="text-[22px] leading-[1.3] font-medium outline-none">
           Today
         </h2>
-        <p className="text-[13px] text-muted">{current.name}</p>
+        <p className="text-[13px] text-muted">{list.name}</p>
         <ul className="m-0 mt-2 list-none p-0">{picks.map((p) => row(p, "today"))}</ul>
-        {picks.length === 0 && <p className="mt-2 text-muted">Nothing left in this Phase.</p>}
+        {picks.length === 0 && <p className="mt-2 text-muted">Nothing left in {list.name}.</p>}
         <h3 className="mt-6 text-[13px] font-semibold text-muted">Shaky reviews</h3>
         {reviews.length === 0 ? (
           <p className="mt-1 text-muted">Nothing due. Shaky problems come back 2 days after you solve them.</p>
