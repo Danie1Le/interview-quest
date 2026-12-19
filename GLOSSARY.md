@@ -17,8 +17,8 @@ The day a learner's Video plan begins: the first day their browser opened the ap
 _Avoid_: Day 1 (that is the Step's position, not a date), enrolment date
 
 **System Design**:
-The tab showing the Video plan laid out as a timeline, grouped by calendar week of the learner's own dates. Called Roadmap before; the route is still `#/roadmap`.
-_Avoid_: Roadmap (old name), curriculum, course, syllabus, plan
+The tab that lays the Video plan out as worlds, one per week, with its Steps and Lessons. System Design (capitalised) is the tab; lowercase system design is the interview topic.
+_Avoid_: Roadmap, curriculum, course, syllabus, plan
 
 **Whiteboard**:
 The built-in drawing space for design Steps and free practice, with a toolbar of shapes, lines, text and a pen.

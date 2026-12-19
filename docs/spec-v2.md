@@ -127,7 +127,7 @@ Contents, top to bottom:
    - **NeetCode quest**. Label "NeetCode quest · 60 min · <Phase short name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed** and a pressed **Shaky** toggle (unpressing it logs the review and clears Shaky, rule 6.4). Footer "41 of 68 solved".
    - **Step quest**. Label "Step quest · Week N". h2 "Step N: <title>" with a kind tag (Watch, Your turn, Redo, Review). Body: the Step's date, one link per video or article (new tab), then its related Lessons as optional "Read: <title>" links. Your turn and Redo Steps have **Open whiteboard** (opens that Step's Board, section 4.7) and **Mark done**; Watch and Review Steps have **Mark watched**. Either button ticks the Step with today's date. Done today: h2 names the Step, "Step done today.", then a "Keep going · Step N+1: <title>" section with that Step's body and buttons.
 7. Subline (muted): pace line (rule 6.5) + streak, e.g. "On pace: 3 of 3 Steps due. 0-day streak."
-8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **Roadmap strip** (7 columns): "System Design · k of 40 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last main Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
+8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **System Design strip** (7 columns): "System Design · k of 40 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last main Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
 
 Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, Phase complete, or every main Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day Phase 1 is finished the NeetCode Quest stays on the Phase 1 problems solved that day.
 
@@ -145,7 +145,7 @@ States:
 
 **Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today."), only when XP, level or Day cleared goes up in this tab during the session, including after ticking a Step. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
 
-Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, office station buttons, Warm-up, NeetCode, Step, trophy shelf, Roadmap strip). No custom shortcuts.
+Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, office station buttons, Warm-up, NeetCode, Step, trophy shelf, System Design strip). No custom shortcuts.
 
 On phones (< 820 px): one column in the same order, h1 34 px.
 
@@ -189,7 +189,7 @@ Keyboard and a11y: Show answer, Missed it, Got it, Change and Finish are buttons
 
 ### 4.4 System Design, formerly Roadmap (`#/roadmap`)
 
-A world map (#57): each calendar week of the learner's own dates is a world on a vertical path. The Video plan's 40 Steps are grouped by the week their date falls in.
+A world map (#57): each calendar week of the learner's own dates is a world on a vertical path. The Video plan's 40 Steps are grouped by the week their date falls in. Code and the route keep the old name `roadmap`.
 
 - h1 "System Design" (Newsreader). Subline "6 of 40 Steps done." + pace line. Then "You are here: Week N, Step M." and "Next boss in K Steps: Step X, <title>." ("Boss fight next: …" when it is the next Step). When every main Step is ticked: "All worlds cleared." (plus "The extras are optional." while extras are left), and no next boss: the extras have none.
 - A list of worlds, one per week. Each: world badge on the path (done = ink with a check, current = accent ring, other = muted; hidden under 480 px), panel with h2 "Week N", "k of n" or "Cleared", then the node row and a title list.
@@ -416,8 +416,8 @@ Definitions used below:
 
 - `Day` = local date `"YYYY-MM-DD"`. `addDays(d, n)`, `weekday(d)` (0 = Sunday), `daysBetween(a, b)` = whole days from a to b.
 - `isStudyDay(d)` = `weekday(d) != 0` (Monday to Saturday).
-- The Video plan has 40 Steps (`STEPS.length`) and the Roadmap has 31 Lessons. There is no fixed target date.
-- A Step is an **extra** when `videos.json` marks it `"extra": true`: the harder infrastructure designs at the end of the plan, optional. Every other Step is a **main Step**; extras always come after every main Step (`checkVideos` enforces it, and needs at least one main Step). The **last main Step** is the final boss: the last Step without `extra`, which earns the Final boss Badge and gets the crown. Extras keep their dates, stay on the Roadmap and can be ticked, but do not count toward Pace, "all done", "All worlds cleared" or the next boss. `MAIN_STEPS` (`videoPlan.ts`) is the one list of main Steps.
+- The Video plan has 40 Steps (`STEPS.length`) and the System Design tab lists 31 Lessons. There is no fixed target date.
+- A Step is an **extra** when `videos.json` marks it `"extra": true`: the harder infrastructure designs at the end of the plan, optional. Every other Step is a **main Step**; extras always come after every main Step (`checkVideos` enforces it, and needs at least one main Step). The **last main Step** is the final boss: the last Step without `extra`, which earns the Final boss Badge and gets the crown. Extras keep their dates, stay on System Design and can be ticked, but do not count toward Pace, "all done", "All worlds cleared" or the next boss. `MAIN_STEPS` (`videoPlan.ts`) is the one list of main Steps.
 - `Lessons` = the 31 entries of `roadmap.json` in order. `written` = the subset with a file.
 
 ### 6.1 Lesson done
@@ -785,7 +785,7 @@ Full table (from `docs/research/primer-split.md` on branch `research/primer-spli
 
 Stages:
 
-| n | Title | Short (Roadmap bar) | Lessons |
+| n | Title | Short (System Design bar) | Lessons |
 |---|---|---|---|
 | 1 | Foundations and interview method | Foundations | 1-5 |
 | 2 | Edge and application tier | Edge & app | 6-10 |
@@ -819,7 +819,7 @@ Game layer (#57): `--xp` is a warm gold (`#e8b85a` dark, `#765300` light) used o
 | Ground | `--ground` | `#ffffff` | `#161615` | page background |
 | Surface | `--surface` | `#f4f3f1` | `#21211f` | panels, recall cards |
 | Border | `--border` | `#e8e6e1` | `#34332f` | row rules, panel separators (decorative) |
-| Control border | `--control-border` | `#8a8984` | `#75746f` | secondary button border, checkbox and toggle outline, not-started Roadmap node outline |
+| Control border | `--control-border` | `#8a8984` | `#75746f` | secondary button border, checkbox and toggle outline, not-started System Design node outline |
 | Track | `--track` | `#e2e0da` | `#3a3934` | empty progress cells and strip segments |
 | Text (ink) | `--text` | `#1f201d` | `#ecebe7` | body text, done cells, primary button fill |
 | Muted | `--muted` | `#636361` | `#a3a29d` | labels, sublines |
@@ -829,7 +829,7 @@ Game layer (#57): `--xp` is a warm gold (`#e8b85a` dark, `#765300` light) used o
 
 - Teal is the only accent. This list is complete; teal appears nowhere else (acceptance criterion 12 checks it):
   1. Section strip filled segments (Lesson page).
-  2. The next Step on the Roadmap: the world map's next node ring (pulsing) and current world badge ring, and the Roadmap strip's "next" cell and boss icon on Today.
+  2. The next Step on System Design: the world map's next node ring (pulsing) and current world badge ring, and the System Design strip's "next" cell and boss icon on Today.
   3. **Show answer** and **Show model answer** text buttons.
   4. The interview callout's 3 px left rule.
   5. The focus ring on every control.
@@ -845,7 +845,7 @@ Game layer (#57): `--xp` is a warm gold (`#e8b85a` dark, `#765300` light) used o
 
 ### 10.2 Type
 
-- `Newsreader` (400, 500): Today and Roadmap h1 44 px / 1.15 (34 px under 820 px), Lesson h1 40 px (34 px phones), quest card h2 on Today 24 px / 1.2, world h2 on the Roadmap 22 px, level number in the HUD, toast titles, section h2 22 px / 1.3 weight 500. Nowhere else.
+- `Newsreader` (400, 500): Today and System Design h1 44 px / 1.15 (34 px under 820 px), Lesson h1 40 px (34 px phones), quest card h2 on Today 24 px / 1.2, world h2 on System Design 22 px, level number in the HUD, toast titles, section h2 22 px / 1.3 weight 500. Nowhere else.
 - `Public Sans` (400, 500, 600): everything else, 15 px / 1.55.
 - Labels 13 px muted. Pills 12 px. Stage short names under the bar 12 px (prototype used 11 px; raised for legibility).
 - Tabular figures (`font-variant-numeric: tabular-nums`) for every count, date and minute value.
@@ -866,7 +866,7 @@ Game layer (#57): `--xp` is a warm gold (`#e8b85a` dark, `#765300` light) used o
 - Small pill (difficulty, kind): 12 px text, padding 2 px 8 px, `--ground` fill, `--muted` text.
 - Row lists: 12 px vertical padding, 1 px `--border` top rule except the first row.
 - Section strip: 4 px tall segments, radius 2 px, 6 px gap, sticky top with `--ground` behind it.
-- Roadmap strip on Today: 8 Stage groups in a 4-column grid, 3 px gap between cells, cells 8 px tall, radius 4 px; bosses as 12-16 px icons.
+- System Design strip on Today: 8 Stage groups in a 4-column grid, 3 px gap between cells, cells 8 px tall, radius 4 px; bosses as 12-16 px icons.
 
 ### 10.4 Components
 
@@ -934,7 +934,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 - [ ] First run with no v1 data: Phase 1 shows 0 solved, Level 1, 0 XP.
 - [ ] Today opens on the next action: the Step quest names the first unticked Step; pace line, streak, XP and level are correct.
 - [ ] Half-read Lesson shows Resume and reopens at the saved section with marks kept.
-- [ ] Finish lesson is disabled until all questions are marked; after Finish the Roadmap node shows done.
+- [ ] Finish lesson is disabled until all questions are marked; after Finish the System Design node shows done.
 - [ ] Missed questions appear in the Warm-up the next day; Got it twice retires them; max 5 per day.
 - [ ] Warm-up can be skipped; skipped questions stay due.
 - [ ] NeetCode picks match the v1 rule (budget 4 weekdays, 3 weekends) and up to 3 Shaky reviews show.
@@ -990,6 +990,6 @@ In order. Model and effort follow `CLAUDE.md` (docs/small: Sonnet low-medium; la
 
 19. **Content: Stage 8, Interview problems II and capstone (L27-31)** — Opus, high. Four `design` Lessons and the `mock` Lesson 31. Depends on: 3.
 
-20. **Delete v1 and update docs** — Sonnet, low. Delete `app/`, `scripts/selfcheck.js`, `scripts/build-schedule.js` and `docs/schedule.md` (all depend on `app/`; the Roadmap and NeetCode tab replace the schedule). Update `README.md` (how to build and open v2) and remove the v1 mention from the `CLAUDE.md` "Decisions locked" line (ticket 1 already added the v2 opener). Depends on: 6-11 merged and the user confirming v2 works on real data.
+20. **Delete v1 and update docs** — Sonnet, low. Delete `app/`, `scripts/selfcheck.js`, `scripts/build-schedule.js` and `docs/schedule.md` (all depend on `app/`; the System Design and NeetCode tabs replace the schedule). Update `README.md` (how to build and open v2) and remove the v1 mention from the `CLAUDE.md` "Decisions locked" line (ticket 1 already added the v2 opener). Depends on: 6-11 merged and the user confirming v2 works on real data.
 
 Content tickets 12-19 can run in parallel after ticket 3. UI tickets 6-11 can run in parallel after their dependencies. Tickets 4 and 5 can run in parallel after tickets 2 and 3.
