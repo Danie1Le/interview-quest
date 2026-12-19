@@ -3,7 +3,7 @@ import { useAppState, useStore } from "../../StateProvider";
 import type { Day } from "../../logic/dates";
 import { XP_RULES, type Quest } from "../../logic/game";
 import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../../logic/neetcode";
-import { canShaky, setShaky, setSolved } from "../../logic/neetcode-list";
+import { canShaky, setShaky, setSolved, solvedCount } from "../../logic/neetcode-list";
 import { DIFFICULTY_NAME, type Problem } from "../../data/neetcode";
 import { CodeIcon } from "../../components/icons";
 import { ShakyButton } from "../../components/ShakyButton";
@@ -39,10 +39,9 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
   const { state } = useAppState();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const list = currentList(state);
-  const done = state.solved;
   const picks = todayPicks(state, today);
   const reviews = reviewQueue(state, today);
-  const solved = list.problems.filter((p) => done[p.slug]).length;
+  const solved = solvedCount(list, state);
 
   const review = (p: Problem, mark: typeof markReviewed, status: string) => {
     store.update((s) => mark(s, p.slug, today));
@@ -75,7 +74,7 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
                   <input
                     type="checkbox"
                     className="size-4 cursor-pointer accent-[var(--text)]"
-                    checked={done[p.slug] !== undefined}
+                    checked={state.solved[p.slug] !== undefined}
                     aria-label={`Solved: ${p.name}`}
                     onChange={(e) => {
                       const on = e.currentTarget.checked;
