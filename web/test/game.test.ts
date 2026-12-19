@@ -25,7 +25,9 @@ import { ROADMAP } from "../src/content/roadmap";
 import { lessons } from "../src/content/lessons";
 import { STEPS } from "../src/content/videos";
 import { MAIN_STEPS, finalStep } from "../src/logic/videoPlan";
-import { PHASES, PROBLEM_BY_SLUG } from "../src/data/neetcode";
+import { PROBLEMS, PROBLEM_BY_SLUG, listById } from "../src/data/neetcode";
+
+const NC75 = listById("nc75").problems;
 import type { StateV2 } from "../src/logic/state";
 import { done, lesson, state } from "./session";
 
@@ -95,24 +97,26 @@ describe("xpBreakdown", () => {
     expect(xpBreakdown(s, WRITTEN).warmup).toBe(20);
   });
 
-  it("NeetCode by difficulty, per Phase, \"before\" included, unknown slugs ignored", () => {
+  it("NeetCode by difficulty, once per problem, \"before\" included, unknown slugs ignored", () => {
     const s = state({
       solved: {
-        p1: { "two-integer-sum": "before", "longest-substring-without-duplicates": MON, "nope-not-a-problem": MON },
-        p2: { "two-integer-sum": MON, "trapping-rain-water": MON },
+        "two-integer-sum": "before",
+        "longest-substring-without-duplicates": MON,
+        "nope-not-a-problem": MON,
+        "trapping-rain-water": MON,
       },
     });
     expect(PROBLEM_BY_SLUG.get("two-integer-sum")?.difficulty).toBe("E");
     expect(PROBLEM_BY_SLUG.get("longest-substring-without-duplicates")?.difficulty).toBe("M");
     expect(PROBLEM_BY_SLUG.get("trapping-rain-water")?.difficulty).toBe("H");
-    // Two Sum in both Phases (Phase 2 is from scratch) counts twice.
-    expect(xpBreakdown(s, WRITTEN).neetcode).toBe(10 + 20 + 10 + 30);
+    // Two Sum is in all three lists and still counts once.
+    expect(xpBreakdown(s, WRITTEN).neetcode).toBe(10 + 20 + 30);
   });
 
   it("a fresh seed has 0 XP; \"before\" marks from imported data still count", () => {
     expect(xpBreakdown(state(), WRITTEN).total).toBe(0);
-    const marked = PHASES[0].problems.slice(0, 3);
-    const solved = { p1: Object.fromEntries(marked.map((p) => [p.slug, "before" as const])), p2: {} };
+    const marked = NC75.slice(0, 3);
+    const solved = Object.fromEntries(marked.map((p) => [p.slug, "before" as const]));
     const expected = marked.reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0);
     expect(xpBreakdown(state({ solved }), WRITTEN).total).toBe(expected);
     expect(expected).toBeGreaterThan(0);
@@ -136,7 +140,7 @@ describe("xpToday", () => {
     const s = state({
       lessons: done([L1.id, MON], [L2.id, "2026-11-14"]),
       recall: { "x#1": { box: 2, due: null, seen: MON }, "x#2": { box: 1, due: "2026-11-19", seen: "2026-11-14" } },
-      solved: { p1: { "two-integer-sum": MON, "valid-palindrome": "2026-11-14", "is-anagram": "before" }, p2: {} },
+      solved: { "two-integer-sum": MON, "valid-palindrome": "2026-11-14", "is-anagram": "before" },
       reviews: [{ slug: "two-integer-sum", date: MON }, { slug: "is-anagram", date: "2026-11-13" }],
     });
     // L1 140 (4 got) + Warm-up 10 + retired 15 + Two Sum 10 + review 5.
@@ -222,37 +226,40 @@ describe("quests", () => {
   it("NeetCode quest: done when every pick is solved today, unticking reopens it", () => {
     let s = state();
     const picks = todayPicks(s, MON);
-    for (const p of picks) s = setSolved(s, "p1", p.slug, true, MON);
+    for (const p of picks) s = setSolved(s, p.slug, true, MON);
     const q = questById(quests(s, WRITTEN, MON), "neetcode");
     expect(q).toMatchObject({ status: "done", progress: { done: picks.length, total: picks.length } });
     expect(q.xp).toBe(picks.reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0));
-    s = setSolved(s, "p1", picks[0].slug, false, MON);
+    s = setSolved(s, picks[0].slug, false, MON);
     expect(questById(quests(s, WRITTEN, MON), "neetcode").status).toBe("todo");
   });
 
-  it("NeetCode quest: free when the current Phase has nothing left", () => {
-    const all = Object.fromEntries(PHASES[1].problems.map((p) => [p.slug, "before"]));
-    const s = state({ solved: { p1: { ...all }, p2: { ...all } } });
-    expect(questById(quests(s, WRITTEN, MON), "neetcode")).toMatchObject({ status: "free", xp: 0 });
+  it("NeetCode quest: free when the picked list has nothing left", () => {
+    const all = Object.fromEntries(PROBLEMS.map((p) => [p.slug, "before"]));
+    expect(questById(quests(state({ solved: all }), WRITTEN, MON), "neetcode")).toMatchObject({ status: "free", xp: 0 });
   });
 
-  it("NeetCode quest: stays done on the day the last Phase 1 problem is solved", () => {
-    const p1 = PHASES[0].problems;
-    const last = p1[p1.length - 1];
-    const before = Object.fromEntries(p1.filter((p) => p !== last).map((p) => [p.slug, "before"]));
-    let s = state({ videos: { [STEPS[0].id]: MON }, solved: { p1: before, p2: {} } });
-    expect(todayPicks(s, MON)[0].slug).toBe(last.slug); // still Phase 1
-    s = setSolved(s, "p1", last.slug, true, MON); // Phase 1 complete: picks now come from Phase 2
+  it("NeetCode quest: the picked list comes first; the others do not count", () => {
+    const all75 = Object.fromEntries(NC75.map((p) => [p.slug, "before"]));
+    expect(questById(quests(state({ solved: all75, list: "nc75" }), WRITTEN, MON), "neetcode").status).toBe("free");
+    expect(questById(quests(state({ solved: all75, list: "nc150" }), WRITTEN, MON), "neetcode").status).toBe("todo");
+  });
+
+  it("NeetCode quest: finishing the picked list stays done that day, then is a free clear; nothing moves on", () => {
+    const last = NC75[NC75.length - 1];
+    const before = Object.fromEntries(NC75.filter((p) => p !== last).map((p) => [p.slug, "before"]));
+    let s = state({ videos: { [STEPS[0].id]: MON }, solved: before, list: "nc75" });
+    expect(todayPicks(s, MON)[0].slug).toBe(last.slug);
+    s = setSolved(s, last.slug, true, MON);
     const q = questById(quests(s, WRITTEN, MON), "neetcode");
     expect(q).toMatchObject({ status: "done", xp: XP_RULES.solve[last.difficulty], progress: { done: 1, total: 1 } });
     expect(dayCleared(quests(s, WRITTEN, MON))).toBe(true);
-    // The next day the Phase 2 picks are the quest.
-    expect(questById(quests(s, WRITTEN, "2026-11-17"), "neetcode")).toMatchObject({ status: "todo", progress: { done: 0 } });
+    expect(questById(quests(s, WRITTEN, "2026-11-17"), "neetcode")).toMatchObject({ status: "free" });
   });
 
   it("day cleared: every quest done or free; a skipped Warm-up never clears", () => {
     let s = state({ videos: { [STEPS[0].id]: MON } });
-    for (const p of todayPicks(s, MON)) s = setSolved(s, "p1", p.slug, true, MON);
+    for (const p of todayPicks(s, MON)) s = setSolved(s, p.slug, true, MON);
     expect(dayCleared(quests(s, WRITTEN, MON))).toBe(true);
     const withDue = { ...s, recall: { [`${L1.id}#a`]: { box: 0 as const, due: MON } } };
     expect(dayCleared(quests(withDue, WRITTEN, MON))).toBe(false);
@@ -281,10 +288,9 @@ describe("rewardsBetween", () => {
   });
 });
 
-/** One active day per entry: each a Phase 2 solve of a different problem. */
+/** One active day per entry: each a solve of a different problem. */
 function activeOn(...days: string[]): StateV2 {
-  const slugs = PHASES[1].problems.map((p) => p.slug);
-  return state({ solved: { p1: {}, p2: Object.fromEntries(days.map((d, i) => [slugs[i], d])) } });
+  return state({ solved: Object.fromEntries(days.map((d, i) => [PROBLEMS[i].slug, d])) });
 }
 
 describe("longestStreak (rule 6.3 over all time)", () => {
@@ -350,15 +356,16 @@ describe("badges", () => {
     expect(b["streak-7"]).toMatchObject({ earned: false, progress: { done: 3, total: 7 } });
   });
 
-  it("NeetCode: first Hard, distinct solves across Phases, Blind 75", () => {
-    const p1 = Object.fromEntries(PHASES[0].problems.map((p) => [p.slug, "before"]));
-    const b = byId(badges(state({ solved: { p1, p2: { "two-integer-sum": MON, "trapping-rain-water": MON } } })));
-    expect(b["phase-1"].earned).toBe(true);
+  it("NeetCode: first Hard, solve counts, Blind 75 (every NeetCode 75 problem, Hards included)", () => {
+    const easyMedium = NC75.filter((p) => p.difficulty !== "H");
+    const solved = { ...Object.fromEntries(easyMedium.map((p) => [p.slug, "before"])), "trapping-rain-water": MON };
+    let b = byId(badges(state({ solved })));
+    expect(b["blind-75"]).toMatchObject({ earned: false, progress: { done: 68, total: 75 } });
     expect(b["first-hard"].earned).toBe(true);
-    // Two Sum is in both Phases: counted once.
-    const n = PHASES[0].problems.length + 1;
-    expect(b["solved-50"].earned).toBe(n >= 50);
-    expect(b["solved-100"]).toMatchObject({ earned: false, progress: { done: Math.min(n, 100), total: 100 } });
+    expect(b["solved-50"].earned).toBe(true);
+    expect(b["solved-100"]).toMatchObject({ earned: false, progress: { done: 69, total: 100 } });
+    b = byId(badges(state({ solved: Object.fromEntries(NC75.map((p) => [p.slug, MON])) })));
+    expect(b["blind-75"].earned).toBe(true);
   });
 
   it("habits: Warm-up answer, retired question, Shaky review, backup", () => {
@@ -376,8 +383,8 @@ describe("badges", () => {
 
   it("next unlocks: closest to done first, started ones only", () => {
     // Stage 4 (2 Lessons) half done, Stage 1 a fifth; 10 of 50 solved (20%) via "before" marks.
-    const p1 = Object.fromEntries(PHASES[0].problems.slice(0, 10).map((p) => [p.slug, "before" as const]));
-    const s = state({ lessons: done([id(17), MON], [id(1), MON]), solved: { p1, p2: {} } });
+    const solved = Object.fromEntries(NC75.slice(0, 10).map((p) => [p.slug, "before" as const]));
+    const s = state({ lessons: done([id(17), MON], [id(1), MON]), solved });
     const next = nextUnlocks(badges(s));
     expect(next[0].id).toBe("stage-4");
     const frac = (b: (typeof next)[number]) => b.progress!.done / b.progress!.total;

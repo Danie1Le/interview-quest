@@ -6,15 +6,15 @@ import { done, state } from "./session";
 /** One active day per entry, alternating Lesson finishes and NeetCode solves. */
 function activeOn(...days: string[]): StateV2 {
   const lessons = done(...days.filter((_, i) => i % 2 === 0).map((d, i): [string, string] => [`l${i}`, d]));
-  const p2 = Object.fromEntries(days.filter((_, i) => i % 2 === 1).map((d, i) => [["binary-search", "two-integer-sum", "is-anagram"][i], d]));
-  return state({ lessons, solved: { ...state().solved, p2 } });
+  const solved = Object.fromEntries(days.filter((_, i) => i % 2 === 1).map((d, i) => [["binary-search", "two-integer-sum", "is-anagram"][i], d]));
+  return state({ lessons, solved });
 }
 
 describe("activeDays (spec 6.3)", () => {
-  it("counts Lesson finishes and solves in both Phases, ignoring \"before\"", () => {
+  it("counts Lesson finishes and solves, ignoring \"before\"", () => {
     const s = state({
       lessons: { a: { done: "2026-11-09" }, b: { at: "idea" } },
-      solved: { p1: { "duplicate-integer": "before", "is-anagram": "2026-11-10" }, p2: { "binary-search": "2026-11-11" } },
+      solved: { "duplicate-integer": "before", "is-anagram": "2026-11-10", "binary-search": "2026-11-11" },
     });
     expect([...activeDays(s)].sort()).toEqual(["2026-11-09", "2026-11-10", "2026-11-11"]);
   });
@@ -65,7 +65,7 @@ describe("streak (spec 6.3 examples)", () => {
   it("counts several actions on one day once", () => {
     const s = state({
       lessons: done(["a", "2026-11-10"]),
-      solved: { p1: { "is-anagram": "2026-11-10" }, p2: { "binary-search": "2026-11-10" } },
+      solved: { "is-anagram": "2026-11-10", "binary-search": "2026-11-10" },
     });
     expect(streak(s, "2026-11-10")).toBe(1);
   });

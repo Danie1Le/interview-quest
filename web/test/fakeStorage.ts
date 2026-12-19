@@ -31,6 +31,15 @@ export class FakeStorage implements StorageLike {
   }
 }
 
+/** `v1State().solved` as one solve per problem, the way it carries over (ADR 0005). */
+export const V1_SOLVED = {
+  "duplicate-integer": "before",
+  "is-anagram": "before",
+  "anagram-groups": "2030-01-01",
+  "two-integer-sum": "2030-01-02",
+  "binary-search": "2030-01-03",
+};
+
 /** A v1 state shaped like app/game.js seed() after some use, with XP fields that v2 ignores. */
 export function v1State(): Record<string, unknown> {
   return {

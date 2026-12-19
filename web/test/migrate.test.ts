@@ -2,16 +2,17 @@ import { describe, expect, it } from "vitest";
 import { carryV1, firstRun, load } from "../src/logic/migrate";
 import { createStore } from "../src/logic/store";
 import { CORRUPT_PREFIX, STORAGE_KEY, V1_STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
-import { FakeStorage, v1State } from "./fakeStorage";
+import { FakeStorage, V1_SOLVED, v1State } from "./fakeStorage";
 
 const NOW = 1_762_700_000_000;
 const now = () => NOW;
 
 const carried = (): StateV2 => ({
-  version: 2,
+  version: 3,
   lessons: {},
   recall: {},
-  solved: v1State().solved as StateV2["solved"],
+  solved: V1_SOLVED,
+  list: "nc250",
   shaky: { "two-integer-sum": true },
   reviews: [{ slug: "two-integer-sum", date: "2030-01-04" }],
   lastExport: "2030-01-02",
@@ -44,7 +45,7 @@ describe("carryV1", () => {
   it("treats a missing solved.p1 or solved.p2 as empty, like v1 did", () => {
     expect(carryV1({ solved: { p1: { "is-anagram": "before" } } })).toEqual({
       ...seed(),
-      solved: { p1: { "is-anagram": "before" }, p2: {} },
+      solved: { "is-anagram": "before" },
     });
   });
 
@@ -100,7 +101,7 @@ describe("load", () => {
     const st = new FakeStorage();
     const r = load(st, now);
     expect(r.state).toEqual(seed());
-    expect(Object.keys(r.state.solved.p1)).toHaveLength(0);
+    expect(Object.keys(r.state.solved)).toHaveLength(0);
     expect(st.map.has(STORAGE_KEY)).toBe(true);
   });
 

@@ -10,7 +10,7 @@ import {
 } from "../src/logic/backup";
 import { createStore } from "../src/logic/store";
 import { SAFETY_PREFIX, STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
-import { FakeStorage, v1State } from "./fakeStorage";
+import { FakeStorage, V1_SOLVED, v1State } from "./fakeStorage";
 
 function current(): StateV2 {
   return {
@@ -81,7 +81,7 @@ describe("parseImport", () => {
     expect(r.confirm).toBe(CONFIRM_V1);
     expect(r.state.lessons).toEqual(current().lessons);
     expect(r.state.recall).toEqual(current().recall);
-    expect(r.state.solved).toEqual(v1State().solved);
+    expect(r.state.solved).toEqual(V1_SOLVED);
     expect(r.state.shaky).toEqual({ "two-integer-sum": true });
     expect(r.state.reviews).toEqual([{ slug: "two-integer-sum", date: "2030-01-04" }]);
     expect(r.state.lastExport).toBe("2030-01-02");
@@ -95,7 +95,8 @@ describe("parseImport", () => {
       "[]",
       '"text"',
       "{}",
-      '{"version":3,"solved":{"p1":{},"p2":{}}}',
+      '{"version":4,"solved":{}}',
+      '{"version":3,"solved":[]}',
       '{"version":2}',
       '{"version":2,"solved":{"p1":[],"p2":{}}}',
       '{"solved":{"p1":{"is-anagram":"2026-02-30"}}}',
@@ -187,7 +188,7 @@ describe("applyImport v1 merges at apply time", () => {
     const s = store.getSnapshot().state;
     expect(s.lessons.tls).toEqual({ done: "2026-11-13" });
     expect(s.recall["tls#a"]).toEqual({ box: 1, due: "2026-11-14" });
-    expect(s.solved).toEqual(v1State().solved);
+    expect(s.solved).toEqual(V1_SOLVED);
     expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toEqual(s);
   });
 });

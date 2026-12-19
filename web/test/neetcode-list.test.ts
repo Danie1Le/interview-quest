@@ -9,60 +9,63 @@ import {
   solvedCount,
   unmarked,
 } from "../src/logic/neetcode-list";
-import { CATEGORY_ORDER, PHASES, PROBLEMS } from "../src/data/neetcode";
+import { CATEGORY_ORDER, PROBLEMS, listById } from "../src/data/neetcode";
 import { state } from "./session";
 
 const DAY = "2026-11-09";
-const unsolved = PHASES[0].problems[0].slug;
+const [NC75, NC150, NC250] = [listById("nc75"), listById("nc150"), listById("nc250")];
+const unsolved = NC75.problems[0].slug;
+const total = (g: { problems: unknown[] }[]) => g.reduce((t, x) => t + x.problems.length, 0);
+const solvedIn = (g: { solved: number }[]) => g.reduce((t, x) => t + x.solved, 0);
 
 describe("groupByCategory", () => {
   it("follows CATEGORY_ORDER, counts solved, and covers every problem", () => {
     const s = state();
-    const g = groupByCategory(PHASES[0], s);
+    const g = groupByCategory(NC75, s);
     const order = g.map((x) => CATEGORY_ORDER.indexOf(x.category));
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    expect(g.reduce((t, x) => t + x.problems.length, 0)).toBe(68);
-    expect(g.reduce((t, x) => t + x.solved, 0)).toBe(0);
-    expect(solvedCount(PHASES[0], s)).toBe(0);
-    expect(groupByCategory(PHASES[1], s).reduce((t, x) => t + x.problems.length, 0)).toBe(150);
+    expect(total(g)).toBe(75);
+    expect(solvedIn(g)).toBe(0);
+    expect(solvedCount(NC75, s)).toBe(0);
+    expect(total(groupByCategory(NC150, s))).toBe(150);
+    expect(total(groupByCategory(NC250, s))).toBe(250);
   });
-  it("counts Phase 2 solved", () => {
-    const slug = PHASES[1].problems[0].slug;
-    const g = groupByCategory(PHASES[1], setSolved(state(), "p2", slug, true, DAY));
-    expect(g.reduce((t, x) => t + x.solved, 0)).toBe(solvedCount(PHASES[1], state()) + 1);
+  it("one tick counts in every list that holds the problem, and only there", () => {
+    const s = setSolved(setSolved(state(), "two-integer-sum", true, DAY), "concatenation-of-array", true, DAY);
+    expect([NC75, NC150, NC250].map((l) => solvedCount(l, s))).toEqual([1, 1, 2]);
+    expect([NC75, NC150, NC250].map((l) => solvedIn(groupByCategory(l, s)))).toEqual([1, 1, 2]);
   });
 });
 
 describe("setSolved", () => {
   it("tick sets today, untick deletes the key", () => {
-    const a = setSolved(state(), "p1", unsolved, true, DAY);
-    expect(a.solved.p1[unsolved]).toBe(DAY);
-    const b = setSolved(a, "p1", unsolved, false, DAY);
-    expect(unsolved in b.solved.p1).toBe(false);
+    const a = setSolved(state(), unsolved, true, DAY);
+    expect(a.solved[unsolved]).toBe(DAY);
+    const b = setSolved(a, unsolved, false, DAY);
+    expect(unsolved in b.solved).toBe(false);
   });
   it("keeps an existing before mark when ticked again", () => {
-    const slug = PHASES[0].problems[1].slug;
-    const s = state({ solved: { p1: { [slug]: "before" }, p2: {} } });
-    expect(setSolved(s, "p1", slug, true, DAY).solved.p1[slug]).toBe("before");
+    const slug = NC75.problems[1].slug;
+    const s = state({ solved: { [slug]: "before" } });
+    expect(setSolved(s, slug, true, DAY).solved[slug]).toBe("before");
   });
   it("does not mutate the input", () => {
     const s = state();
-    setSolved(s, "p1", unsolved, true, DAY);
-    expect(s.solved.p1[unsolved]).toBeUndefined();
+    setSolved(s, unsolved, true, DAY);
+    expect(s.solved[unsolved]).toBeUndefined();
   });
   it("untick keeps Shaky", () => {
-    let s = setShaky(setSolved(state(), "p1", unsolved, true, DAY), unsolved, true);
-    s = setSolved(s, "p1", unsolved, false, DAY);
+    let s = setShaky(setSolved(state(), unsolved, true, DAY), unsolved, true);
+    s = setSolved(s, unsolved, false, DAY);
     expect(s.shaky[unsolved]).toBe(true);
   });
 });
 
 describe("canShaky", () => {
-  it("is true when solved in either Phase, including before", () => {
+  it("is true when solved, including before", () => {
     expect(canShaky(state(), unsolved)).toBe(false);
-    expect(canShaky(setSolved(state(), "p1", unsolved, true, DAY), unsolved)).toBe(true);
-    expect(canShaky(setSolved(state(), "p2", unsolved, true, DAY), unsolved)).toBe(true);
-    expect(canShaky(state({ solved: { p1: { [unsolved]: "before" }, p2: {} } }), unsolved)).toBe(true);
+    expect(canShaky(setSolved(state(), unsolved, true, DAY), unsolved)).toBe(true);
+    expect(canShaky(state({ solved: { [unsolved]: "before" } }), unsolved)).toBe(true);
   });
 });
 
@@ -70,13 +73,9 @@ describe("setShaky", () => {
   it("flags a solved problem, unflags, and refuses an unsolved one", () => {
     const s0 = state();
     expect(setShaky(s0, unsolved, true)).toBe(s0);
-    const s1 = setShaky(setSolved(s0, "p1", unsolved, true, DAY), unsolved, true);
+    const s1 = setShaky(setSolved(s0, unsolved, true, DAY), unsolved, true);
     expect(s1.shaky[unsolved]).toBe(true);
     expect(setShaky(s1, unsolved, false).shaky[unsolved]).toBeUndefined();
-  });
-  it("flags when solved only in the other Phase", () => {
-    const s = setSolved(state(), "p2", unsolved, true, DAY);
-    expect(setShaky(s, unsolved, true).shaky[unsolved]).toBe(true);
   });
   it("unflags an unsolved-but-flagged slug", () => {
     const s = { ...state(), shaky: { [unsolved]: true as const } };
@@ -159,22 +158,19 @@ describe("parseSolvedList", () => {
 });
 
 describe("markSolvedBefore", () => {
-  // two-integer-sum is in both Phases; trapping-rain-water (Hard) only in Phase 2.
-  it("marks every Phase that lists the problem", () => {
-    const s = markSolvedBefore(state(), ["two-integer-sum", "trapping-rain-water"]);
-    expect(s.solved).toEqual({
-      p1: { "two-integer-sum": "before" },
-      p2: { "two-integer-sum": "before", "trapping-rain-water": "before" },
-    });
+  it("marks each problem once, whatever lists hold it", () => {
+    const s = markSolvedBefore(state(), ["two-integer-sum", "concatenation-of-array"]);
+    expect(s.solved).toEqual({ "two-integer-sum": "before", "concatenation-of-array": "before" });
   });
   it("keeps dated solves, Shaky flags and reviews", () => {
     const s0 = state({
-      solved: { p1: { "two-integer-sum": DAY }, p2: {} },
+      solved: { "two-integer-sum": DAY },
       shaky: { "two-integer-sum": true },
       reviews: [{ slug: "two-integer-sum", date: DAY }],
     });
-    const s = markSolvedBefore(s0, ["two-integer-sum"]);
-    expect(s.solved).toEqual({ p1: { "two-integer-sum": DAY }, p2: { "two-integer-sum": "before" } });
+    expect(markSolvedBefore(s0, ["two-integer-sum"])).toBe(s0);
+    const s = markSolvedBefore(s0, ["two-integer-sum", "is-anagram"]);
+    expect(s.solved).toEqual({ "two-integer-sum": DAY, "is-anagram": "before" });
     expect(s.shaky).toBe(s0.shaky);
     expect(s.reviews).toBe(s0.reviews);
   });
@@ -187,17 +183,14 @@ describe("markSolvedBefore", () => {
   it("does not mutate the input", () => {
     const s0 = state();
     markSolvedBefore(s0, ["two-integer-sum"]);
-    expect(s0.solved).toEqual({ p1: {}, p2: {} });
+    expect(s0.solved).toEqual({});
   });
 });
 
 describe("unmarked", () => {
-  it("keeps the problems with an unset entry in some Phase that lists them", () => {
-    const s = state({ solved: { p1: { "two-integer-sum": DAY }, p2: { "trapping-rain-water": "before" } } });
-    expect(unmarked(s, ["two-integer-sum", "trapping-rain-water", "is-anagram"])).toEqual([
-      "two-integer-sum",
-      "is-anagram",
-    ]);
+  it("keeps the problems not solved yet", () => {
+    const s = state({ solved: { "two-integer-sum": DAY, "trapping-rain-water": "before" } });
+    expect(unmarked(s, ["two-integer-sum", "trapping-rain-water", "is-anagram"])).toEqual(["is-anagram"]);
     expect(unmarked(markSolvedBefore(s, ["two-integer-sum", "is-anagram"]), ["two-integer-sum", "is-anagram"])).toEqual(
       [],
     );

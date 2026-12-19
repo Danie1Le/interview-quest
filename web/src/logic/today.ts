@@ -51,7 +51,7 @@ export function roadmapSubline(state: StateV2, today: Day): string {
 
 /** No progress yet: no Lesson touched, no Step ticked, no recall card, no dated solve, no review, never exported. */
 export function isFirstRun(state: StateV2): boolean {
-  const dated = [state.solved.p1, state.solved.p2].some((m) => Object.values(m).some((d) => d !== "before"));
+  const dated = Object.values(state.solved).some((d) => d !== "before");
   return (
     Object.keys(state.lessons).length === 0 &&
     Object.keys(state.videos).length === 0 &&

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { needsBackupReminder } from "../src/logic/reminder";
 import { done, state } from "./session";
 
-const solvedOn = (day: string) => ({ p1: { "is-anagram": day }, p2: {} });
+const solvedOn = (day: string) => ({ "is-anagram": day });
 
 describe("needsBackupReminder (spec 6.7 examples)", () => {
   it("last export Mon 11-09 → shows from Tue 11-17", () => {

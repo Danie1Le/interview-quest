@@ -81,7 +81,7 @@ describe("sync engine: pull, merge, save, push", () => {
     start();
     await settle();
     expect(client.log).toEqual(["pull", "push"]);
-    expect(client.row).toMatchObject({ version: 2, shaky: { [SLUG]: true }, boards: {} });
+    expect(client.row).toMatchObject({ version: 3, shaky: { [SLUG]: true }, boards: {} });
   });
 
   it("a newly opened browser takes the real Start date, whether it was set by hand or by the first open", async () => {

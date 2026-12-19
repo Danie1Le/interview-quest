@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { useAppState, useStore } from "../../StateProvider";
 import type { Day } from "../../logic/dates";
 import { XP_RULES, type Quest } from "../../logic/game";
-import { currentPhase, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../../logic/neetcode";
+import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../../logic/neetcode";
 import { canShaky, setShaky, setSolved } from "../../logic/neetcode-list";
 import { DIFFICULTY_NAME, type Problem } from "../../data/neetcode";
 import { CodeIcon } from "../../components/icons";
@@ -38,8 +38,8 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
   const store = useStore();
   const { state } = useAppState();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const phase = currentPhase(state);
-  const done = state.solved[phase.id];
+  const phase = currentList(state);
+  const done = state.solved;
   const picks = todayPicks(state, today);
   const reviews = reviewQueue(state, today);
   const solved = phase.problems.filter((p) => done[p.slug]).length;
@@ -54,7 +54,7 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
     <QuestCard
       quest={quest}
       Icon={CodeIcon}
-      label={`NeetCode quest · 60 min · ${phase.short}`}
+      label={`NeetCode quest · 60 min · ${phase.name}`}
       heading="NeetCode"
       headingRef={headingRef}
       status={statusText(quest)}
@@ -79,7 +79,7 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
                     aria-label={`Solved: ${p.name}`}
                     onChange={(e) => {
                       const on = e.currentTarget.checked;
-                      store.update((s) => setSolved(s, phase.id, p.slug, on, today));
+                      store.update((s) => setSolved(s, p.slug, on, today));
                     }}
                   />
                   Solved

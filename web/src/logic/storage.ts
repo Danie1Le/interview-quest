@@ -30,6 +30,17 @@ export function writeKey(storage: StorageLike | null, key: string, value: string
   }
 }
 
+/** `removeItem`; false when storage is unavailable or throws. */
+export function removeKey(storage: StorageLike | null, key: string): boolean {
+  if (!storage) return false;
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Every stored key starting with `prefix`; empty when storage throws. */
 export function keysWithPrefix(storage: StorageLike | null, prefix: string): string[] {
   if (!storage) return [];

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { dayOf } from "../logic/dates";
-import { currentPhase, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../logic/neetcode";
+import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../logic/neetcode";
 import {
   canShaky,
   groupByCategory,
@@ -13,7 +13,7 @@ import {
   unmarked,
 } from "../logic/neetcode-list";
 import { plural } from "../logic/today";
-import { PHASES, type PhaseId, type Problem } from "../data/neetcode";
+import { LISTS, listById, type ListId, type Problem } from "../data/neetcode";
 import { ShakyButton } from "../components/ShakyButton";
 import { ProblemRow } from "../components/ProblemRow";
 import { panel, primary } from "../components/ui";
@@ -98,9 +98,9 @@ export function NeetCode() {
   const { state } = useAppState();
   const store = useStore();
   const today = dayOf(new Date());
-  const current = currentPhase(state);
-  const [chosen, setChosen] = useState<PhaseId>(() => current.id);
-  const phase = PHASES.find((p) => p.id === chosen) ?? current;
+  const current = currentList(state);
+  const [chosen, setChosen] = useState<ListId>(() => current.id);
+  const phase = listById(chosen);
   const todayHeading = useRef<HTMLHeadingElement>(null);
   const focusNext = useRef<string | null>(null);
 
@@ -123,21 +123,20 @@ export function NeetCode() {
     todayHeading.current?.focus();
   };
 
-  const row = (p: Problem, ph: PhaseId, idPrefix: string) => (
+  const row = (p: Problem, idPrefix: string) => (
     <ProblemRow
       key={p.slug}
       problem={p}
-      phase={ph}
       idPrefix={idPrefix}
-      solved={state.solved[ph][p.slug]}
+      solved={state.solved[p.slug]}
       shaky={!!state.shaky[p.slug]}
       canShaky={canShaky(state, p.slug)}
       onSolved={(v) => {
         if (!v && idPrefix === "today") {
           const next = picks[picks.findIndex((x) => x.slug === p.slug) + 1];
-          focusNext.current = next ? `today-${ph}-${next.slug}` : "";
+          focusNext.current = next ? `today-${next.slug}` : "";
         }
-        store.update((s) => setSolved(s, ph, p.slug, v, today));
+        store.update((s) => setSolved(s, p.slug, v, today));
       }}
       onShaky={(v) => store.update((s) => setShaky(s, p.slug, v))}
     />
@@ -154,7 +153,7 @@ export function NeetCode() {
       {solved === phase.problems.length && <p className="mt-2 font-medium">Phase complete.</p>}
 
       <div className="mt-6 flex flex-wrap gap-3" role="group" aria-label="Phase">
-        {PHASES.map((p, i) => (
+        {LISTS.map((p) => (
           <button
             key={p.id}
             type="button"
@@ -165,7 +164,7 @@ export function NeetCode() {
               (p.id === phase.id ? "border-text bg-text text-on-ink" : "border-control-border bg-ground text-text")
             }
           >
-            Phase {i + 1}
+            {p.name}
           </button>
         ))}
       </div>
@@ -175,7 +174,7 @@ export function NeetCode() {
           Today
         </h2>
         <p className="text-[13px] text-muted">{current.name}</p>
-        <ul className="m-0 mt-2 list-none p-0">{picks.map((p) => row(p, current.id, "today"))}</ul>
+        <ul className="m-0 mt-2 list-none p-0">{picks.map((p) => row(p, "today"))}</ul>
         {picks.length === 0 && <p className="mt-2 text-muted">Nothing left in this Phase.</p>}
         <h3 className="mt-6 text-[13px] font-semibold text-muted">Shaky reviews</h3>
         {reviews.length === 0 ? (
@@ -224,7 +223,7 @@ export function NeetCode() {
               {g.solved} of {g.problems.length}
             </span>
           </h2>
-          <ul className="m-0 mt-2 list-none p-0">{g.problems.map((p) => row(p, phase.id, "list"))}</ul>
+          <ul className="m-0 mt-2 list-none p-0">{g.problems.map((p) => row(p, "list"))}</ul>
         </div>
       ))}
     </section>

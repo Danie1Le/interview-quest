@@ -32,7 +32,8 @@ function rich(): SyncData {
     {
       lessons: { dns: { done: "2026-11-10" }, cdn: { at: "picture", marks: { push: "got" } } },
       recall: { "dns#ttl": { box: 0, due: "2026-11-11" }, "dns#a-record": { box: 2, due: null, seen: "2026-11-12" } },
-      solved: { p1: { [SLUG]: "2026-11-05", "duplicate-integer": "before" }, p2: { "trapping-rain-water": "2026-11-06" } },
+      solved: { [SLUG]: "2026-11-05", "duplicate-integer": "before", "trapping-rain-water": "2026-11-06" },
+      list: "nc150",
       shaky: { [SLUG]: true },
       reviews: [
         { slug: SLUG, date: "2026-11-07" },
@@ -47,8 +48,9 @@ function rich(): SyncData {
         "videos/api-design": 40, // a removal marker: unticked
         "lessons/dns": 60,
         "recall/dns#ttl": 61,
-        [`solved.p1/${SLUG}`]: 20,
+        [`solved/${SLUG}`]: 20,
         [`shaky/${SLUG}`]: 21,
+        list: 80,
         [`reviews/${SLUG}/2026-11-07`]: 22,
         "boards/free": 70,
       },
@@ -88,17 +90,19 @@ describe("mergeSync: newest change wins per entry", () => {
   });
 
   it("a solve on one side only is kept, both ways round", () => {
-    const a = snap({ solved: { p1: {}, p2: { [SLUG]: "2026-11-05" } }, changed: { [`solved.p2/${SLUG}`]: 100 } });
+    const a = snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [`solved/${SLUG}`]: 100 } });
     const b = snap();
-    expect(merge(a, b).state.solved).toEqual({ p1: {}, p2: { [SLUG]: "2026-11-05" } });
-    expect(merge(b, a).state.solved).toEqual({ p1: {}, p2: { [SLUG]: "2026-11-05" } });
-    expect(merge(b, a).state.changed).toEqual({ [`solved.p2/${SLUG}`]: 100 });
+    expect(merge(a, b).state.solved).toEqual({ [SLUG]: "2026-11-05" });
+    expect(merge(b, a).state.solved).toEqual({ [SLUG]: "2026-11-05" });
+    expect(merge(b, a).state.changed).toEqual({ [`solved/${SLUG}`]: 100 });
   });
 
-  it("a solve in Phase 1 and the same problem unsolved in Phase 2 are separate entries", () => {
-    const a = snap({ solved: { p1: { [SLUG]: "2026-11-05" }, p2: {} }, changed: { [`solved.p1/${SLUG}`]: 100 } });
-    const b = snap({ changed: { [`solved.p2/${SLUG}`]: 200 } });
-    expect(merge(a, b).state.solved).toEqual({ p1: { [SLUG]: "2026-11-05" }, p2: {} });
+  it("the list picked later wins; an unpicked list (the default) loses to a picked one", () => {
+    const a = snap({ list: "nc75", changed: { list: 100 } });
+    const b = snap({ list: "nc150", changed: { list: 200 } });
+    expect(merge(a, b).state.list).toBe("nc150");
+    expect(merge(b, a).state.list).toBe("nc150");
+    expect(merge(snap(), a).state.list).toBe("nc75");
   });
 
   it("changes to different entries on each side are all kept", () => {
@@ -157,15 +161,15 @@ describe("mergeSync: edge cases", () => {
 
   it("an old save without change times against a new one", () => {
     // Old copy: solved two problems, never synced; its entries count as changed at time 0.
-    const old = snap({ solved: { p1: { [SLUG]: "2026-10-01", "duplicate-integer": "before" }, p2: {} }, videos: { [STEP]: "2026-10-02" } });
+    const old = snap({ solved: { [SLUG]: "2026-10-01", "duplicate-integer": "before" }, videos: { [STEP]: "2026-10-02" } });
     // New copy: unsolved one of them since, and ticked another Step.
     const fresh = snap({
-      solved: { p1: { "duplicate-integer": "before" }, p2: {} },
+      solved: { "duplicate-integer": "before" },
       videos: { "api-design": "2026-11-04" },
-      changed: { [`solved.p1/${SLUG}`]: 100, "videos/api-design": 100 },
+      changed: { [`solved/${SLUG}`]: 100, "videos/api-design": 100 },
     });
     for (const m of [merge(old, fresh), merge(fresh, old)]) {
-      expect(m.state.solved.p1).toEqual({ "duplicate-integer": "before" }); // the recorded unsolve beats time 0
+      expect(m.state.solved).toEqual({ "duplicate-integer": "before" }); // the recorded unsolve beats time 0
       expect(m.state.videos).toEqual({ [STEP]: "2026-10-02", "api-design": "2026-11-04" }); // nothing else lost
     }
   });
@@ -230,11 +234,11 @@ describe("mergeSync: removal markers", () => {
 
   it("1,200 removals all hold against a copy that still has every entry", () => {
     const slugs = [...SLUGS];
-    const reviews = Array.from({ length: 1200 - 3 * slugs.length }, (_, i) => ({ slug: SLUG, date: day(i) }));
+    const reviews = Array.from({ length: 1200 - 2 * slugs.length }, (_, i) => ({ slug: SLUG, date: day(i) }));
     const every = <T,>(v: T) => Object.fromEntries(slugs.map((s) => [s, v]));
-    const old = snap({ solved: { p1: every("before" as const), p2: every("before" as const) }, shaky: every(true as const), reviews });
+    const old = snap({ solved: every("before" as const), shaky: every(true as const), reviews });
     const keys = [
-      ...slugs.flatMap((s) => [`solved.p1/${s}`, `solved.p2/${s}`, `shaky/${s}`]),
+      ...slugs.flatMap((s) => [`solved/${s}`, `shaky/${s}`]),
       ...reviews.map((r) => `reviews/${r.slug}/${r.date}`),
     ];
     expect(keys).toHaveLength(1200);
@@ -242,7 +246,7 @@ describe("mergeSync: removal markers", () => {
     const once = merge(removed, old);
     // The markers must survive the first merge, or the next merge with the old copy brings entries back.
     for (const m of [once, merge(once, old), merge(old, once), merge(old, removed)]) {
-      expect(m.state.solved).toEqual({ p1: {}, p2: {} });
+      expect(m.state.solved).toEqual({});
       expect(m.state.shaky).toEqual({});
       expect(m.state.reviews).toEqual([]);
       expect(Object.keys(m.state.changed)).toHaveLength(keys.length);
@@ -253,8 +257,8 @@ describe("mergeSync: removal markers", () => {
     const changed = {
       [`videos/${STEP}`]: 1,
       "videos/not-a-step": 1,
-      [`solved.p1/${SLUG}`]: 1,
-      "solved.p2/not-a-slug": 1,
+      [`solved/${SLUG}`]: 1,
+      "solved/not-a-slug": 1,
       "shaky/not-a-slug": 1,
       "lessons/dns": 1,
       "lessons/not-a-lesson": 1,
@@ -267,9 +271,10 @@ describe("mergeSync: removal markers", () => {
       "reviews/not-a-slug/2026-11-07": NOW,
       start: 1,
       lastExport: 1,
+      list: 1,
     };
     expect(Object.keys(merge(snap({ changed }), snap()).state.changed).sort()).toEqual(
-      [`videos/${STEP}`, `solved.p1/${SLUG}`, "lessons/dns", "recall/dns#ttl", "boards/free", "boards/bitly-your-turn", "start", "lastExport"].sort(),
+      [`videos/${STEP}`, `solved/${SLUG}`, "lessons/dns", "recall/dns#ttl", "boards/free", "boards/bitly-your-turn", "start", "lastExport", "list"].sort(),
     );
   });
 
@@ -286,8 +291,8 @@ describe("mergeSync: removal markers", () => {
 });
 
 describe("mergeSync: an untrusted remote is validated like Import", () => {
-  it("rejects anything that is not a v2 snapshot", () => {
-    for (const bad of [null, undefined, "x", 42, [], { version: 3, solved: { p1: {}, p2: {} } }, { version: 2 }, { version: 2, solved: { p1: [], p2: {} } }]) {
+  it("rejects anything that is not a version 2 or 3 snapshot", () => {
+    for (const bad of [null, undefined, "x", 42, [], { version: 4, solved: {} }, { version: 3, solved: [] }, { version: 2 }, { version: 2, solved: { p1: [], p2: {} } }]) {
       expect(mergeSync(rich(), bad, NOW)).toBeNull();
     }
   });
@@ -309,7 +314,7 @@ describe("mergeSync: an untrusted remote is validated like Import", () => {
   });
 
   it("drops prototype keys and pollutes nothing", () => {
-    const text = `{"version":2,"solved":{"p1":{"__proto__":"before"},"p2":{}},
+    const text = `{"version":3,"solved":{"__proto__":"before"},
       "videos":{"__proto__":"2026-11-01"},"lessons":{"__proto__":{"done":"2026-11-01"},"constructor":{}},
       "changed":{"__proto__":5,"constructor":5,"videos/__proto__":5},"boards":{"__proto__":[]}}`;
     const m = mergeSync(snap(), JSON.parse(text), NOW)!;
