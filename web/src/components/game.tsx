@@ -88,7 +88,7 @@ export function XpRules({ xp }: { xp: XpBreakdown }) {
           Warm-up answer {r.warmupAnswer} (once per question) · retired question +{r.recallRetired}
         </li>
         <li>
-          NeetCode Easy {r.solve.E} · Medium {r.solve.M} · Hard {r.solve.H}, per Phase. Problems solved before the app
+          NeetCode Easy {r.solve.E} · Medium {r.solve.M} · Hard {r.solve.H}, once per problem. Problems solved before the app
           count too.
         </li>
         <li>Shaky review {r.review}</li>

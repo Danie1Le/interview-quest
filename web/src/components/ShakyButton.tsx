@@ -1,4 +1,4 @@
-/** Shaky toggle for one NeetCode problem (spec 4.5). Disabled until solved in either Phase, unless already on, so it can be cleared. */
+/** Shaky toggle for one NeetCode problem (spec 4.5). Disabled until solved, unless already on, so it can be cleared. */
 export function ShakyButton({ name, shaky, canShaky, onShaky }: { name: string; shaky: boolean; canShaky: boolean; onShaky: (shaky: boolean) => void }) {
   return (
     <button

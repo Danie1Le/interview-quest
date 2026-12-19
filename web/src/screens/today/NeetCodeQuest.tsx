@@ -3,7 +3,7 @@ import { useAppState, useStore } from "../../StateProvider";
 import type { Day } from "../../logic/dates";
 import { XP_RULES, type Quest } from "../../logic/game";
 import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../../logic/neetcode";
-import { canShaky, setShaky, setSolved } from "../../logic/neetcode-list";
+import { canShaky, setShaky, setSolved, solvedCount } from "../../logic/neetcode-list";
 import { DIFFICULTY_NAME, type Problem } from "../../data/neetcode";
 import { CodeIcon } from "../../components/icons";
 import { ShakyButton } from "../../components/ShakyButton";
@@ -19,12 +19,12 @@ function ProblemLink({ p }: { p: Problem }) {
   );
 }
 
-function statusText(quest: Quest): string {
+function statusText(quest: Quest, listName: string): string {
   switch (quest.status) {
     case "done":
       return "Cleared";
     case "free":
-      return "Phase complete: free clear";
+      return `${listName} complete: free clear`;
     case "skipped":
     case "todo":
       return `${quest.progress.done} of ${quest.progress.total} solved today`;
@@ -38,11 +38,10 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
   const store = useStore();
   const { state } = useAppState();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const phase = currentList(state);
-  const done = state.solved;
+  const list = currentList(state);
   const picks = todayPicks(state, today);
   const reviews = reviewQueue(state, today);
-  const solved = phase.problems.filter((p) => done[p.slug]).length;
+  const solved = solvedCount(list, state);
 
   const review = (p: Problem, mark: typeof markReviewed, status: string) => {
     store.update((s) => mark(s, p.slug, today));
@@ -54,13 +53,13 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
     <QuestCard
       quest={quest}
       Icon={CodeIcon}
-      label={`NeetCode quest · 60 min · ${phase.name}`}
+      label={`NeetCode quest · 60 min · ${list.name}`}
       heading="NeetCode"
       headingRef={headingRef}
-      status={statusText(quest)}
+      status={statusText(quest, list.name)}
     >
       {picks.length === 0 ? (
-        <p className="m-0 text-muted tabular-nums">All {phase.problems.length} solved.</p>
+        <p className="m-0 text-muted tabular-nums">All {list.problems.length} solved.</p>
       ) : (
         <ul className="mt-1 mb-0 list-none p-0">
           {picks.map((p) => (
@@ -75,7 +74,7 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
                   <input
                     type="checkbox"
                     className="size-4 cursor-pointer accent-[var(--text)]"
-                    checked={done[p.slug] !== undefined}
+                    checked={state.solved[p.slug] !== undefined}
                     aria-label={`Solved: ${p.name}`}
                     onChange={(e) => {
                       const on = e.currentTarget.checked;
@@ -125,7 +124,7 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
       )}
       {picks.length > 0 && (
         <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">
-          {solved} of {phase.problems.length} solved
+          {solved} of {list.problems.length} solved
         </p>
       )}
     </QuestCard>
