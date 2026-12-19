@@ -40,7 +40,7 @@ function NotWritten({ id }: { id: string }) {
       <p className="text-muted">
         This Lesson isn't written yet.{" "}
         <a href="#/roadmap" className="rounded-sm text-text underline">
-          Roadmap
+          System Design
         </a>
       </p>
     </section>

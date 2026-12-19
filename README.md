@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/fafe4649-0ac4-48c0-b9f5-f4e9b86c86c9
 ## What's in it
 
 - **Today** shows the next thing to do: a short Warm-up, today's NeetCode problems and one Step of the Video plan. A small 3D office walks you between them.
-- **Roadmap** lays out the Video plan week by week. Everyone gets the same Steps on their own dates. Day 1 is the first day you open the app (you can change it on the Backup screen), and study days run Monday to Saturday.
+- **System Design** lays out the Video plan week by week. Everyone gets the same Steps on their own dates. Day 1 is the first day you open the app (you can change it on the Backup screen), and study days run Monday to Saturday.
 - **Whiteboard** has rectangles, diamonds, ellipses, arrows, lines, text and a pen, with undo, colours and PNG export. Each design-it-yourself and redo Step gets its own board, and there is one free board for anything else.
 - **Lessons** are optional reading, linked from the Steps they match.
 - **NeetCode** is the problem checklist. If you solved problems before you started, paste their names or neetcode.io links into Import solved problems and they are marked as solved before.
