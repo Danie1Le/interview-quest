@@ -196,3 +196,15 @@ describe("unmarked", () => {
     );
   });
 });
+
+describe("Import panel with the 250 list", () => {
+  const only250 = NC250.problems.filter((p) => !p.in150)[0];
+  it("recognises, previews and marks a 250-only problem pasted by name or slug", () => {
+    const text = `${only250.name}\n${only250.slug}\nnot a problem`;
+    const list = parseSolvedList(text);
+    expect(NC150.problems.some((p) => p.slug === only250.slug)).toBe(false);
+    expect(list).toEqual({ slugs: [only250.slug], unknown: ["not a problem"] });
+    expect(unmarked(state(), list.slugs)).toEqual([only250.slug]);
+    expect(markSolvedBefore(state(), list.slugs).solved).toEqual({ [only250.slug]: "before" });
+  });
+});
