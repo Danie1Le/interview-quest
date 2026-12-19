@@ -199,6 +199,15 @@ describe("an old page that set the new save aside heals on the next new-app load
     expect(st.map.get(`${CORRUPT_PREFIX}6000`)).toBe(partial);
   });
 
+  it("only a version 3 copy merges: an untimed old-shape copy stays and brings nothing back", () => {
+    const v2 = JSON.stringify(oldSave({ [B]: "2026-11-01" }, {}));
+    const st = oldPageWiped(newAppSave(), { [`${CORRUPT_PREFIX}4000`]: v2 });
+    const state = createStore(st, () => NOW).getSnapshot().state;
+    expect(state.solved).toEqual({ [A]: "2026-11-05", [NEW]: "2026-11-06" });
+    expect(st.map.get(`${CORRUPT_PREFIX}4000`)).toBe(v2);
+    expect(st.map.has(`${CORRUPT_PREFIX}5000`)).toBe(false);
+  });
+
   it("it runs once: a later load finds no copy and changes nothing", () => {
     const st = oldPageWiped(newAppSave());
     createStore(st, () => NOW);
