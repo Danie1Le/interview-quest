@@ -58,7 +58,7 @@ web/
     screens/              # Today, Lesson, Warmup, Roadmap, NeetCode, Backup
     components/
     logic/                # pure TS, no React, no DOM: dates, warmup, streak, pace, neetcode, state, migrate
-    data/neetcode.ts      # problem list ported from app/data.js
+    data/neetcode.ts      # the NeetCode 250 list, in neetcode.io's order
     content/              # build-time lesson plugin + linter
   test/                   # Vitest
   dist/index.html         # build output, gitignored
@@ -721,7 +721,7 @@ Before Import applies or Reset runs, write the current state (`JSON.stringify`) 
 
 ## 8. NeetCode data
 
-`web/src/data/neetcode.ts` holds `CATEGORY_ORDER`, the NeetCode 150 problem list ported from `app/data.js` (category, name, difficulty, slug), the 100 more problems of the NeetCode 250, the Blind 75 slug set, `PROBLEMS` (all 250) sorted by category order then source order, and `LISTS`: NeetCode 75 (the Blind 75, Hards included), NeetCode 150 and NeetCode 250, each in that order. Problem URL: `https://neetcode.io/problems/<slug>/question`. A unit test asserts 250 problems (60 Easy, 155 Medium, 35 Hard), 75 in NeetCode 75 (7 Hards) and the original 150 in NeetCode 150.
+`web/src/data/neetcode.ts` holds `CATEGORY_ORDER` (neetcode.io's category order), the NeetCode 250 problem list in neetcode.io's order (category, name, difficulty, slug, and a mark for the 150), the Blind 75 slug set, `PROBLEMS` (all 250, in that order), and `LISTS`: NeetCode 75 (the Blind 75, Hards included), NeetCode 150 and NeetCode 250, each in that order. Problem URL: `https://neetcode.io/problems/<slug>/question`. A unit test asserts 250 problems (60 Easy, 155 Medium, 35 Hard), 75 in NeetCode 75 (7 Hards), the original 150 in NeetCode 150, and neetcode.io's category and problem order. NeetCode 75 and 150 are subsets of `PROBLEMS`, so they keep its order.
 
 ## 9. Roadmap content
 
