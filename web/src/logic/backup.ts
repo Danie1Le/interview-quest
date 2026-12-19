@@ -99,7 +99,7 @@ export function safetyCopyKeys(storage: StorageLike | null): string[] {
   return keysWithPrefix(storage, SAFETY_PREFIX).sort((a, b) => epochOf(b) - epochOf(a));
 }
 
-/** Raw copies of unreadable data, newest first. Never pruned; the store merges back and removes only an old-app copy of a new save. */
+/** Raw copies of unreadable data, newest first. Never pruned; the store merges back and removes only an old-app copy of a version 3 save. */
 export function corruptKeys(storage: StorageLike | null): string[] {
   return keysWithPrefix(storage, CORRUPT_PREFIX).sort((a, b) => epochOf(b) - epochOf(a));
 }

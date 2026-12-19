@@ -111,11 +111,13 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
   };
 
   // An old-app page that loaded a new save kept it under a corrupt key and saved a fresh state over it
-  // (ADR 0005). Merge each such copy that reads whole back in once, then remove it. Others stay.
+  // (ADR 0005). Merge each such copy (version 3, read whole) back in once, then remove it. Others stay:
+  // an older copy may predate change times and bring back a removed entry.
   if (!readFailed) {
     for (const key of corruptKeys(storage)) {
       const raw = parseJson(readKey(storage, key) ?? "");
-      if (validateV2(raw)?.dropped === 0 && mergeIn(raw as object)) removeKey(storage, key);
+      const v3 = (raw as { version?: unknown } | undefined)?.version === 3;
+      if (v3 && validateV2(raw)?.dropped === 0 && mergeIn(raw as object)) removeKey(storage, key);
     }
   }
 
