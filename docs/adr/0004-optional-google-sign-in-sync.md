@@ -7,7 +7,7 @@ When two devices changed before syncing, they are merged per entry (one Step tic
 ## Merge rules and limits
 
 - **Change times.** Each entry has a change time in `StateV2.changed` (epoch ms), stamped by the store whenever the entry changes or is removed. The time of a removal stays as a removal marker, so it beats an older copy that still has the entry. An entry without a time (an old save) counts as time 0. Backups carry the times too.
-- **Entry keys.** `start`, `lastExport`, `videos/<Step id>`, `solved.p1/<slug>`, `solved.p2/<slug>`, `shaky/<slug>`, `lessons/<Lesson id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, and `reviews/<slug>/<day>`.
+- **Entry keys.** `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>` (one solve for every NeetCode list, ADR 0005), `shaky/<slug>`, `lessons/<Lesson id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, and `reviews/<slug>/<day>`.
 - **Ties.** On equal times the local value wins. The Start date is the exception: the earlier day wins, because an unchanged Start date is each browser's first open, and the first of those is the real one.
 - **Reviews.** One entry per problem per day. Its value is that day's count, and the newer count wins. Two Reviews of the same problem on the same day, made on two devices before they sync, count once. This is by design: a Review marks the day a problem was revisited.
 - **Removal markers.** A marker is kept as long as its key can name an entry: a known Step, Lesson, NeetCode slug or Board, or a recall key of a known Lesson. The known ids bound how many markers there can be. Markers for any other key are dropped. Review markers are dropped after 365 days, so a copy offline for longer than that may bring an old Review back.
