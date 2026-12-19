@@ -47,7 +47,7 @@ function PathRow({
       >
         {cleared ? <CheckIcon className="size-5" /> : n}
       </span>
-      <div className={`min-w-0 flex-1 rounded-panel bg-surface p-5 ${current ? "ring-1 ring-control-border" : ""}`}>{children}</div>
+      <div className={`min-w-0 flex-1 rounded-panel bg-surface p-4 min-[480px]:p-5 ${current ? "ring-1 ring-control-border" : ""}`}>{children}</div>
     </li>
   );
 }
@@ -68,11 +68,11 @@ function NodeRow<N extends Node | StepNode>({
       className={`m-0 mt-4 flex list-none items-center p-0 ${nodes.some((n) => n.here) ? "pt-7" : ""} ${nodes.some((n) => n.boss === "final") ? "pb-6" : ""}`}
     >
       {nodes.map((n, i) => (
-        <li key={n.id} className="flex shrink-0 items-center">
+        <li key={n.id} className="flex min-w-0 items-center">
           {i > 0 && (
             <span
               aria-hidden="true"
-              className={`h-0.5 w-2 min-[480px]:w-4 min-[640px]:w-8 ${nodes[i - 1].status === "done" ? "bg-text" : "bg-track"}`}
+              className={`h-0.5 w-2 min-w-0 shrink min-[480px]:w-4 min-[640px]:w-8 ${nodes[i - 1].status === "done" ? "bg-text" : "bg-track"}`}
             />
           )}
           {node(n, i === 0 ? "start" : i === nodes.length - 1 ? "end" : null)}

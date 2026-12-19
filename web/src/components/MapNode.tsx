@@ -54,13 +54,13 @@ export function MapNode({
   let shape;
   if (n.boss === "final") {
     shape = (
-      <span className={`inline-flex size-14 items-center justify-center rounded-card border-2 min-[480px]:size-16 ${t}`}>
+      <span className={`inline-flex size-12 items-center justify-center rounded-card border-2 min-[480px]:size-16 ${t}`}>
         <CrownIcon className="size-7" />
       </span>
     );
   } else if (n.boss === "mini") {
     shape = (
-      <span className="relative inline-flex size-11 items-center justify-center min-[480px]:size-[52px]">
+      <span className="relative inline-flex size-10 items-center justify-center min-[480px]:size-[52px]">
         <span className={`absolute inset-[6px] rotate-45 rounded-[6px] border-2 ${t}`} />
         <span className={`relative text-[13px] font-semibold tabular-nums ${n.status === "done" ? "text-on-ink" : ""}`}>
           {n.order}
