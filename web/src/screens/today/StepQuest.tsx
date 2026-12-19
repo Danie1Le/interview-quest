@@ -78,7 +78,7 @@ export function StepQuest({
     return (
       <QuestCard quest={quest} Icon={PlayIcon} label="Step quest" heading="All main Steps done" headingRef={headingRef} status="Free clear">
         <p className="m-0 text-muted">
-          {n ? "Main plan complete. The extras are optional." : "Video plan complete."} Open any Lesson from the Roadmap to re-read it.
+          {n ? "Main plan complete. The extras are optional." : "Video plan complete."} Open any Lesson from System Design to re-read it.
         </p>
         {n && (
           <section aria-label={`Optional extra: Step ${n.order}`} className="mt-4 border-t border-border pt-4">
@@ -90,7 +90,7 @@ export function StepQuest({
         )}
         <p className="mt-3 mb-0">
           <a href="#/roadmap" className={link}>
-            Open the Roadmap
+            Open System Design
           </a>
         </p>
       </QuestCard>

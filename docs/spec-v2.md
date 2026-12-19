@@ -4,7 +4,7 @@
 
 Status: draft for approval. Part of #15. Map: #9. Decisions: #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
 
-This spec is for builder agents. Every rule here is meant to be testable. Domain terms (Roadmap, Stage, Lesson, Recall check, Warm-up, Session, Phase, Streak, Shaky problem, Pace) follow `GLOSSARY.md`. Where this spec fills a gap the decisions left open, it says **Gap filled:**.
+This spec is for builder agents. Every rule here is meant to be testable. Domain terms (System Design, Stage, Lesson, Recall check, Warm-up, Session, Phase, Streak, Shaky problem, Pace) follow `GLOSSARY.md`. Where this spec fills a gap the decisions left open, it says **Gap filled:**.
 
 ## 1. Goal and user
 
@@ -12,7 +12,7 @@ This spec is for builder agents. Every rule here is meant to be testable. Domain
 - Time: about 90 minutes a day. One Session = Warm-up (about 2 min) + NeetCode (about 60 min) + one Step (about 30 to 60 min).
 - Study days are Monday to Saturday. Sunday is a rest day. Each learner follows the Video plan from their own Start date (the first day their browser opens the app, editable on Backup). The app has no fixed target date.
 - v2 teaches system design as the Video plan of 40 Steps (free videos, design-it-yourself days on a Whiteboard, redos and a review, easiest designs first, with the harder infrastructure designs last as extras), with 31 short Lessons split from [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer), kept as optional reading, and keeps NeetCode as a linked daily checklist.
-- Design principle (focus-friendly): open on the next action, short chunks, a time estimate on every action, instant visible wins (Roadmap node lights up, streak grows).
+- Design principle (focus-friendly): open on the next action, short chunks, a time estimate on every action, instant visible wins (System Design node lights up, streak grows).
 
 ## 2. Scope and non-goals
 
@@ -20,7 +20,7 @@ In scope:
 
 - A local React app in `web/`, built to one HTML file.
 - 31 pre-written Lessons in `content/lessons/`.
-- Screens: Today, Lesson, Warm-up, Roadmap, NeetCode, Whiteboard, Backup.
+- Screens: Today, Lesson, Warm-up, NeetCode, System Design (was Roadmap), Whiteboard, Backup.
 - A built-in Whiteboard with saved Boards (section 4.7).
 - Browser storage with Export/Import, and carry-over of v1 NeetCode progress.
 - Deleting v1 (`app/`) once v2 works.
@@ -99,7 +99,7 @@ The scaffold ticket must confirm `npm install` resolves these with no peer confl
 
 ## 4. Screens
 
-All screens share a top bar: app name left, nav right: **Today**, **Roadmap**, **NeetCode**, **Whiteboard**, **Backup**. The current item has `aria-current="page"`. Nav is a `<nav>` with links, so Tab and Enter work. Content sits in a centred 1100 px column (Lesson: 680 px).
+All screens share a top bar: app name left, nav right: **Today**, **NeetCode**, **System Design** (`#/roadmap`), **Whiteboard**, **Backup**. The current item has `aria-current="page"`. Nav is a `<nav>` with links, so Tab and Enter work. Content sits in a centred 1100 px column (Lesson: 680 px).
 
 Global a11y rules:
 
@@ -127,7 +127,7 @@ Contents, top to bottom:
    - **NeetCode quest**. Label "NeetCode quest · 60 min · <Phase short name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed** and a pressed **Shaky** toggle (unpressing it logs the review and clears Shaky, rule 6.4). Footer "41 of 68 solved".
    - **Step quest**. Label "Step quest · Week N". h2 "Step N: <title>" with a kind tag (Watch, Your turn, Redo, Review). Body: the Step's date, one link per video or article (new tab), then its related Lessons as optional "Read: <title>" links. Your turn and Redo Steps have **Open whiteboard** (opens that Step's Board, section 4.7) and **Mark done**; Watch and Review Steps have **Mark watched**. Either button ticks the Step with today's date. Done today: h2 names the Step, "Step done today.", then a "Keep going · Step N+1: <title>" section with that Step's body and buttons.
 7. Subline (muted): pace line (rule 6.5) + streak, e.g. "On pace: 3 of 3 Steps due. 0-day streak."
-8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **Roadmap strip** (7 columns): "Roadmap · k of 40 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last main Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
+8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **Roadmap strip** (7 columns): "System Design · k of 40 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last main Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
 
 Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, Phase complete, or every main Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day Phase 1 is finished the NeetCode Quest stays on the Phase 1 problems solved that day.
 
@@ -138,7 +138,7 @@ States:
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
 - **Warm-up skipped**: "Warm-up skipped. N questions still due." with **Do it now** (focus moves there). Skip state is per day (key `interview-quest-v2-warmup-skipped` = today). Skipping changes no recall data.
-- **All Steps done**: h2 "All main Steps done" once every main Step is ticked (a free clear), "Video plan complete. Open any Lesson from the Roadmap to re-read it." When extras are left it says "Main plan complete. The extras are optional." and offers the next extra under "Optional · Step N: <title>" with its usual buttons. Warm-up and NeetCode keep working.
+- **All Steps done**: h2 "All main Steps done" once every main Step is ticked (a free clear), "Video plan complete. Open any Lesson from System Design to re-read it." When extras are left it says "Main plan complete. The extras are optional." and offers the next extra under "Optional · Step N: <title>" with its usual buttons. Warm-up and NeetCode keep working.
 - **All NeetCode done** (Phase 2 complete): NeetCode quest says "All 150 solved." Reviews still show.
 - **Sunday**: subline adds "Sunday is a rest day."
 - **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
@@ -173,9 +173,9 @@ Rules:
 - Finish applies rule 6.1, then goes to Today and shows a short status message "Lesson N done." in an `aria-live="polite"` region.
 - Reading position: when a section heading scrolls above 40% of the viewport, set `lessons[id].at` to that section key if it is further than the stored one. Save at most once a second.
 - Marks are saved in `lessons[id].marks` as they happen, so a half-done Recall check survives a reload.
-- Any Lesson opens from the Roadmap (soft lock). Opening a Lesson ahead of the next one is allowed and changes nothing until marks or Finish.
+- Any Lesson opens from System Design (soft lock). Opening a Lesson ahead of the next one is allowed and changes nothing until marks or Finish.
 - **Re-reading a done Lesson**: everything is shown. Recall check works for practice but writes nothing to storage. Finish lesson is replaced by "Done on <date>".
-- Unknown id or file not written yet: "This Lesson isn't written yet." and a link to the Roadmap.
+- Unknown id or file not written yet: "This Lesson isn't written yet." and a link to System Design.
 
 Keyboard and a11y: Show answer, Missed it, Got it, Change and Finish are buttons in Tab order. Revealed answers are inserted after the button so screen readers read them next. Diagrams have a text alternative: the Mermaid block's first `%% alt: ...` comment line becomes the SVG's `aria-label` (linter warns if missing).
 
@@ -187,11 +187,11 @@ Keyboard and a11y: Show answer, Missed it, Got it, Change and Finish are buttons
 - Leaving midway keeps answered questions answered and leaves the rest due.
 - Empty (nothing due): "Nothing due today." and "← Today".
 
-### 4.4 Roadmap (`#/roadmap`)
+### 4.4 System Design, formerly Roadmap (`#/roadmap`)
 
 A world map (#57): each calendar week of the learner's own dates is a world on a vertical path. The Video plan's 40 Steps are grouped by the week their date falls in.
 
-- h1 "Roadmap" (Newsreader). Subline "6 of 40 Steps done." + pace line. Then "You are here: Week N, Step M." and "Next boss in K Steps: Step X, <title>." ("Boss fight next: …" when it is the next Step). When every main Step is ticked: "All worlds cleared." (plus "The extras are optional." while extras are left), and no next boss: the extras have none.
+- h1 "System Design" (Newsreader). Subline "6 of 40 Steps done." + pace line. Then "You are here: Week N, Step M." and "Next boss in K Steps: Step X, <title>." ("Boss fight next: …" when it is the next Step). When every main Step is ticked: "All worlds cleared." (plus "The extras are optional." while extras are left), and no next boss: the extras have none.
 - A list of worlds, one per week. Each: world badge on the path (done = ink with a check, current = accent ring, other = muted; hidden under 480 px), panel with h2 "Week N", "k of n" or "Cleared", then the node row and a title list.
   - Node row: circle for a `watch` or `review` Step, diamond for `your-turn` and `redo` Steps (mini-bosses), crown tile for the last main Step (final boss; the extras after it are not). Done = ink fill (check on circles); next = accent ring that pulses with a "You are here" tag; not started = `--control-border` outline. Nodes shrink under 480 px.
   - Each node is a labelled image named "Step N: <title>[, mini-boss | final boss][, done | next]"; the Step row below it holds the Done checkbox and its links.
@@ -199,7 +199,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 - Steps are not locked. Any Step can be opened and ticked in any order.
 - Each Step shows its related Lessons as links to `#/lesson/<id>`; the Lesson pages are unchanged.
 - The world holding the next Step is scrolled into view on open.
-- Keyboard: Tab moves through each Step row's checkbox and links, in Roadmap order.
+- Keyboard: Tab moves through each Step row's checkbox and links, in System Design order.
 
 ### 4.5 NeetCode (`#/neetcode`)
 

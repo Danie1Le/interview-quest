@@ -26,7 +26,7 @@ export function RoadmapStrip({
     <section aria-labelledby={id} className="rounded-panel bg-surface p-6 min-[820px]:col-span-7">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id={id} className="m-0 text-[13px] leading-[1.55] font-normal text-muted tabular-nums">
-          Roadmap · {done} of {STEPS.length} Steps
+          System Design · {done} of {STEPS.length} Steps
         </h2>
         <a href="#/roadmap" className={`${link} text-[13px]`}>
           Open the map

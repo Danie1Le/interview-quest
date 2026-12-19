@@ -16,9 +16,9 @@ _Avoid_: Day, task, item, lesson
 The day a learner's Video plan begins: the first day their browser opened the app, unless they change it. Step dates count from it, on study days (Monday to Saturday).
 _Avoid_: Day 1 (that is the Step's position, not a date), enrolment date
 
-**Roadmap**:
-The Video plan laid out as a timeline, grouped by calendar week of the learner's own dates.
-_Avoid_: Curriculum, course, syllabus, plan
+**System Design**:
+The tab showing the Video plan laid out as a timeline, grouped by calendar week of the learner's own dates. Called Roadmap before; the route is still `#/roadmap`.
+_Avoid_: Roadmap (old name), curriculum, course, syllabus, plan
 
 **Whiteboard**:
 The built-in drawing space for design Steps and free practice, with a toolbar of shapes, lines, text and a pen.
@@ -119,6 +119,6 @@ One of 22 trophies for milestones (the first and last main Step, Stages, streaks
 _Avoid_: Achievement, trophy (the shelf holds Badges)
 
 **World**:
-A week shown on the Roadmap's world map. Design and redo Steps are mini-bosses; the last main Step (not an extra) is the final boss.
+A week shown on the System Design world map. Design and redo Steps are mini-bosses; the last main Step (not an extra) is the final boss.
 _Avoid_: Level (that word is for XP)
 
