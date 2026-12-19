@@ -8,8 +8,6 @@ export type Difficulty = "E" | "M" | "H";
 export type ListId = "nc75" | "nc150" | "nc250";
 
 export interface Problem {
-  /** Position in neetcode.io's NeetCode 250 order. */
-  index: number;
   category: string;
   name: string;
   difficulty: Difficulty;
@@ -326,10 +324,9 @@ export function problemUrl(slug: string): string {
 /** All 250 problems, in neetcode.io's order. */
 export const PROBLEMS: readonly Problem[] = NEETCODE_RAW.trim()
   .split("\n")
-  .map((line, index): Problem => {
+  .map((line): Problem => {
     const [category, name, d, slug, flag] = line.split("|");
     return {
-      index,
       category,
       name,
       difficulty: d as Difficulty,

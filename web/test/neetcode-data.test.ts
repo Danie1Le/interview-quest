@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NC150_SLUGS, NC250_SLUGS } from "./fixtures/neetcode-slugs";
 import { BLIND75, CATEGORY_ORDER, DEFAULT_LIST, LISTS, PROBLEMS, SLUGS, listById } from "../src/data/neetcode";
 
 const count = <T>(xs: readonly T[], key: (x: T) => string) =>
@@ -72,9 +73,8 @@ describe("neetcode data (spec section 8)", () => {
     expect(nc250.problems).toBe(PROBLEMS);
     const cats = PROBLEMS.map((p) => CATEGORY_ORDER.indexOf(p.category));
     expect(cats.every((c, i) => c >= 0 && (i === 0 || c >= cats[i - 1]))).toBe(true);
-    for (const list of LISTS) {
-      expect(list.problems.map((p) => p.index)).toEqual(list.problems.map((p) => p.index).sort((a, b) => a - b));
-    }
+    expect(PROBLEMS.map((p) => p.slug)).toEqual(NC250_SLUGS);
+    expect(new Set(PROBLEMS.filter((p) => p.in150).map((p) => p.slug))).toEqual(new Set(NC150_SLUGS));
     expect(nc75.problems.every((p) => nc150.problems.includes(p))).toBe(true);
     expect(nc150.problems.every((p) => nc250.problems.includes(p))).toBe(true);
   });
