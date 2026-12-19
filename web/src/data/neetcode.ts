@@ -1,6 +1,6 @@
 // NeetCode problem data (spec section 8): the NeetCode 250 of neetcode.io, and the three lists.
-// NEETCODE_RAW is the NeetCode 150, ported unchanged from app/data.js; NEETCODE_250_RAW adds the other 100.
-// Line format: category|name|E/M/H|neetcode slug
+// NEETCODE_RAW is the NeetCode 250 in neetcode.io's own order, categories and problems; the lists keep that order.
+// Line format: category|name|E/M/H|neetcode slug, plus |150 when the problem is also in the NeetCode 150.
 // BLIND75 lists the slugs that are also in the Blind 75 list.
 
 export type Difficulty = "E" | "M" | "H";
@@ -8,7 +8,7 @@ export type Difficulty = "E" | "M" | "H";
 export type ListId = "nc75" | "nc150" | "nc250";
 
 export interface Problem {
-  /** Position in the source list (NEETCODE_RAW, then NEETCODE_250_RAW). */
+  /** Position in neetcode.io's NeetCode 250 order. */
   index: number;
   category: string;
   name: string;
@@ -31,268 +31,265 @@ export const DIFFICULTY_NAME: Record<Difficulty, string> = { E: "Easy", M: "Medi
 /** Daily budget points (spec 6.4). */
 export const POINTS: Record<Difficulty, number> = { E: 1, M: 2, H: 3 };
 
+/** The categories in neetcode.io's NeetCode 250 order. */
 export const CATEGORY_ORDER: readonly string[] = [
-  "Arrays & Hashing", "Two Pointers", "Sliding Window", "Stack", "Binary Search",
-  "Linked List", "Trees", "Tries", "Heap / Priority Queue", "Backtracking",
-  "Graphs", "1-D Dynamic Programming", "Intervals", "Greedy", "Advanced Graphs",
-  "2-D Dynamic Programming", "Bit Manipulation", "Math & Geometry",
+  "Arrays & Hashing", "Two Pointers", "Sliding Window", "Binary Search", "Linked List",
+  "Stack", "Trees", "Tries", "Backtracking", "Heap / Priority Queue",
+  "Graphs", "Advanced Graphs", "1-D Dynamic Programming", "2-D Dynamic Programming", "Greedy",
+  "Intervals", "Bit Manipulation", "Math & Geometry",
 ];
 
 const NEETCODE_RAW = `
-Arrays & Hashing|Contains Duplicate|E|duplicate-integer
-Arrays & Hashing|Valid Anagram|E|is-anagram
-Arrays & Hashing|Two Sum|E|two-integer-sum
-Arrays & Hashing|Group Anagrams|M|anagram-groups
-Arrays & Hashing|Top K Frequent Elements|M|top-k-elements-in-list
-Arrays & Hashing|Encode and Decode Strings|M|string-encode-and-decode
-Arrays & Hashing|Product of Array Except Self|M|products-of-array-discluding-self
-Arrays & Hashing|Valid Sudoku|M|valid-sudoku
-Arrays & Hashing|Longest Consecutive Sequence|M|longest-consecutive-sequence
-Two Pointers|Valid Palindrome|E|is-palindrome
-Two Pointers|Two Sum II Input Array Is Sorted|M|two-integer-sum-ii
-Two Pointers|3Sum|M|three-integer-sum
-Two Pointers|Container With Most Water|M|max-water-container
-Two Pointers|Trapping Rain Water|H|trapping-rain-water
-Sliding Window|Best Time to Buy And Sell Stock|E|buy-and-sell-crypto
-Sliding Window|Longest Substring Without Repeating Characters|M|longest-substring-without-duplicates
-Sliding Window|Longest Repeating Character Replacement|M|longest-repeating-substring-with-replacement
-Sliding Window|Permutation In String|M|permutation-string
-Sliding Window|Minimum Window Substring|H|minimum-window-with-characters
-Sliding Window|Sliding Window Maximum|H|sliding-window-maximum
-Stack|Valid Parentheses|E|validate-parentheses
-Stack|Min Stack|M|minimum-stack
-Stack|Evaluate Reverse Polish Notation|M|evaluate-reverse-polish-notation
-Stack|Daily Temperatures|M|daily-temperatures
-Stack|Car Fleet|M|car-fleet
-Stack|Largest Rectangle In Histogram|H|largest-rectangle-in-histogram
-Binary Search|Binary Search|E|binary-search
-Binary Search|Search a 2D Matrix|M|search-2d-matrix
-Binary Search|Koko Eating Bananas|M|eating-bananas
-Binary Search|Find Minimum In Rotated Sorted Array|M|find-minimum-in-rotated-sorted-array
-Binary Search|Search In Rotated Sorted Array|M|find-target-in-rotated-sorted-array
-Binary Search|Time Based Key Value Store|M|time-based-key-value-store
-Binary Search|Median of Two Sorted Arrays|H|median-of-two-sorted-arrays
-Linked List|Reverse Linked List|E|reverse-a-linked-list
-Linked List|Merge Two Sorted Lists|E|merge-two-sorted-linked-lists
-Linked List|Linked List Cycle|E|linked-list-cycle-detection
-Linked List|Reorder List|M|reorder-linked-list
-Linked List|Remove Nth Node From End of List|M|remove-node-from-end-of-linked-list
-Linked List|Copy List With Random Pointer|M|copy-linked-list-with-random-pointer
-Linked List|Add Two Numbers|M|add-two-numbers
-Linked List|Find The Duplicate Number|M|find-duplicate-integer
-Linked List|LRU Cache|M|lru-cache
-Linked List|Merge K Sorted Lists|H|merge-k-sorted-linked-lists
-Linked List|Reverse Nodes In K Group|H|reverse-nodes-in-k-group
-Trees|Invert Binary Tree|E|invert-a-binary-tree
-Trees|Maximum Depth of Binary Tree|E|depth-of-binary-tree
-Trees|Diameter of Binary Tree|E|binary-tree-diameter
-Trees|Balanced Binary Tree|E|balanced-binary-tree
-Trees|Same Tree|E|same-binary-tree
-Trees|Subtree of Another Tree|E|subtree-of-a-binary-tree
-Trees|Lowest Common Ancestor of a Binary Search Tree|M|lowest-common-ancestor-in-binary-search-tree
-Trees|Binary Tree Level Order Traversal|M|level-order-traversal-of-binary-tree
-Trees|Binary Tree Right Side View|M|binary-tree-right-side-view
-Trees|Count Good Nodes In Binary Tree|M|count-good-nodes-in-binary-tree
-Trees|Validate Binary Search Tree|M|valid-binary-search-tree
-Trees|Kth Smallest Element In a BST|M|kth-smallest-integer-in-bst
-Trees|Construct Binary Tree From Preorder And Inorder Traversal|M|binary-tree-from-preorder-and-inorder-traversal
-Trees|Binary Tree Maximum Path Sum|H|binary-tree-maximum-path-sum
-Trees|Serialize And Deserialize Binary Tree|H|serialize-and-deserialize-binary-tree
-Tries|Implement Trie Prefix Tree|M|implement-prefix-tree
-Tries|Design Add And Search Words Data Structure|M|design-word-search-data-structure
-Tries|Word Search II|H|search-for-word-ii
-Heap / Priority Queue|Kth Largest Element In a Stream|E|kth-largest-integer-in-a-stream
-Heap / Priority Queue|Last Stone Weight|E|last-stone-weight
-Heap / Priority Queue|K Closest Points to Origin|M|k-closest-points-to-origin
-Heap / Priority Queue|Kth Largest Element In An Array|M|kth-largest-element-in-an-array
-Heap / Priority Queue|Task Scheduler|M|task-scheduling
-Heap / Priority Queue|Design Twitter|M|design-twitter-feed
-Heap / Priority Queue|Find Median From Data Stream|H|find-median-in-a-data-stream
-Backtracking|Subsets|M|subsets
-Backtracking|Combination Sum|M|combination-target-sum
-Backtracking|Combination Sum II|M|combination-target-sum-ii
-Backtracking|Permutations|M|permutations
-Backtracking|Subsets II|M|subsets-ii
-Backtracking|Generate Parentheses|M|generate-parentheses
-Backtracking|Word Search|M|search-for-word
-Backtracking|Palindrome Partitioning|M|palindrome-partitioning
-Backtracking|Letter Combinations of a Phone Number|M|combinations-of-a-phone-number
-Backtracking|N Queens|H|n-queens
-Graphs|Number of Islands|M|count-number-of-islands
-Graphs|Max Area of Island|M|max-area-of-island
-Graphs|Clone Graph|M|clone-graph
-Graphs|Walls And Gates|M|islands-and-treasure
-Graphs|Rotting Oranges|M|rotting-fruit
-Graphs|Pacific Atlantic Water Flow|M|pacific-atlantic-water-flow
-Graphs|Surrounded Regions|M|surrounded-regions
-Graphs|Course Schedule|M|course-schedule
-Graphs|Course Schedule II|M|course-schedule-ii
-Graphs|Graph Valid Tree|M|valid-tree
-Graphs|Number of Connected Components In An Undirected Graph|M|count-connected-components
-Graphs|Redundant Connection|M|redundant-connection
-Graphs|Word Ladder|H|word-ladder
-Advanced Graphs|Network Delay Time|M|network-delay-time
-Advanced Graphs|Reconstruct Itinerary|H|reconstruct-flight-path
-Advanced Graphs|Min Cost to Connect All Points|M|min-cost-to-connect-points
-Advanced Graphs|Swim In Rising Water|H|swim-in-rising-water
-Advanced Graphs|Alien Dictionary|H|foreign-dictionary
-Advanced Graphs|Cheapest Flights Within K Stops|M|cheapest-flight-path
-1-D Dynamic Programming|Climbing Stairs|E|climbing-stairs
-1-D Dynamic Programming|Min Cost Climbing Stairs|E|min-cost-climbing-stairs
-1-D Dynamic Programming|House Robber|M|house-robber
-1-D Dynamic Programming|House Robber II|M|house-robber-ii
-1-D Dynamic Programming|Longest Palindromic Substring|M|longest-palindromic-substring
-1-D Dynamic Programming|Palindromic Substrings|M|palindromic-substrings
-1-D Dynamic Programming|Decode Ways|M|decode-ways
-1-D Dynamic Programming|Coin Change|M|coin-change
-1-D Dynamic Programming|Maximum Product Subarray|M|maximum-product-subarray
-1-D Dynamic Programming|Word Break|M|word-break
-1-D Dynamic Programming|Longest Increasing Subsequence|M|longest-increasing-subsequence
-1-D Dynamic Programming|Partition Equal Subset Sum|M|partition-equal-subset-sum
-2-D Dynamic Programming|Unique Paths|M|count-paths
-2-D Dynamic Programming|Longest Common Subsequence|M|longest-common-subsequence
-2-D Dynamic Programming|Best Time to Buy And Sell Stock With Cooldown|M|buy-and-sell-crypto-with-cooldown
-2-D Dynamic Programming|Coin Change II|M|coin-change-ii
-2-D Dynamic Programming|Target Sum|M|target-sum
-2-D Dynamic Programming|Interleaving String|M|interleaving-string
-2-D Dynamic Programming|Longest Increasing Path In a Matrix|H|longest-increasing-path-in-matrix
-2-D Dynamic Programming|Distinct Subsequences|H|count-subsequences
-2-D Dynamic Programming|Edit Distance|M|edit-distance
-2-D Dynamic Programming|Burst Balloons|H|burst-balloons
-2-D Dynamic Programming|Regular Expression Matching|H|regular-expression-matching
-Greedy|Maximum Subarray|M|maximum-subarray
-Greedy|Jump Game|M|jump-game
-Greedy|Jump Game II|M|jump-game-ii
-Greedy|Gas Station|M|gas-station
-Greedy|Hand of Straights|M|hand-of-straights
-Greedy|Merge Triplets to Form Target Triplet|M|merge-triplets-to-form-target
-Greedy|Partition Labels|M|partition-labels
-Greedy|Valid Parenthesis String|M|valid-parenthesis-string
-Intervals|Insert Interval|M|insert-new-interval
-Intervals|Merge Intervals|M|merge-intervals
-Intervals|Non Overlapping Intervals|M|non-overlapping-intervals
-Intervals|Meeting Rooms|E|meeting-schedule
-Intervals|Meeting Rooms II|M|meeting-schedule-ii
-Intervals|Minimum Interval to Include Each Query|H|minimum-interval-including-query
-Bit Manipulation|Single Number|E|single-number
-Bit Manipulation|Number of 1 Bits|E|number-of-one-bits
-Bit Manipulation|Counting Bits|E|counting-bits
-Bit Manipulation|Reverse Bits|E|reverse-bits
-Bit Manipulation|Missing Number|E|missing-number
-Bit Manipulation|Sum of Two Integers|M|sum-of-two-integers
-Bit Manipulation|Reverse Integer|M|reverse-integer
-Math & Geometry|Rotate Image|M|rotate-matrix
-Math & Geometry|Spiral Matrix|M|spiral-matrix
-Math & Geometry|Set Matrix Zeroes|M|set-zeroes-in-matrix
-Math & Geometry|Happy Number|E|non-cyclical-number
-Math & Geometry|Plus One|E|plus-one
-Math & Geometry|Pow(x, n)|M|pow-x-n
-Math & Geometry|Multiply Strings|M|multiply-strings
-Math & Geometry|Detect Squares|M|count-squares
-`;
-
-// The 100 more problems of the NeetCode 250 (neetcode.io), not in the 150.
-const NEETCODE_250_RAW = `
 Arrays & Hashing|Concatenation of Array|E|concatenation-of-array
+Arrays & Hashing|Contains Duplicate|E|duplicate-integer|150
+Arrays & Hashing|Valid Anagram|E|is-anagram|150
+Arrays & Hashing|Two Sum|E|two-integer-sum|150
 Arrays & Hashing|Longest Common Prefix|E|longest-common-prefix
+Arrays & Hashing|Group Anagrams|M|anagram-groups|150
 Arrays & Hashing|Remove Element|E|remove-element
 Arrays & Hashing|Majority Element|E|majority-element
 Arrays & Hashing|Design HashSet|E|design-hashset
 Arrays & Hashing|Design HashMap|E|design-hashmap
 Arrays & Hashing|Sort an Array|M|sort-an-array
 Arrays & Hashing|Sort Colors|M|sort-colors
+Arrays & Hashing|Top K Frequent Elements|M|top-k-elements-in-list|150
+Arrays & Hashing|Encode and Decode Strings|M|string-encode-and-decode|150
 Arrays & Hashing|Range Sum Query 2D Immutable|M|range-sum-query-2d-immutable
-Arrays & Hashing|Best Time to Buy And Sell Stock II|M|best-time-to-buy-and-sell-stock-ii
+Arrays & Hashing|Product of Array Except Self|M|products-of-array-discluding-self|150
+Arrays & Hashing|Valid Sudoku|M|valid-sudoku|150
+Arrays & Hashing|Longest Consecutive Sequence|M|longest-consecutive-sequence|150
+Arrays & Hashing|Best Time to Buy and Sell Stock II|M|best-time-to-buy-and-sell-stock-ii
 Arrays & Hashing|Majority Element II|M|majority-element-ii
 Arrays & Hashing|Subarray Sum Equals K|M|subarray-sum-equals-k
 Arrays & Hashing|First Missing Positive|H|first-missing-positive
 Two Pointers|Reverse String|E|reverse-string
+Two Pointers|Valid Palindrome|E|is-palindrome|150
 Two Pointers|Valid Palindrome II|E|valid-palindrome-ii
 Two Pointers|Merge Strings Alternately|E|merge-strings-alternately
 Two Pointers|Merge Sorted Array|E|merge-sorted-array
 Two Pointers|Remove Duplicates From Sorted Array|E|remove-duplicates-from-sorted-array
+Two Pointers|Two Sum II Input Array Is Sorted|M|two-integer-sum-ii|150
+Two Pointers|3Sum|M|three-integer-sum|150
 Two Pointers|4Sum|M|4sum
 Two Pointers|Rotate Array|M|rotate-array
+Two Pointers|Container With Most Water|M|max-water-container|150
 Two Pointers|Boats to Save People|M|boats-to-save-people
+Two Pointers|Trapping Rain Water|H|trapping-rain-water|150
 Sliding Window|Contains Duplicate II|E|contains-duplicate-ii
+Sliding Window|Best Time to Buy and Sell Stock|E|buy-and-sell-crypto|150
+Sliding Window|Longest Substring Without Repeating Characters|M|longest-substring-without-duplicates|150
+Sliding Window|Longest Repeating Character Replacement|M|longest-repeating-substring-with-replacement|150
+Sliding Window|Permutation in String|M|permutation-string|150
 Sliding Window|Minimum Size Subarray Sum|M|minimum-size-subarray-sum
 Sliding Window|Find K Closest Elements|M|find-k-closest-elements
-Stack|Baseball Game|E|baseball-game
-Stack|Implement Stack Using Queues|E|implement-stack-using-queues
-Stack|Implement Queue Using Stacks|E|implement-queue-using-stacks
-Stack|Asteroid Collision|M|asteroid-collision
-Stack|Online Stock Span|M|online-stock-span
-Stack|Simplify Path|M|simplify-path
-Stack|Decode String|M|decode-string
-Stack|Maximum Frequency Stack|H|maximum-frequency-stack
+Sliding Window|Minimum Window Substring|H|minimum-window-with-characters|150
+Sliding Window|Sliding Window Maximum|H|sliding-window-maximum|150
+Binary Search|Binary Search|E|binary-search|150
 Binary Search|Search Insert Position|E|search-insert-position
 Binary Search|Guess Number Higher or Lower|E|guess-number-higher-or-lower
 Binary Search|Sqrt(x)|E|sqrtx
-Binary Search|Capacity To Ship Packages Within D Days|M|capacity-to-ship-packages-within-d-days
-Binary Search|Search In Rotated Sorted Array II|M|search-in-rotated-sorted-array-ii
+Binary Search|Search a 2D Matrix|M|search-2d-matrix|150
+Binary Search|Koko Eating Bananas|M|eating-bananas|150
+Binary Search|Capacity to Ship Packages Within D Days|M|capacity-to-ship-packages-within-d-days
+Binary Search|Find Minimum in Rotated Sorted Array|M|find-minimum-in-rotated-sorted-array|150
+Binary Search|Search in Rotated Sorted Array|M|find-target-in-rotated-sorted-array|150
+Binary Search|Search in Rotated Sorted Array II|M|search-in-rotated-sorted-array-ii
+Binary Search|Time Based Key Value Store|M|time-based-key-value-store|150
 Binary Search|Split Array Largest Sum|H|split-array-largest-sum
-Binary Search|Find In Mountain Array|H|find-in-mountain-array
+Binary Search|Median of Two Sorted Arrays|H|median-of-two-sorted-arrays|150
+Binary Search|Find in Mountain Array|H|find-in-mountain-array
+Linked List|Reverse Linked List|E|reverse-a-linked-list|150
+Linked List|Merge Two Sorted Lists|E|merge-two-sorted-linked-lists|150
+Linked List|Linked List Cycle|E|linked-list-cycle-detection|150
+Linked List|Reorder List|M|reorder-linked-list|150
+Linked List|Remove Nth Node From End of List|M|remove-node-from-end-of-linked-list|150
+Linked List|Copy List With Random Pointer|M|copy-linked-list-with-random-pointer|150
+Linked List|Add Two Numbers|M|add-two-numbers|150
+Linked List|Find the Duplicate Number|M|find-duplicate-integer|150
 Linked List|Reverse Linked List II|M|reverse-linked-list-ii
 Linked List|Design Circular Queue|M|design-circular-queue
+Linked List|LRU Cache|M|lru-cache|150
 Linked List|LFU Cache|H|lfu-cache
+Linked List|Merge K Sorted Lists|H|merge-k-sorted-linked-lists|150
+Linked List|Reverse Nodes in K Group|H|reverse-nodes-in-k-group|150
+Stack|Baseball Game|E|baseball-game
+Stack|Valid Parentheses|E|validate-parentheses|150
+Stack|Implement Stack Using Queues|E|implement-stack-using-queues
+Stack|Implement Queue using Stacks|E|implement-queue-using-stacks
+Stack|Min Stack|M|minimum-stack|150
+Stack|Evaluate Reverse Polish Notation|M|evaluate-reverse-polish-notation|150
+Stack|Asteroid Collision|M|asteroid-collision
+Stack|Daily Temperatures|M|daily-temperatures|150
+Stack|Online Stock Span|M|online-stock-span
+Stack|Car Fleet|M|car-fleet|150
+Stack|Simplify Path|M|simplify-path
+Stack|Decode String|M|decode-string
+Stack|Maximum Frequency Stack|H|maximum-frequency-stack
+Stack|Largest Rectangle in Histogram|H|largest-rectangle-in-histogram|150
 Trees|Binary Tree Inorder Traversal|E|binary-tree-inorder-traversal
 Trees|Binary Tree Preorder Traversal|E|binary-tree-preorder-traversal
 Trees|Binary Tree Postorder Traversal|E|binary-tree-postorder-traversal
-Trees|Insert Into a Binary Search Tree|M|insert-into-a-binary-search-tree
-Trees|Delete Node In a BST|M|delete-node-in-a-bst
+Trees|Invert Binary Tree|E|invert-a-binary-tree|150
+Trees|Maximum Depth of Binary Tree|E|depth-of-binary-tree|150
+Trees|Diameter of Binary Tree|E|binary-tree-diameter|150
+Trees|Balanced Binary Tree|E|balanced-binary-tree|150
+Trees|Same Tree|E|same-binary-tree|150
+Trees|Subtree of Another Tree|E|subtree-of-a-binary-tree|150
+Trees|Lowest Common Ancestor of a Binary Search Tree|M|lowest-common-ancestor-in-binary-search-tree|150
+Trees|Insert into a Binary Search Tree|M|insert-into-a-binary-search-tree
+Trees|Delete Node in a BST|M|delete-node-in-a-bst
+Trees|Binary Tree Level Order Traversal|M|level-order-traversal-of-binary-tree|150
+Trees|Binary Tree Right Side View|M|binary-tree-right-side-view|150
 Trees|Construct Quad Tree|M|construct-quad-tree
+Trees|Count Good Nodes in Binary Tree|M|count-good-nodes-in-binary-tree|150
+Trees|Validate Binary Search Tree|M|valid-binary-search-tree|150
+Trees|Kth Smallest Element in a BST|M|kth-smallest-integer-in-bst|150
+Trees|Construct Binary Tree from Preorder and Inorder Traversal|M|binary-tree-from-preorder-and-inorder-traversal|150
 Trees|House Robber III|M|house-robber-iii
 Trees|Delete Leaves With a Given Value|M|delete-leaves-with-a-given-value
+Trees|Binary Tree Maximum Path Sum|H|binary-tree-maximum-path-sum|150
+Trees|Serialize and Deserialize Binary Tree|H|serialize-and-deserialize-binary-tree|150
+Tries|Implement Trie Prefix Tree|M|implement-prefix-tree|150
+Tries|Design Add and Search Words Data Structure|M|design-word-search-data-structure|150
+Tries|Extra Characters in a String|M|extra-characters-in-a-string
+Tries|Word Search II|H|search-for-word-ii|150
+Backtracking|Sum of All Subsets XOR Total|E|sum-of-all-subset-xor-totals
+Backtracking|Subsets|M|subsets|150
+Backtracking|Combination Sum|M|combination-target-sum|150
+Backtracking|Combination Sum II|M|combination-target-sum-ii|150
+Backtracking|Combinations|M|combinations
+Backtracking|Permutations|M|permutations|150
+Backtracking|Subsets II|M|subsets-ii|150
+Backtracking|Permutations II|M|permutations-ii
+Backtracking|Generate Parentheses|M|generate-parentheses|150
+Backtracking|Word Search|M|search-for-word|150
+Backtracking|Palindrome Partitioning|M|palindrome-partitioning|150
+Backtracking|Letter Combinations of a Phone Number|M|combinations-of-a-phone-number|150
+Backtracking|Matchsticks to Square|M|matchsticks-to-square
+Backtracking|Partition to K Equal Sum Subsets|M|partition-to-k-equal-sum-subsets
+Backtracking|N Queens|H|n-queens|150
+Backtracking|N Queens II|H|n-queens-ii
+Backtracking|Word Break II|H|word-break-ii
+Heap / Priority Queue|Kth Largest Element in a Stream|E|kth-largest-integer-in-a-stream|150
+Heap / Priority Queue|Last Stone Weight|E|last-stone-weight|150
+Heap / Priority Queue|K Closest Points to Origin|M|k-closest-points-to-origin|150
+Heap / Priority Queue|Kth Largest Element in an Array|M|kth-largest-element-in-an-array|150
+Heap / Priority Queue|Task Scheduler|M|task-scheduling|150
+Heap / Priority Queue|Design Twitter|M|design-twitter-feed|150
 Heap / Priority Queue|Single Threaded CPU|M|single-threaded-cpu
 Heap / Priority Queue|Reorganize String|M|reorganize-string
 Heap / Priority Queue|Longest Happy String|M|longest-happy-string
 Heap / Priority Queue|Car Pooling|M|car-pooling
+Heap / Priority Queue|Find Median From Data Stream|H|find-median-in-a-data-stream|150
 Heap / Priority Queue|IPO|H|ipo
-Backtracking|Sum of All Subset XOR Totals|E|sum-of-all-subset-xor-totals
-Backtracking|Combinations|M|combinations
-Backtracking|Permutations II|M|permutations-ii
-Backtracking|Matchsticks to Square|M|matchsticks-to-square
-Backtracking|Partition to K Equal Sum Subsets|M|partition-to-k-equal-sum-subsets
-Backtracking|N Queens II|H|n-queens-ii
-Backtracking|Word Break II|H|word-break-ii
-Tries|Extra Characters In a String|M|extra-characters-in-a-string
 Graphs|Island Perimeter|E|island-perimeter
-Graphs|Verifying An Alien Dictionary|E|verifying-an-alien-dictionary
+Graphs|Verifying an Alien Dictionary|E|verifying-an-alien-dictionary
 Graphs|Find the Town Judge|E|find-the-town-judge
-Graphs|Open The Lock|M|open-the-lock
+Graphs|Number of Islands|M|count-number-of-islands|150
+Graphs|Max Area of Island|M|max-area-of-island|150
+Graphs|Clone Graph|M|clone-graph|150
+Graphs|Walls and Gates|M|islands-and-treasure|150
+Graphs|Rotting Oranges|M|rotting-fruit|150
+Graphs|Pacific Atlantic Water Flow|M|pacific-atlantic-water-flow|150
+Graphs|Surrounded Regions|M|surrounded-regions|150
+Graphs|Open the Lock|M|open-the-lock
+Graphs|Course Schedule|M|course-schedule|150
+Graphs|Course Schedule II|M|course-schedule-ii|150
+Graphs|Graph Valid Tree|M|valid-tree|150
 Graphs|Course Schedule IV|M|course-schedule-iv
+Graphs|Number of Connected Components in an Undirected Graph|M|count-connected-components|150
+Graphs|Redundant Connection|M|redundant-connection|150
 Graphs|Accounts Merge|M|accounts-merge
 Graphs|Evaluate Division|M|evaluate-division
 Graphs|Minimum Height Trees|M|minimum-height-trees
-Advanced Graphs|Path With Minimum Effort|M|path-with-minimum-effort
-Advanced Graphs|Find Critical and Pseudo Critical Edges In Minimum Spanning Tree|H|find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree
+Graphs|Word Ladder|H|word-ladder|150
+Advanced Graphs|Path with Minimum Effort|M|path-with-minimum-effort
+Advanced Graphs|Network Delay Time|M|network-delay-time|150
+Advanced Graphs|Reconstruct Itinerary|H|reconstruct-flight-path|150
+Advanced Graphs|Min Cost to Connect All Points|M|min-cost-to-connect-points|150
+Advanced Graphs|Swim in Rising Water|H|swim-in-rising-water|150
+Advanced Graphs|Alien Dictionary|H|foreign-dictionary|150
+Advanced Graphs|Cheapest Flights Within K Stops|M|cheapest-flight-path|150
+Advanced Graphs|Find Critical and Pseudo Critical Edges in Minimum Spanning Tree|H|find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree
 Advanced Graphs|Build a Matrix With Conditions|H|build-a-matrix-with-conditions
 Advanced Graphs|Greatest Common Divisor Traversal|H|greatest-common-divisor-traversal
+1-D Dynamic Programming|Climbing Stairs|E|climbing-stairs|150
+1-D Dynamic Programming|Min Cost Climbing Stairs|E|min-cost-climbing-stairs|150
 1-D Dynamic Programming|N-th Tribonacci Number|E|n-th-tribonacci-number
+1-D Dynamic Programming|House Robber|M|house-robber|150
+1-D Dynamic Programming|House Robber II|M|house-robber-ii|150
+1-D Dynamic Programming|Longest Palindromic Substring|M|longest-palindromic-substring|150
+1-D Dynamic Programming|Palindromic Substrings|M|palindromic-substrings|150
+1-D Dynamic Programming|Decode Ways|M|decode-ways|150
+1-D Dynamic Programming|Coin Change|M|coin-change|150
+1-D Dynamic Programming|Maximum Product Subarray|M|maximum-product-subarray|150
+1-D Dynamic Programming|Word Break|M|word-break|150
+1-D Dynamic Programming|Longest Increasing Subsequence|M|longest-increasing-subsequence|150
+1-D Dynamic Programming|Partition Equal Subset Sum|M|partition-equal-subset-sum|150
 1-D Dynamic Programming|Combination Sum IV|M|combination-sum-iv
 1-D Dynamic Programming|Perfect Squares|M|perfect-squares
 1-D Dynamic Programming|Integer Break|M|integer-break
 1-D Dynamic Programming|Stone Game III|H|stone-game-iii
+2-D Dynamic Programming|Unique Paths|M|count-paths|150
 2-D Dynamic Programming|Unique Paths II|M|unique-paths-ii
 2-D Dynamic Programming|Minimum Path Sum|M|minimum-path-sum
+2-D Dynamic Programming|Longest Common Subsequence|M|longest-common-subsequence|150
 2-D Dynamic Programming|Last Stone Weight II|M|last-stone-weight-ii
+2-D Dynamic Programming|Best Time to Buy and Sell Stock with Cooldown|M|buy-and-sell-crypto-with-cooldown|150
+2-D Dynamic Programming|Coin Change II|M|coin-change-ii|150
+2-D Dynamic Programming|Target Sum|M|target-sum|150
+2-D Dynamic Programming|Interleaving String|M|interleaving-string|150
 2-D Dynamic Programming|Stone Game|M|stone-game
 2-D Dynamic Programming|Stone Game II|M|stone-game-ii
+2-D Dynamic Programming|Longest Increasing Path in a Matrix|H|longest-increasing-path-in-matrix|150
+2-D Dynamic Programming|Distinct Subsequences|H|count-subsequences|150
+2-D Dynamic Programming|Edit Distance|M|edit-distance|150
+2-D Dynamic Programming|Burst Balloons|H|burst-balloons|150
+2-D Dynamic Programming|Regular Expression Matching|H|regular-expression-matching|150
 Greedy|Lemonade Change|E|lemonade-change
+Greedy|Maximum Subarray|M|maximum-subarray|150
 Greedy|Maximum Sum Circular Subarray|M|maximum-sum-circular-subarray
 Greedy|Longest Turbulent Subarray|M|longest-turbulent-subarray
+Greedy|Jump Game|M|jump-game|150
+Greedy|Jump Game II|M|jump-game-ii|150
 Greedy|Jump Game VII|M|jump-game-vii
+Greedy|Gas Station|M|gas-station|150
+Greedy|Hand of Straights|M|hand-of-straights|150
 Greedy|Dota2 Senate|M|dota2-senate
+Greedy|Merge Triplets to Form Target Triplet|M|merge-triplets-to-form-target|150
+Greedy|Partition Labels|M|partition-labels|150
+Greedy|Valid Parenthesis String|M|valid-parenthesis-string|150
 Greedy|Candy|H|candy
+Intervals|Insert Interval|M|insert-new-interval|150
+Intervals|Merge Intervals|M|merge-intervals|150
+Intervals|Non Overlapping Intervals|M|non-overlapping-intervals|150
+Intervals|Meeting Rooms|E|meeting-schedule|150
+Intervals|Meeting Rooms II|M|meeting-schedule-ii|150
 Intervals|Meeting Rooms III|H|meeting-rooms-iii
+Intervals|Minimum Interval to Include Each Query|H|minimum-interval-including-query|150
+Bit Manipulation|Single Number|E|single-number|150
+Bit Manipulation|Number of 1 Bits|E|number-of-one-bits|150
+Bit Manipulation|Counting Bits|E|counting-bits|150
 Bit Manipulation|Add Binary|E|add-binary
+Bit Manipulation|Reverse Bits|E|reverse-bits|150
+Bit Manipulation|Missing Number|E|missing-number|150
+Bit Manipulation|Sum of Two Integers|M|sum-of-two-integers|150
+Bit Manipulation|Reverse Integer|M|reverse-integer|150
 Bit Manipulation|Bitwise AND of Numbers Range|M|bitwise-and-of-numbers-range
 Bit Manipulation|Minimum Array End|M|minimum-array-end
 Math & Geometry|Excel Sheet Column Title|E|excel-sheet-column-title
 Math & Geometry|Greatest Common Divisor of Strings|E|greatest-common-divisor-of-strings
+Math & Geometry|Insert Greatest Common Divisors in Linked List|M|insert-greatest-common-divisors-in-linked-list
 Math & Geometry|Transpose Matrix|E|transpose-matrix
+Math & Geometry|Rotate Image|M|rotate-matrix|150
+Math & Geometry|Spiral Matrix|M|spiral-matrix|150
+Math & Geometry|Set Matrix Zeroes|M|set-zeroes-in-matrix|150
+Math & Geometry|Happy Number|E|non-cyclical-number|150
+Math & Geometry|Plus One|E|plus-one|150
 Math & Geometry|Roman to Integer|E|roman-to-integer
-Math & Geometry|Insert Greatest Common Divisors In Linked List|M|insert-greatest-common-divisors-in-linked-list
+Math & Geometry|Pow(x, n)|M|pow-x-n|150
+Math & Geometry|Multiply Strings|M|multiply-strings|150
+Math & Geometry|Detect Squares|M|count-squares|150
 `;
 
 export const BLIND75: ReadonlySet<string> = new Set(`
@@ -326,11 +323,11 @@ export function problemUrl(slug: string): string {
   return "https://neetcode.io/problems/" + slug + "/question";
 }
 
-/** All 250 problems, sorted by category order, keeping source order inside a category. */
-export const PROBLEMS: readonly Problem[] = [NEETCODE_RAW, NEETCODE_250_RAW]
-  .flatMap((raw, block) => raw.trim().split("\n").map((line) => [line, block === 0] as const))
-  .map(([line, in150], index): Problem => {
-    const [category, name, d, slug] = line.split("|");
+/** All 250 problems, in neetcode.io's order. */
+export const PROBLEMS: readonly Problem[] = NEETCODE_RAW.trim()
+  .split("\n")
+  .map((line, index): Problem => {
+    const [category, name, d, slug, flag] = line.split("|");
     return {
       index,
       category,
@@ -338,14 +335,10 @@ export const PROBLEMS: readonly Problem[] = [NEETCODE_RAW, NEETCODE_250_RAW]
       difficulty: d as Difficulty,
       slug,
       blind: BLIND75.has(slug),
-      in150,
+      in150: flag === "150",
       url: problemUrl(slug),
     };
-  })
-  .sort(
-    (a, b) =>
-      CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category) || a.index - b.index,
-  );
+  });
 
 /** Every known slug. A Set, so keys like "constructor" never match by accident. */
 export const SLUGS: ReadonlySet<string> = new Set(PROBLEMS.map((p) => p.slug));

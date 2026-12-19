@@ -209,4 +209,9 @@ describe("Import panel with the 250 list", () => {
     expect(unmarked(state(), [only250.slug])).toEqual([only250.slug]);
     expect(markSolvedBefore(state(), [only250.slug]).solved).toEqual({ [only250.slug]: "before" });
   });
+  it("still reads a name this app showed before it took neetcode.io's wording", () => {
+    expect(parseSolvedList("Sum of All Subsets XOR Total\nSum of All Subset XOR Totals").slugs).toEqual([
+      "sum-of-all-subset-xor-totals",
+    ]);
+  });
 });

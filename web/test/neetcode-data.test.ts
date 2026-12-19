@@ -49,25 +49,41 @@ describe("neetcode data (spec section 8)", () => {
     expect(slugs.has("minimum-array-end")).toBe(false);
   });
 
-  it("each list is in category order, then source order, and the smaller lists sit inside the larger", () => {
-    expect(nc250.problems).toBe(PROBLEMS);
-    for (const list of LISTS) {
-      const cats = list.problems.map((p) => CATEGORY_ORDER.indexOf(p.category));
-      expect(cats.every((c) => c >= 0)).toBe(true);
-      for (let i = 1; i < cats.length; i++) {
-        const [a, b] = [list.problems[i - 1], list.problems[i]];
-        expect(cats[i - 1] < cats[i] || (cats[i - 1] === cats[i] && a.index < b.index)).toBe(true);
-      }
-    }
-    expect(nc75.problems.every((p) => nc150.problems.includes(p))).toBe(true);
-    // Intervals comes before Greedy and Advanced Graphs in CATEGORY_ORDER, unlike the source list.
-    expect(CATEGORY_ORDER.indexOf("Intervals")).toBeLessThan(CATEGORY_ORDER.indexOf("Greedy"));
+  it("follows neetcode.io's NeetCode 250 order: its category order, then its problem order", () => {
+    expect(CATEGORY_ORDER).toEqual([
+      "Arrays & Hashing", "Two Pointers", "Sliding Window", "Binary Search", "Linked List", "Stack",
+      "Trees", "Tries", "Backtracking", "Heap / Priority Queue", "Graphs", "Advanced Graphs",
+      "1-D Dynamic Programming", "2-D Dynamic Programming", "Greedy", "Intervals",
+      "Bit Manipulation", "Math & Geometry",
+    ]);
+    const slugsOf = (category: string) => nc250.problems.filter((p) => p.category === category).map((p) => p.slug);
+    // The 100 extras sit among the 150, not after them.
+    expect(slugsOf("Arrays & Hashing").slice(0, 6)).toEqual([
+      "concatenation-of-array", "duplicate-integer", "is-anagram", "two-integer-sum", "longest-common-prefix", "anagram-groups",
+    ]);
+    expect(slugsOf("Intervals")).toEqual([
+      "insert-new-interval", "merge-intervals", "non-overlapping-intervals", "meeting-schedule",
+      "meeting-schedule-ii", "meeting-rooms-iii", "minimum-interval-including-query",
+    ]);
+    expect(slugsOf("Math & Geometry").slice(-2)).toEqual(["multiply-strings", "count-squares"]);
   });
 
-  it("starts NeetCode 250 with the original Arrays & Hashing problems, then the new ones", () => {
-    const ah = nc250.problems.filter((p) => p.category === "Arrays & Hashing").map((p) => p.slug);
-    expect(ah.slice(0, 2)).toEqual(["duplicate-integer", "is-anagram"]);
-    expect(ah.slice(9, 11)).toEqual(["concatenation-of-array", "longest-common-prefix"]);
+  it("each list is in NeetCode 250 order, and the smaller lists are subsets of the larger", () => {
+    expect(nc250.problems).toBe(PROBLEMS);
+    const cats = PROBLEMS.map((p) => CATEGORY_ORDER.indexOf(p.category));
+    expect(cats.every((c, i) => c >= 0 && (i === 0 || c >= cats[i - 1]))).toBe(true);
+    for (const list of LISTS) {
+      expect(list.problems.map((p) => p.index)).toEqual(list.problems.map((p) => p.index).sort((a, b) => a - b));
+    }
+    expect(nc75.problems.every((p) => nc150.problems.includes(p))).toBe(true);
+    expect(nc150.problems.every((p) => nc250.problems.includes(p))).toBe(true);
+  });
+
+  it("uses neetcode.io's wording for names", () => {
+    const name = (slug: string) => PROBLEMS.find((p) => p.slug === slug)?.name;
+    expect(name("buy-and-sell-crypto")).toBe("Best Time to Buy and Sell Stock");
+    expect(name("find-target-in-rotated-sorted-array")).toBe("Search in Rotated Sorted Array");
+    expect(name("sum-of-all-subset-xor-totals")).toBe("Sum of All Subsets XOR Total");
   });
 
   it("spec 6.4 fixture: after the first 4 NeetCode 75 problems come three Mediums in data order", () => {
