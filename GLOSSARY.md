@@ -115,7 +115,7 @@ Every Quest of the day is done or a free clear. A skipped Warm-up does not count
 _Avoid_: Perfect day
 
 **Badge**:
-One of 22 trophies for milestones (the first and last main Step, Stages, streaks, solve counts, habits). Once earned it stays earned.
+One of 22 trophies for milestones (the first and last main Step, Stages, streaks, solve counts, habits). Worked out from progress, so it is lost if that progress goes (ADR 0005).
 _Avoid_: Achievement, trophy (the shelf holds Badges)
 
 **World**:

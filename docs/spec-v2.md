@@ -687,14 +687,14 @@ firstRun():
   c = v1raw ? carryV1(JSON.parse(v1raw)) : null       # errors → null
   return c ?? seed()
 
-seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null)
+seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null; list NeetCode 250, `list: "nc250"`, ADR 0005)
 ```
 
 **Gap filled:** when the whole value is rejected the fallback is `firstRun()`, so v1 NeetCode progress is carried over again instead of being lost.
 
 ### 7.4 v1 carry-over, export, import
 
-`carryV1(raw)`: accepts a v1 state (plain object with a `solved` object, no `version` field). Copies only `solved`, `shaky`, `reviews`, `lastExport`, validated with the same field rules as 7.2. Ignores XP, `achievements`, `timer`, `timerStart`, `sd`, `longest`, `early`, `owl`, `lastLevel` entirely, even if they are malformed. Returns a `StateV2` with empty `lessons` and `recall`, or `null` if a carried field is malformed. The `interview-quest-v1` key is never written or deleted.
+`carryV1(raw)`: accepts a v1 state (plain object with a `solved` object, no `version` field). Copies only `solved` (its `p1` and `p2` maps become one solve per problem, the earliest dated solve, "before" only if neither has a date, as in 7.2 and ADR 0005), `shaky`, `reviews`, `lastExport`, validated with the same field rules as 7.2. Ignores XP, `achievements`, `timer`, `timerStart`, `sd`, `longest`, `early`, `owl`, `lastLevel` entirely, even if they are malformed. Returns a `StateV2` with empty `lessons` and `recall`, or `null` if a carried field is malformed. The `interview-quest-v1` key is never written or deleted.
 
 Export:
 
