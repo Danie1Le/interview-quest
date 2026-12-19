@@ -47,7 +47,7 @@ _Avoid_: Review (that word belongs to Shaky problems), spaced repetition, drill
 ## NeetCode
 
 **NeetCode list**:
-One of the three NeetCode problem lists the learner picks from: NeetCode 75 (the Blind 75), NeetCode 150 and NeetCode 250, each inside the next. Today's problems come from the picked list. A solved problem counts in every list that holds it.
+One of the three NeetCode problem lists the learner picks from: NeetCode 75 (the Blind 75), NeetCode 150 and NeetCode 250, each inside the next.
 _Avoid_: Phase, level, track
 
 **Shaky problem**:

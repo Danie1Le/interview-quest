@@ -1,6 +1,6 @@
 # NeetCode lists share one solve per problem
 
-The two Phases are replaced by three NeetCode lists: NeetCode 75 (the full Blind 75, Hards included), NeetCode 150 and NeetCode 250 (see Phase in `GLOSSARY.md`). The learner picks one on the NeetCode tab at any time, and Today's picks come from it. Nothing moves to the next list by itself. New learners and old saves start on NeetCode 250.
+The two Phases are replaced by three NeetCode lists: NeetCode 75 (the full Blind 75, Hards included), NeetCode 150 and NeetCode 250 (see NeetCode list in `GLOSSARY.md`). The learner picks one on the NeetCode tab at any time, and Today's picks come from it. Nothing moves to the next list by itself. New learners and old saves start on NeetCode 250.
 
 A problem is solved once, and that solve counts in every list that holds it. The state keeps one map, `solved: slug -> Day | "before"`, instead of `solved.p1` and `solved.p2`, plus the picked list in `list`. Both are entries for Sync, with the keys `solved/<slug>` and `list`.
 
