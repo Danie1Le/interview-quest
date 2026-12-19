@@ -137,7 +137,7 @@ describe("parseSolvedList", () => {
   });
   it("matches whole names only", () => {
     expect(parseSolvedList("House Robber\nHouse Robber II").slugs).toEqual(["house-robber", "house-robber-ii"]);
-    expect(parseSolvedList("House\nRobber II\nHouse Robber III").slugs).toEqual([]);
+    expect(parseSolvedList("House\nRobber II\nHouse Robber IV").slugs).toEqual([]);
   });
   it("lists unknown lines as pasted, including links to unknown problems", () => {
     const text = "Two Sum\n  not a problem  \nhttps://neetcode.io/problems/no-such-slug\nhttps://leetcode.com/problems/two-sum/";
