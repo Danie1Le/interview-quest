@@ -4,7 +4,7 @@
 
 Status: draft for approval. Part of #15. Map: #9. Decisions: #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
 
-This spec is for builder agents. Every rule here is meant to be testable. Domain terms (System Design, Stage, Lesson, Recall check, Warm-up, Session, Phase, Streak, Shaky problem, Pace) follow `GLOSSARY.md`. Where this spec fills a gap the decisions left open, it says **Gap filled:**.
+This spec is for builder agents. Every rule here is meant to be testable. Domain terms (System Design, Stage, Lesson, Recall check, Warm-up, Session, NeetCode list, Streak, Shaky problem, Pace) follow `GLOSSARY.md`. Where this spec fills a gap the decisions left open, it says **Gap filled:**.
 
 ## 1. Goal and user
 
@@ -124,12 +124,12 @@ Contents, top to bottom:
 5. First-run note and the `role=status` line (flash messages such as "Lesson 3 done.", export, Reviewed).
 6. Three-segment quest bar (done = ink), then three **Quest cards** in a list (three columns from 960 px, else stacked). Each card: label with icon, status dot, h2, body, XP chip ("+140 XP" open, "+130 XP earned" done) and status text.
    - **Warm-up quest**. "N questions · M min", up to 5 previews "from <Lesson title>", **Do warm-up** (secondary, `#/warmup`) and **Skip today** (text).
-   - **NeetCode quest**. Label "NeetCode quest · 60 min · <Phase short name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed** and a pressed **Shaky** toggle (unpressing it logs the review and clears Shaky, rule 6.4). Footer "41 of 68 solved".
+   - **NeetCode quest**. Label "NeetCode quest · 60 min · <NeetCode list name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed** and a pressed **Shaky** toggle (unpressing it logs the review and clears Shaky, rule 6.4). Footer "41 of 250 solved".
    - **Step quest**. Label "Step quest · Week N". h2 "Step N: <title>" with a kind tag (Watch, Your turn, Redo, Review). Body: the Step's date, one link per video or article (new tab), then its related Lessons as optional "Read: <title>" links. Your turn and Redo Steps have **Open whiteboard** (opens that Step's Board, section 4.7) and **Mark done**; Watch and Review Steps have **Mark watched**. Either button ticks the Step with today's date. Done today: h2 names the Step, "Step done today.", then a "Keep going · Step N+1: <title>" section with that Step's body and buttons.
 7. Subline (muted): pace line (rule 6.5) + streak, e.g. "On pace: 3 of 3 Steps due. 0-day streak."
 8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **System Design strip** (7 columns): "System Design · k of 40 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last main Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
 
-Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, Phase complete, or every main Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day Phase 1 is finished the NeetCode Quest stays on the Phase 1 problems solved that day.
+Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, the picked NeetCode list complete, or every main Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day the picked list is finished the NeetCode Quest stays on the problems solved that day (they stay listed), then it is a free clear ("<list> complete: free clear") until another list is picked.
 
 States:
 
@@ -139,7 +139,7 @@ States:
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
 - **Warm-up skipped**: "Warm-up skipped. N questions still due." with **Do it now** (focus moves there). Skip state is per day (key `interview-quest-v2-warmup-skipped` = today). Skipping changes no recall data.
 - **All Steps done**: h2 "All main Steps done" once every main Step is ticked (a free clear), "Video plan complete. Open any Lesson from System Design to re-read it." When extras are left it says "Main plan complete. The extras are optional." and offers the next extra under "Optional · Step N: <title>" with its usual buttons. Warm-up and NeetCode keep working.
-- **All NeetCode done** (Phase 2 complete): NeetCode quest says "All 150 solved." Reviews still show.
+- **All NeetCode done** (the picked list complete): NeetCode quest says "All 250 solved." (the list's size). Reviews still show.
 - **Sunday**: subline adds "Sunday is a rest day."
 - **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
 
@@ -203,14 +203,13 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 
 ### 4.5 NeetCode (`#/neetcode`)
 
-- h1 "NeetCode". Subline "<Phase name> · 41 of 68 solved".
-- Phase switch: two buttons **Phase 1** / **Phase 2** (`aria-pressed`). Defaults to the current Phase (rule 6.4).
+- h1 "NeetCode". Subline "<list name> · 41 of 250 solved".
+- List selector: three buttons **NeetCode 75**, **NeetCode 150**, **NeetCode 250** (`aria-pressed`, group "NeetCode list"). It sets the picked list (`list` in the state, synced), which the Today picks and the list below follow. It can change at any time; nothing moves to the next list by itself. NeetCode 250 is the default (ADR 0005).
 - **Today** block at the top: the same picks and reviews as the Today panel, each review row with **Reviewed** and a pressed **Shaky** toggle.
 - Problem list grouped by category in `CATEGORY_ORDER`. Each row: checkbox **Solved** (label = problem name), link "Open" to `https://neetcode.io/problems/<slug>/question`, pill "<Difficulty>", toggle **Shaky** (`aria-pressed`, only enabled when solved). Category header shows "k of n".
-- Ticking Solved sets `solved[phase][slug] = today`. Unticking deletes the key. Problems solved before v1 (`"before"`) show as solved with no date.
-- Phase 2 is viewable before Phase 1 is done; its problems can be ticked.
-- **Import solved problems** (collapsed panel): paste one problem per line, as a neetcode.io problem link, a slug or a name (case-insensitive, ignoring a leading number or bullet and a trailing difficulty; whole names only, so "House Robber" never matches "House Robber II"). A preview shows "N problems recognised · M already solved" and lists the lines it could not match. **Mark N as solved before** sets `"before"` in every Phase that lists the problem, only where unset: dated solves, Shaky flags and reviews are kept. Rules in `logic/neetcode-list.ts` (`parseSolvedList`, `unmarked`, `markSolvedBefore`).
-- Empty state impossible (the list is static). All solved: "Phase complete." at the top.
+- Ticking Solved sets `solved[slug] = today`; it shows as solved in every list that holds the problem. Unticking deletes the key. Problems solved before v1 (`"before"`) show as solved with no date.
+- **Import solved problems** (collapsed panel): paste one problem per line, as a neetcode.io problem link, a slug or a name (case-insensitive, ignoring a leading number or bullet and a trailing difficulty; whole names only, so "House Robber" never matches "House Robber II"). A preview shows "N problems recognised · M already solved" and lists the lines it could not match. **Mark N as solved before** sets `"before"` for each problem, only where unset: dated solves, Shaky flags and reviews are kept. Rules in `logic/neetcode-list.ts` (`parseSolvedList`, `unmarked`, `markSolvedBefore`).
+- Empty state impossible (the list is static). All solved: "<list name> complete." at the top.
 
 ### 4.6 Backup (`#/backup`)
 
@@ -485,7 +484,7 @@ Sunday is not special: due cards show on Sunday too. Warm-up is optional every d
 
 ### 6.3 Streak
 
-An **active day** has at least one Step ticked that day (`videos[*]`), one Lesson finished that day (`lessons[*].done`) or at least one NeetCode problem solved that day (`solved.p1[*]` or `solved.p2[*]`, ignoring `"before"`). Warm-up answers and Shaky reviews do not count.
+An **active day** has at least one Step ticked that day (`videos[*]`), one Lesson finished that day (`lessons[*].done`) or at least one NeetCode problem solved that day (`solved[*]`, ignoring `"before"`). Warm-up answers and Shaky reviews do not count.
 
 ```
 streak(state, today):
@@ -511,13 +510,13 @@ streak(state, today):
 
 ### 6.4 NeetCode daily pick
 
-Data: `PROBLEMS`, `PHASES`, `CATEGORY_ORDER` ported unchanged from `app/data.js` (150 problems; Phase 1 = Blind 75 without Hards = 68; Phase 2 = all 150; 21 Hards). Points: Easy 1, Medium 2, Hard 3. Budget: weekday (Mon-Fri) 4, weekend (Sat, Sun) 3.
+Data: `PROBLEMS`, `LISTS`, `CATEGORY_ORDER` (section 8: 250 problems; NeetCode 75 = the Blind 75; NeetCode 150; NeetCode 250 = all). Points: Easy 1, Medium 2, Hard 3. Budget: weekday (Mon-Fri) 4, weekend (Sat, Sun) 3.
 
 ```
-currentPhase(state) = p2 if every Phase 1 problem is in state.solved.p1 else p1
+currentList(state) = the list with id state.list     # picked by the learner, never changed by the app
 
 todayPicks(state, today):
-  ph = currentPhase(state); done = state.solved[ph.id]
+  ph = currentList(state); done = state.solved     # one solve counts in every list
   budget = weekday(today) in {0, 6} ? 3 : 4
   picks = problems of ph (in order) with done[slug] == today     # solved today stay listed
   used = sum of points of picks
@@ -531,7 +530,7 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
   out = []
   for p in PROBLEMS (in order):
     if not state.shaky[p.slug]: continue
-    last = latest dated solve of p in p1 or p2, or "before" if only "before", or none
+    last = state.solved[p.slug] (a day, "before", or none)    # Shaky problems from any list
     if last is none: continue
     if last != "before" and daysBetween(last, today) < 2: continue
     lastReview = latest state.reviews[*].date for p.slug
@@ -543,7 +542,7 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
 - Clicking **Reviewed** appends `{slug, date: today}` to `reviews`.
 - Unpressing **Shaky** on a review row does the same, then clears the Shaky flag, so the problem never returns until it is flagged again (Today status line: "Reviewed <name>. No longer Shaky.").
 - The first pick is always added even if it alone exceeds the budget.
-- Worked example (synthetic fixture: the first 4 Phase 1 problems in list order, "Contains Duplicate", "Valid Anagram", "Two Sum" and "Group Anagrams", are marked solved, e.g. "before" marks from a v1 import). The next unsolved are "Top K Frequent Elements" (M), "Encode and Decode Strings" (M), "Product of Array Except Self" (M).
+- Worked example (synthetic fixture: NeetCode 75 picked, its first 4 problems in list order, "Contains Duplicate", "Valid Anagram", "Two Sum" and "Group Anagrams", are marked solved, e.g. "before" marks from a v1 import). The next unsolved are "Top K Frequent Elements" (M), "Encode and Decode Strings" (M), "Product of Array Except Self" (M).
   - Monday (budget 4): picks = "Top K Frequent Elements" and "Encode and Decode Strings" (2 + 2 = 4).
   - User solves the first one on Monday: it stays in the list (solved today), `used` = 2, then the second Medium fits (4). Still two rows; no third problem is pulled in.
   - Saturday (budget 3): "Top K Frequent Elements" (2), next Medium would make 4 > 3 → stop. One pick.
@@ -626,15 +625,13 @@ interface RecallCard {
 }
 
 interface StateV2 {
-  version: 2;
+  version: 3;                                         // 2: the old shape, converted on read (ADR 0005)
   // Video plan (#74): a Start date (Day) and the ticked Steps (Step id -> Day ticked). Exact field
   // names are in `web/src/logic/state.ts`. Boards live under their own key (section 4.7).
   lessons: Record<string, LessonProgress>;            // key: Lesson id
   recall: Record<string, RecallCard>;                 // key: "<lesson-id>#<question-id>"
-  solved: {
-    p1: Record<string, Day | "before">;               // key: NeetCode slug
-    p2: Record<string, Day | "before">;
-  };
+  solved: Record<string, Day | "before">;             // key: NeetCode slug, one solve for every list
+  list: "nc75" | "nc150" | "nc250";                   // the picked NeetCode list
   shaky: Record<string, true>;                        // key: NeetCode slug
   reviews: { slug: string; date: Day }[];
   lastExport: Day | null;
@@ -642,22 +639,23 @@ interface StateV2 {
 }
 ```
 
-**Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `videos/<Step id>`, `solved.p1/<slug>`, `solved.p2/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times.
+**Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times.
 
 Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
 
 **Video plan fields.** The Start date is set to today the first time the app opens and stays until the learner edits it on Backup. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with the Start date set to today and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
 
-**Several tabs.** The state provider listens to the `storage` event. When `event.key === "interview-quest-v2"` it runs `validateV2` on `event.newValue` and, if valid, replaces its in-memory state and re-renders (an invalid or null value is ignored). Writes are otherwise last-write-wins: a tab that was open before another tab changed anything reloads on that change, so a stale tab rarely overwrites newer progress. A unit test with a fake `localStorage` and a dispatched storage event covers this.
+**Several tabs.** The state provider listens to the `storage` event. When `event.key === "interview-quest-v2"` it runs `validateV2` on `event.newValue` and, if valid, replaces its in-memory state and re-renders (an invalid or null value is ignored). A version 2 value comes from a tab still running the old app: it is merged in like a sync pull and saved, so this tab's newer changes stay (ADR 0005). Writes are otherwise last-write-wins: a tab that was open before another tab changed anything reloads on that change, so a stale tab rarely overwrites newer progress. A unit test with a fake `localStorage` and a dispatched storage event covers this.
 
 ### 7.2 Validation (`validateV2(raw): StateV2 | null`)
 
-Runs on load and on import. Returns `{state, dropped}` or `null`. It returns `null` (reject the whole value) only when the top level is wrong: `raw` is not a plain object, `version !== 2`, or `solved` is missing or not an object with `p1` and `p2` objects. Anything else is salvaged per entry: an invalid entry is dropped (per Lesson id, per recall key, per NeetCode slug, per review) and the rest is kept. `dropped` counts removed entries. Unknown NeetCode slugs are dropped silently and are not counted.
+Runs on load and on import. Returns `{state, dropped}` or `null`. It returns `null` (reject the whole value) only when the top level is wrong: `raw` is not a plain object, `version` is not 2 or 3, or `solved` is missing or not an object (with `p1` and `p2` objects in version 2). A version 3 value whose `solved` has a `p1` or `p2` object is also rejected, at load, Import and sync pull: it is a hand-edited file and would import as no solves. Version 2 converts to version 3 as in ADR 0005: a problem solved in `p1` or `p2` stays solved (the earlier dated solve; `"before"` only when neither is dated), and `solved.p1/<slug>` / `solved.p2/<slug>` change times fold into `solved/<slug>`. Anything else is salvaged per entry: an invalid entry is dropped (per Lesson id, per recall key, per NeetCode slug, per review) and the rest is kept. `dropped` counts removed entries. Unknown NeetCode slugs are dropped silently and are not counted.
 
-- Top level: `raw` is a plain object with `version === 2` (else reject).
+- Top level: `raw` is a plain object with `version` 2 or 3 (else reject).
 - `lessons`: object. Each value is an object; `done` if present is a valid `Day`; `at` if present is a `SectionKey`; `marks` if present is an object of `"got" | "missed"`. Unknown Lesson ids are **kept** (content may land later or be renamed back).
 - `recall`: object. Keys match `^[a-z0-9-]+#[a-z0-9-]+$`. `box` is 0, 1 or 2. `due` is a `Day` when box is 0 or 1, `null` when box is 2. `seen` if present is a `Day`. Unknown keys kept.
-- `solved.p1`, `solved.p2`: objects of `Day | "before"`. Unknown slugs dropped.
+- `solved`: object of `Day | "before"`. Unknown slugs dropped.
+- `list`: one of the three list ids; missing means NeetCode 250, anything else is dropped (counted) and becomes NeetCode 250.
 - `shaky`: object of `true`. Unknown slugs dropped.
 - `reviews`: array of `{slug: string, date: Day}`. Unknown slugs dropped.
 - `lastExport`: `Day` or `null`; any other value becomes `null` (counts as dropped).
@@ -707,7 +705,7 @@ Import (`parseImport(text, current): {kind, state} | error`). Before an import i
 
 | File | Detected by | Result |
 |---|---|---|
-| v2 export | `version === 2` | `validateV2`. Replaces the whole state, including the Start date and ticked Steps, after confirm "Replace your current progress with this file?". Boards in the file are validated and replace saved Boards with the same id; saved Boards not in the file are kept, because Boards get no safety copy (rule 7.6) and a file without Boards must not wipe them. |
+| v2 export | `version` 2 or 3 | `validateV2`. Replaces the whole state, including the Start date and ticked Steps, after confirm "Replace your current progress with this file?". Boards in the file are validated and replace saved Boards with the same id; saved Boards not in the file are kept, because Boards get no safety copy (rule 7.6) and a file without Boards must not wipe them. |
 | v1 export | no `version`, has `solved` object | `carryV1`. Replaces `solved`, `shaky`, `reviews`, `lastExport`; keeps current `lessons` and `recall`. Confirm "Replace your NeetCode progress with this v1 file? Lesson progress is kept." |
 | anything else | | "Import failed: not a valid progress file. Nothing changed." |
 
@@ -719,11 +717,11 @@ Reset first writes the safety copy (rule 7.6), then sets the state to `seed()` (
 
 ### 7.6 Safety copy before Import and Reset
 
-Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. Best effort: if `setItem` throws, continue and tell the user "Could not keep a safety copy." Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest epoch ms). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule.
+Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. Best effort: if `setItem` throws, continue and tell the user "Could not keep a safety copy." Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest epoch ms). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule. One exception, on load: a version 3 `-corrupt-` copy that validates with nothing dropped (a new save the old app set aside, ADR 0005) is merged back per entry. The copy is removed only after the merged state is saved (with storage unavailable it stays for the next load), and only version 3 copies are merged; any other `-corrupt-` copy stays.
 
 ## 8. NeetCode data
 
-`web/src/data/neetcode.ts` ports from `app/data.js`: `CATEGORY_ORDER`, the 150-line problem list (category, name, difficulty, slug), the Blind 75 slug set, `PROBLEMS` sorted by category order then source order, and `PHASES` (`p1` = Blind 75 without Hards, `p2` = all 150). Phase names: "Phase 1 · Blind 75 (no Hards)", "Phase 2 · NeetCode 150 from scratch". Problem URL: `https://neetcode.io/problems/<slug>/question`. A unit test asserts 150 problems, 68 in Phase 1, 21 Hards.
+`web/src/data/neetcode.ts` holds `CATEGORY_ORDER`, the NeetCode 150 problem list ported from `app/data.js` (category, name, difficulty, slug), the 100 more problems of the NeetCode 250, the Blind 75 slug set, `PROBLEMS` (all 250) sorted by category order then source order, and `LISTS`: NeetCode 75 (the Blind 75, Hards included), NeetCode 150 and NeetCode 250, each in that order. Problem URL: `https://neetcode.io/problems/<slug>/question`. A unit test asserts 250 problems (60 Easy, 155 Medium, 35 Hard), 75 in NeetCode 75 (7 Hards) and the original 150 in NeetCode 150.
 
 ## 9. Roadmap content
 
@@ -915,7 +913,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
   - `finishLesson`: missed marks create box-0 cards due tomorrow; got marks create nothing; refuses when a mark is missing; mock needs no marks.
   - `streak`: every example in 6.3.
   - `pace` and `schedule`: step dates from a Start date (Sundays skipped, Start date on a Sunday), next Step, every row of the 6.5 table, plus singular wording. `whiteboard`: add, move, delete, undo/redo, serialize and validate. `backup`: round-trip including Start date, ticks and Boards.
-  - `neetcode`: `todayPicks` examples in 6.4 (weekday, Saturday, solved-today stays listed, first pick over budget), `currentPhase` switch, `reviewQueue` (2-day and 3-day gaps, max 3, `"before"` counts as old).
+  - `neetcode`: `todayPicks` examples in 6.4 (weekday, Saturday, solved-today stays listed, first pick over budget), `currentList` (no auto-advance), `reviewQueue` (2-day and 3-day gaps, max 3, `"before"` counts as old).
   - `validate`: accepts a full valid state; rejects the whole value only for a bad top level (not an object, wrong `version`, missing `solved`); for every other wrong type drops just the bad entry, including the 7.2 worked example (`dropped = 3`); drops unknown slugs; keeps unknown Lesson ids and recall keys.
   - `migrate`: v1 carry-over copies the 4 fields and ignores malformed XP fields; malformed carried field → null; bad top level → copy saved under `-corrupt-` key and `firstRun` used (with a fake `localStorage`); partly bad state → rest kept and raw original saved under `-corrupt-`; `getItem` that always throws → `load()` returns a seed with `storageOk = false`; v1 key unchanged. `storage`: a dispatched `storage` event for `interview-quest-v2` replaces state; an invalid value is ignored.
   - `import`: v2 file replaces all; v1 file keeps `lessons` and `recall`; junk rejected; a `-before-import-` safety copy is written first, and only the newest 3 `-before-` keys remain (also for Reset).
@@ -931,7 +929,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 - [ ] `npm test` passes, covering every worked example in section 6.
 - [ ] Build fails on a Lesson file with a missing required field, missing heading or duplicate question id; warns on length limits.
 - [ ] First run with v1 data present: NeetCode solved, Shaky and reviews match v1; `interview-quest-v1` unchanged.
-- [ ] First run with no v1 data: Phase 1 shows 0 solved, Level 1, 0 XP.
+- [ ] First run with no v1 data: NeetCode 250 shows 0 solved, Level 1, 0 XP.
 - [ ] Today opens on the next action: the Step quest names the first unticked Step; pace line, streak, XP and level are correct.
 - [ ] Half-read Lesson shows Resume and reopens at the saved section with marks kept.
 - [ ] Finish lesson is disabled until all questions are marked; after Finish the System Design node shows done.
@@ -970,7 +968,7 @@ In order. Model and effort follow `CLAUDE.md` (docs/small: Sonnet low-medium; la
 
 9. **Roadmap screen** — Sonnet, medium. Section 4.4: 8 Stage blocks, Lesson node states, soft lock, not-written state. Depends on: 3, 5.
 
-10. **NeetCode tab** — Sonnet, medium. Section 4.5: Phase switch, Today block, grouped list with Solved and Shaky, links. Depends on: 2, 5.
+10. **NeetCode tab** — Sonnet, medium. Section 4.5: list selector, Today block, grouped list with Solved and Shaky, links. Depends on: 2, 5.
 
 11. **Backup screen** — Sonnet, medium. Section 4.6: Export, Import (v1 and v2) with confirm and result messages, Reset, storage, corrupt-key and safety-copy status. Depends on: 2.
 

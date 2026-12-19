@@ -46,9 +46,9 @@ _Avoid_: Review (that word belongs to Shaky problems), spaced repetition, drill
 
 ## NeetCode
 
-**Phase**:
-One of the two NeetCode problem lists worked in order: Phase 1 is Blind 75 without Hards, Phase 2 is NeetCode 150 from scratch.
-_Avoid_: Level, track, list
+**NeetCode list**:
+One of the three NeetCode problem lists the learner picks from: NeetCode 75 (the Blind 75), NeetCode 150 and NeetCode 250, each inside the next.
+_Avoid_: Phase, level, track
 
 **Shaky problem**:
 A solved NeetCode problem the learner flagged as not solid, so it comes back for review.
