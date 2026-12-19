@@ -649,7 +649,7 @@ Other `localStorage` keys (not part of the state, not exported): `interview-ques
 
 ### 7.2 Validation (`validateV2(raw): StateV2 | null`)
 
-Runs on load and on import. Returns `{state, dropped}` or `null`. It returns `null` (reject the whole value) only when the top level is wrong: `raw` is not a plain object, `version` is not 2 or 3, or `solved` is missing or not an object (with `p1` and `p2` objects in version 2). Version 2 converts to version 3 as in ADR 0005: a problem solved in `p1` or `p2` stays solved (the earlier dated solve; `"before"` only when neither is dated), and `solved.p1/<slug>` / `solved.p2/<slug>` change times fold into `solved/<slug>`. Anything else is salvaged per entry: an invalid entry is dropped (per Lesson id, per recall key, per NeetCode slug, per review) and the rest is kept. `dropped` counts removed entries. Unknown NeetCode slugs are dropped silently and are not counted.
+Runs on load and on import. Returns `{state, dropped}` or `null`. It returns `null` (reject the whole value) only when the top level is wrong: `raw` is not a plain object, `version` is not 2 or 3, or `solved` is missing or not an object (with `p1` and `p2` objects in version 2, and neither in version 3). Version 2 converts to version 3 as in ADR 0005: a problem solved in `p1` or `p2` stays solved (the earlier dated solve; `"before"` only when neither is dated), and `solved.p1/<slug>` / `solved.p2/<slug>` change times fold into `solved/<slug>`. Anything else is salvaged per entry: an invalid entry is dropped (per Lesson id, per recall key, per NeetCode slug, per review) and the rest is kept. `dropped` counts removed entries. Unknown NeetCode slugs are dropped silently and are not counted.
 
 - Top level: `raw` is a plain object with `version` 2 or 3 (else reject).
 - `lessons`: object. Each value is an object; `done` if present is a valid `Day`; `at` if present is a `SectionKey`; `marks` if present is an object of `"got" | "missed"`. Unknown Lesson ids are **kept** (content may land later or be renamed back).
@@ -717,7 +717,7 @@ Reset first writes the safety copy (rule 7.6), then sets the state to `seed()` (
 
 ### 7.6 Safety copy before Import and Reset
 
-Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. Best effort: if `setItem` throws, continue and tell the user "Could not keep a safety copy." Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest epoch ms). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule.
+Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. Best effort: if `setItem` throws, continue and tell the user "Could not keep a safety copy." Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest epoch ms). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule. One exception, on load: a `-corrupt-` copy that validates with nothing dropped (a new save the old app set aside, ADR 0005) is merged back per entry and then removed.
 
 ## 8. NeetCode data
 
