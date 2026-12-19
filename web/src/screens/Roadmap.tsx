@@ -72,7 +72,7 @@ function NodeRow<N extends Node | StepNode>({
           {i > 0 && (
             <span
               aria-hidden="true"
-              className={`h-0.5 w-2 min-w-0 shrink min-[480px]:w-4 min-[640px]:w-8 ${nodes[i - 1].status === "done" ? "bg-text" : "bg-track"}`}
+              className={`h-0.5 w-2 min-[480px]:w-4 min-[640px]:w-8 ${nodes[i - 1].status === "done" ? "bg-text" : "bg-track"}`}
             />
           )}
           {node(n, i === 0 ? "start" : i === nodes.length - 1 ? "end" : null)}
