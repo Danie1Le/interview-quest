@@ -717,7 +717,7 @@ Reset first writes the safety copy (rule 7.6), then sets the state to `seed()` (
 
 ### 7.6 Safety copy before Import and Reset
 
-Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. Best effort: if `setItem` throws, continue and tell the user "Could not keep a safety copy." Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest epoch ms). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule. One exception, on load: a `-corrupt-` copy that validates with nothing dropped (a new save the old app set aside, ADR 0005) is merged back per entry and then removed.
+Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. Best effort: if `setItem` throws, continue and tell the user "Could not keep a safety copy." Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest epoch ms). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule. One exception, on load: a version 3 `-corrupt-` copy that validates with nothing dropped (a new save the old app set aside, ADR 0005) is merged back per entry and then removed.
 
 ## 8. NeetCode data
 
