@@ -25,7 +25,7 @@ The built-in drawing space for design Steps and free practice, with a toolbar of
 _Avoid_: Canvas, editor, Excalidraw
 
 **Board**:
-One saved drawing on the Whiteboard. Each design or redo Step has its own Board, and one extra Board is free for any use.
+One saved drawing on the Whiteboard. Each design or redo Step has its own Board, which also shows what to design and can mark the Step done. One extra Board is free for any use.
 _Avoid_: Drawing, diagram, sketch, file
 
 **Lesson**:
