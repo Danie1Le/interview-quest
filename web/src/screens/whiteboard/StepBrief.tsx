@@ -43,9 +43,12 @@ export function StepBrief({ step }: { step: Step }) {
             <p className="m-0">
               <InlineHtml html={lesson.interview.prompt} />
             </p>
-            <Reveal label="Show checklist">
-              <PointList points={lesson.interview.points} />
-            </Reveal>
+            {/* A mouse click gives the focus back, so holding Space pans the Board instead of pressing this again. */}
+            <div onClick={(e) => e.detail > 0 && (e.target as HTMLElement).closest("button")?.blur()}>
+              <Reveal label="Show checklist">
+                <PointList points={lesson.interview.points} />
+              </Reveal>
+            </div>
           </>
         ) : (
           <>
