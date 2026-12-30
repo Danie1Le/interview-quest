@@ -125,10 +125,11 @@ function moved(s: Shape, dx: number, dy: number): Shape {
 /**
  * `theirs` with the edits `mine` made since `base` on top: shapes added or changed in `mine` win,
  * shapes deleted from it go. A shape counts as edited when it is not the same object as in `base`.
- * Used when Sync brings a newer copy of an open Board, so unsaved strokes are kept.
+ * Used when Sync or another tab saved an open Board, so unsaved strokes are kept.
  */
 export function rebase(base: Shape[], mine: Shape[], theirs: Shape[]): Shape[] {
   if (mine === base) return theirs;
+  if (theirs === base) return mine;
   const was = new Map(base.map((s) => [s.id, s]));
   const now = new Map(mine.map((s) => [s.id, s]));
   const edited = (id: string) => was.get(id) !== now.get(id);
@@ -376,27 +377,41 @@ function updateBoards(storage: StorageLike | null, change: (boards: Boards) => v
   return writeKey(storage, BOARDS_KEY, JSON.stringify(boards));
 }
 
+const boardOf = (boards: Boards, id: string) => (Object.hasOwn(boards, id) ? boards[id] : []);
+
 /** The saved shapes of Board `id`; empty when it has none. */
 export function loadBoard(storage: StorageLike | null, id: string): Shape[] {
-  const boards = loadBoards(storage);
-  return Object.hasOwn(boards, id) ? boards[id] : [];
+  return boardOf(loadBoards(storage), id);
 }
 
 /**
- * Save an open Board. `base` is what the editor last loaded or saved, `mine` its shapes now. When
- * `stale` (Sync saved the Board since `base`), `mine`'s edits go on top of the stored copy first
- * (`rebase`), so a canvas that predates a sync never overwrites it. `save` writes; returns what it wrote.
+ * What storage holds for Board `id`; `base` itself when that is the same drawing, or when storage cannot be read.
+ * Both sides are compared as `validateShapes` writes them: a shape loaded from storage can have its keys in another order.
+ */
+export function storedBoard(storage: StorageLike | null, id: string, base: Shape[]): Shape[] {
+  const boards = readBoards(storage);
+  if (!boards) return base;
+  const theirs = boardOf(boards, id);
+  return JSON.stringify(theirs) === JSON.stringify(validateShapes(base)) ? base : theirs;
+}
+
+/**
+ * Save an open Board. `base` is what storage held when the editor last loaded or saved, `mine` its shapes now.
+ * When Sync or another tab saved the Board since, `mine`'s edits go on top of the stored copy (`rebase`), so an
+ * old canvas never overwrites it. It looks at the stored copy itself, because the `storage` event of another tab's
+ * save can still be on its way. `save` writes; returns the shapes it was given and what storage holds now.
  */
 export function saveWithRebase(
   storage: StorageLike | null,
   id: string,
   base: Shape[],
   mine: Shape[],
-  stale: boolean,
   save: (shapes: Shape[]) => boolean,
-): { shapes: Shape[]; saved: boolean } {
-  const shapes = stale ? rebase(base, mine, loadBoard(storage, id)) : mine;
-  return { shapes, saved: save(shapes) };
+): { shapes: Shape[]; saved: boolean; stored: Shape[] } {
+  const theirs = storedBoard(storage, id, base);
+  const shapes = rebase(base, mine, theirs);
+  const saved = save(shapes);
+  return { shapes, saved, stored: saved ? shapes : theirs };
 }
 
 /** Save one board, keeping the others. An empty board is removed. False when not saved. */

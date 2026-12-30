@@ -17,7 +17,8 @@ export interface Snapshot {
   readonly warning: string | null;
   /**
    * Bumped each time a `storage` event from another tab replaces the state. Lets the UI tell an
-   * outside write (import, reset or work done elsewhere) from a change made in this tab.
+   * outside write (import, reset or work done elsewhere) from a change made in this tab. An open
+   * Board reloads from storage on it: a tab writes the Boards before the state, so they are there.
    */
   readonly external: number;
   /** Bumped each time `applySync` saves a merge, so an open Board reloads from storage. */
