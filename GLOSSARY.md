@@ -118,6 +118,10 @@ _Avoid_: Perfect day
 One of 22 trophies for milestones (the first and last main Step, Stages, streaks, solve counts, habits). Worked out from progress, so it is lost if that progress goes (ADR 0005).
 _Avoid_: Achievement, trophy (the shelf holds Badges)
 
+**Office**:
+The small 3D scene above the Quests on Today, where a character walks between a station for each Quest and the trophy shelf. A learner can hide it in their browser.
+_Avoid_: Game, room, 3D view
+
 **World**:
 A week shown on the System Design world map. Design and redo Steps are mini-bosses; the last main Step (not an extra) is the final boss.
 _Avoid_: Level (that word is for XP)
