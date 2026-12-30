@@ -13,7 +13,7 @@ const NOW = Date.UTC(2026, 10, 30);
 
 /** A snapshot: seeded state with `patch`, plus boards. */
 function snap(patch: Partial<StateV2> = {}, boards: Boards = {}): SyncData {
-  return { state: { ...seed(), start: "2026-11-02", ...patch }, boards };
+  return { state: { ...seed(), ...patch }, boards };
 }
 
 /** The same snapshot as a pushed row or backup file would hold it. */
@@ -30,6 +30,7 @@ function merge(local: SyncData, remote: SyncData): SyncData {
 function rich(): SyncData {
   return snap(
     {
+      start: "2026-11-02",
       lessons: { dns: { done: "2026-11-10" }, cdn: { at: "picture", marks: { push: "got" } } },
       recall: { "dns#ttl": { box: 0, due: "2026-11-11" }, "dns#a-record": { box: 2, due: null, seen: "2026-11-12" } },
       solved: { [SLUG]: "2026-11-05", "duplicate-integer": "before", "trapping-rain-water": "2026-11-06" },
@@ -134,11 +135,26 @@ describe("mergeSync: newest change wins per entry", () => {
     expect(merge(b, a).state.videos).toEqual({});
   });
 
-  it("an unchanged Start date (each browser's first open) keeps the earlier day, both ways round", () => {
-    const a = snap({ start: "2026-11-02" });
-    const b = snap({ start: "2026-11-20" });
-    expect(merge(a, b).state.start).toBe("2026-11-02");
-    expect(merge(b, a).state.start).toBe("2026-11-02");
+  it("an automatic Start date (each device's first tick) keeps the earlier day, unstamped, both ways round", () => {
+    const videos = { [STEP]: "2026-11-20" };
+    const a = snap({ start: "2026-11-02", videos });
+    const b = snap({ start: "2026-11-20", videos });
+    for (const m of [merge(a, b), merge(b, a)]) expect([m.state.start, m.state.changed]).toEqual(["2026-11-02", {}]);
+  });
+
+  it("an automatic Start date with no ticked Step (an old save) never wins, both ways round", () => {
+    const old = snap({ start: "2026-11-02" });
+    const ticked = snap({ start: "2026-11-20", videos: { [STEP]: "2026-11-20" }, changed: { [`videos/${STEP}`]: 100 } });
+    for (const m of [merge(old, ticked), merge(ticked, old)]) expect(m).toEqual(ticked);
+    expect(merge(old, old)).toEqual(snap());
+  });
+
+  it("the last tick removed on another device: an automatic Start date goes, one set by hand stays", () => {
+    const ticked = (changed = {}) => snap({ start: "2026-11-02", videos: { [STEP]: "2026-11-03" }, changed: { [`videos/${STEP}`]: 100, ...changed } });
+    const unticked = snap({ changed: { [`videos/${STEP}`]: 200 } });
+    expect(merge(ticked(), unticked).state.start).toBeNull();
+    expect(merge(unticked, ticked()).state.start).toBeNull();
+    expect(merge(ticked({ start: 50 }), unticked).state.start).toBe("2026-11-02");
   });
 
   it("a Start date set later wins over an earlier day", () => {

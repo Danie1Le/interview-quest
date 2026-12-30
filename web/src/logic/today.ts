@@ -19,6 +19,12 @@ export function formatDay(d: Day): string {
   return `${WEEKDAYS[weekday(d)]} ${day} ${MONTHS[m - 1]}`;
 }
 
+/** "9 November 2026", for a day that may be in another year. */
+export function formatDate(d: Day): string {
+  const [y, m, day] = d.split("-").map(Number);
+  return `${day} ${MONTHS[m - 1]} ${y}`;
+}
+
 /** When the Step quest's Step is dated: its day, or "From <day>" when catching up on a past Step. */
 export function stepWhen(date: Day, today: Day): string {
   return date < today ? `From ${formatDay(date)}` : formatDay(date);

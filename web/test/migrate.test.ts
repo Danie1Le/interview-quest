@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { carryV1, firstRun, load } from "../src/logic/migrate";
 import { createStore } from "../src/logic/store";
+import { parseImport } from "../src/logic/backup";
+import { setStart, tick, untick, videoPace } from "../src/logic/videoPlan";
 import { CORRUPT_PREFIX, STORAGE_KEY, V1_STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { FakeStorage, V1_SOLVED, v1State } from "./fakeStorage";
 
@@ -161,40 +163,82 @@ describe("load", () => {
   });
 });
 
-describe("createStore: first open sets the Video plan start", () => {
-  const noon = () => new Date(2026, 10, 13, 12).getTime(); // local Fri 2026-11-13
+describe("createStore: the Start date waits for the first ticked Step", () => {
+  const STEP = "how-to-prepare";
+  const DAY = 86_400_000;
+  const monday = new Date(2026, 10, 9, 12).getTime(); // local Mon 2026-11-09
+  /** Open the app on `ms` over `saved`; returns the store and its Start date. */
+  const open = (saved: Partial<StateV2> | null, ms = monday) => {
+    const st = new FakeStorage(saved ? { [STORAGE_KEY]: JSON.stringify({ ...seed(), ...saved }) } : {});
+    const clock = { ms };
+    const store = createStore(st, () => clock.ms);
+    return { st, store, clock, start: () => store.getSnapshot().state.start, saved: () => JSON.parse(st.map.get(STORAGE_KEY)!) };
+  };
 
-  it("a null start becomes today, and is saved", () => {
-    const st = new FakeStorage();
-    const store = createStore(st, noon);
-    expect(store.getSnapshot().state.start).toBe("2026-11-13");
-    expect(JSON.parse(st.map.get(STORAGE_KEY)!).start).toBe("2026-11-13");
+  it("a look today and a return ten days later: not behind, and the first tick is Day 1", () => {
+    const first = open(null);
+    first.store.update((s) => ({ ...s, list: "nc75" })); // used, but no Step ticked
+    expect(first.start()).toBeNull();
+    const back = open(first.saved(), monday + 10 * DAY);
+    expect(videoPace(back.store.getSnapshot().state, "2026-11-19").ahead).toBe(0);
+    back.store.update((s) => tick(s, STEP, "2026-11-19"));
+    expect(back.saved()).toMatchObject({ start: "2026-11-19", videos: { [STEP]: "2026-11-19" } });
+    expect(back.saved().changed.start).toBeUndefined(); // still automatic
+    back.clock.ms += 3 * DAY;
+    back.store.update((s) => tick(s, "api-design", "2026-11-22"));
+    expect(back.start()).toBe("2026-11-19");
   });
 
-  it("an old save without start gets today; a set start is kept", () => {
-    const old = JSON.stringify({ ...seed(), start: undefined, videos: undefined });
-    expect(createStore(new FakeStorage({ [STORAGE_KEY]: old }), noon).getSnapshot().state.start).toBe("2026-11-13");
-    const set = JSON.stringify({ ...seed(), start: "2026-11-01" });
-    expect(createStore(new FakeStorage({ [STORAGE_KEY]: set }), noon).getSnapshot().state.start).toBe("2026-11-01");
+  it("a save with the first open's date: dropped with no ticked Step, kept with one", () => {
+    expect(open({ start: "2026-11-01" }).start()).toBeNull();
+    expect(open({ start: "2026-11-01", videos: { [STEP]: "2026-11-05" } }).start()).toBe("2026-11-01");
   });
 
-  it("Reset and an old backup without start restart the plan today, not null", () => {
-    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify({ ...seed(), start: "2026-11-01" }) });
-    const store = createStore(st, noon);
+  it("a date set by hand is kept, ticked Steps or not", () => {
+    const { store, start, saved } = open(null);
+    store.update((s) => setStart(s, "2026-11-02", monday)!);
+    expect(start()).toBe("2026-11-02");
+    store.update((s) => tick(s, STEP, "2026-11-09"));
+    store.update((s) => untick(s, STEP));
+    expect(start()).toBe("2026-11-02");
+    expect(open(saved(), monday + 10 * DAY).start()).toBe("2026-11-02");
+  });
+
+  it("unticking the only Step makes an automatic date today again", () => {
+    const { store, start } = open(null);
+    store.update((s) => tick(s, STEP, "2026-11-09"));
+    store.update((s) => untick(s, STEP));
+    expect(start()).toBeNull();
+  });
+
+  it("Reset goes back to an automatic date, also from one set by hand", () => {
+    const { store, start } = open({ start: "2026-11-02", videos: { [STEP]: "2026-11-05" }, changed: { start: 100 } });
     store.reset();
-    expect(store.getSnapshot().state.start).toBe("2026-11-13");
-    store.update((s) => ({ ...s, start: "2026-11-01" }));
-    store.applyImport({ ok: true, kind: "v2", state: seed(), dropped: 0, confirm: "" });
-    expect(store.getSnapshot().state.start).toBe("2026-11-13");
-    expect(JSON.parse(st.map.get(STORAGE_KEY)!).start).toBe("2026-11-13");
+    expect(start()).toBeNull();
+    store.update((s) => tick(s, STEP, "2026-11-09"));
+    expect(start()).toBe("2026-11-09");
   });
 
-  it("unreadable storage: start is set in memory, nothing is written", () => {
-    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify({ ...seed(), lastExport: "2026-11-01" }) });
-    st.failGet = true;
-    const store = createStore(st, noon);
-    expect(store.getSnapshot().state.start).toBe("2026-11-13");
-    expect(JSON.parse(st.map.get(STORAGE_KEY)!).start).toBeNull();
+  describe("Import keeps an automatic date automatic", () => {
+    const into = (current: Partial<StateV2> | null, file: Partial<StateV2>) => {
+      const o = open(current);
+      const r = parseImport(JSON.stringify({ ...seed(), ...file }), o.store.getSnapshot().state);
+      if (!r.ok) throw new Error("import failed");
+      o.store.applyImport(r);
+      return { start: o.start(), time: o.saved().changed.start as number | undefined };
+    };
+    const ticks = { videos: { [STEP]: "2026-11-05" } };
+
+    it.each<[string, Partial<StateV2> | null, Partial<StateV2>, string | null, number | undefined]>([
+      ["no ticked Step in the file, into a new browser", null, { start: "2026-11-01" }, null, undefined],
+      ["no ticked Step in the file, over ticked Steps here: the removal is timed", { ...ticks, start: "2026-11-03" }, { start: "2026-11-01" }, null, monday],
+      ["a ticked Step, into a new browser", null, { ...ticks, start: "2026-11-01" }, "2026-11-01", undefined],
+      ["a ticked Step, over another automatic date", { ...ticks, start: "2026-11-03" }, { ...ticks, start: "2026-11-01" }, "2026-11-01", undefined],
+      ["a date set by hand in the file stays so", null, { start: "2026-11-01", changed: { start: 100 } }, "2026-11-01", monday],
+      ["over a date set by hand here: the file's date wins", { start: "2026-11-02", changed: { start: 100 } }, { ...ticks, start: "2026-11-01" }, "2026-11-01", monday],
+    ])("%s", (_name, current, file, start, time) => {
+      expect(into(current, file)).toEqual({ start, time });
+    });
   });
 });
 

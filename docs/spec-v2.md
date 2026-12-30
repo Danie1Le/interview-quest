@@ -10,7 +10,7 @@ This spec is for builder agents. Every rule here is meant to be testable. Domain
 
 - One user: someone preparing for software engineering interviews.
 - Time: about 90 minutes a day. One Session = Warm-up (about 2 min) + NeetCode (about 60 min) + one Step (about 30 to 60 min).
-- Study days are Monday to Saturday. Sunday is a rest day. Each learner follows the Video plan from their own Start date (the first day their browser opens the app, editable on Backup). The app has no fixed target date.
+- Study days are Monday to Saturday. Sunday is a rest day. Each learner follows the Video plan from their own Start date (the day they tick their first Step, or a date they set on Backup). The app has no fixed target date.
 - v2 teaches system design as the Video plan of 40 Steps (free videos, design-it-yourself days on a Whiteboard, redos and a review, easiest designs first, with the harder infrastructure designs last as extras), with 31 short Lessons split from [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer), kept as optional reading, and keeps NeetCode as a linked daily checklist.
 - Design principle (focus-friendly): open on the next action, short chunks, a time estimate on every action, instant visible wins (System Design node lights up, streak grows).
 
@@ -120,20 +120,20 @@ Contents, top to bottom:
 1. **Banners** (only when needed): storage unavailable, unreadable saved data (Dismiss), backup reminder (rule 6.7): "No backup yet" or "Last backup was <date>", buttons **Export** (primary) and **Not today** (hides it until the date changes; key `interview-quest-v2-reminder-dismissed` = today).
 2. **Office scene** (#58, `web/src/office/`): a small 3D office (three.js, loaded lazily, inlined in the build) with four stations: NeetCode desk, Whiteboard (system design = Step), Flashcard corner (Warm-up), Trophy shelf (one cup per earned Badge, up to 6). The room gains extras as the level rises. The character idles at the station of the first open Quest, in the order Warm-up, NeetCode, Step (a skipped Warm-up is passed over); with none open it takes a break in the middle of the room. Stations done today get a tick. Status line ("Working on NeetCode", "Walking to the whiteboard…") and one button per station under the canvas. Picking a station (click in 3D or its button) walks the character there, then: Whiteboard opens the next Step's Board when it has one (same link as **Open whiteboard**), else focuses the Step quest card; Flashcard corner opens `#/warmup` when questions are due, else focuses the Warm-up card; NeetCode desk focuses the NeetCode card (problems never open by themselves); Trophy shelf focuses the trophy shelf. A plain left click on **Open whiteboard**, **Do warm-up** or **Do it now** walks to that station first and follows the link on arrival; middle and modified clicks, and any case with no visible walk (no WebGL, off-screen, hidden tab, reduced motion, already standing there), follow the link at once. Colours follow the theme toggle. Without WebGL the canvas is left out and the status line and buttons still work.
 3. **HUD** (panel): level badge and title (Intern, Junior, Engineer, Senior, Staff, Principal), total XP, XP bar (`role=progressbar`), "N XP to Level n+1", streak flame and count.
-4. Date (muted, "Tuesday 10 November") and **h1** (Newsreader): "Today's quests", or "Day cleared." when every Quest is done or a free clear. Right of it: "k of 3 done · +N XP today".
+4. Date (muted, "Tuesday 10 November") and **h1** (Newsreader): "Today's quests", or "Day cleared." when every Quest is done or a free clear. Right of it: "k of 3 done · +N XP today", or "k of 2" while there is no Warm-up Quest (below).
 5. First-run note and the `role=status` line (flash messages such as "Lesson 3 done.", export, Reviewed).
-6. Three-segment quest bar (done = ink), then three **Quest cards** in a list (three columns from 960 px, else stacked). Each card: label with icon, status dot, h2, body, XP chip ("+140 XP" open, "+130 XP earned" done) and status text.
-   - **Warm-up quest**. "N questions · M min", up to 5 previews "from <Lesson title>", **Do warm-up** (secondary, `#/warmup`) and **Skip today** (text).
+6. Quest bar with one segment per Quest (done = ink), then the **Quest cards** in a list (three columns from 960 px, two while there is no Warm-up Quest, else stacked). Each card: label with icon, status dot, h2, body, XP chip ("+140 XP" open, "+130 XP earned" done) and status text.
+   - **Warm-up quest**. "N questions · M min", up to 5 previews "from <Lesson title>", **Do warm-up** (secondary, `#/warmup`) and **Skip today** (text). Until a first Warm-up question exists there is no Warm-up Quest: no card and no bar segment, only one muted line under the cards ("Nothing to warm up yet. …"), which the office's Flashcard corner focuses. Both come back with the first question.
    - **NeetCode quest**. Label "NeetCode quest · 60 min · <NeetCode list name>". One row per pick: link to neetcode.io, pill "<Difficulty> · <category>", "+XP", checkbox "Solved". "Review" rows for Shaky problems due (rule 6.4) with **Reviewed** and a pressed **Shaky** toggle (unpressing it logs the review and clears Shaky, rule 6.4). Footer "41 of 250 solved".
    - **Step quest**. Label "Step quest · Week N". h2 "Step N: <title>" with a kind tag (Watch, Your turn, Redo, Review). Body: the Step's date, one link per video or article (new tab), then its related Lessons as optional "Read: <title>" links. Your turn and Redo Steps have **Open whiteboard** (opens that Step's Board, section 4.7) and **Mark done**; Watch and Review Steps have **Mark watched**. Either button ticks the Step with today's date. Done today: h2 names the Step, "Step done today.", then a "Keep going · Step N+1: <title>" section with that Step's body and buttons.
 7. Subline (muted): pace line (rule 6.5) + streak, e.g. "On pace: 3 of 3 Steps due. 0-day streak."
 8. **Trophy shelf** (5 of 12 columns): earned Badges, "Next unlocks" (up to 3, closest first, "k of n"), "How XP works" disclosure. **System Design strip** (7 columns): "System Design · k of 40 Steps", link "Open the map", one group per calendar week (done = ink, next = accent, other = track; your-turn and redo Steps as diamonds, the last main Step as a crown), "You are here: Step N, <title>" and "Next boss in N Steps: …".
 
-Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, the picked NeetCode list complete, or every main Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day the picked list is finished the NeetCode Quest stays on the problems solved that day (they stay listed), then it is a free clear ("<list> complete: free clear") until another list is picked.
+Daily order (`quests()` and the Today cards): Warm-up (once a question for it exists), NeetCode, Step. Quest states (rule in `quests()`): a Quest is `todo`, `done`, `skipped` (Warm-up only) or `free` (nothing to do today: no Warm-up due and none answered, the picked NeetCode list complete, or every main Step ticked). Day cleared = every Quest done or free; a skipped Warm-up never clears. On the day the picked list is finished the NeetCode Quest stays on the problems solved that day (they stay listed), then it is a free clear ("<list> complete: free clear") until another list is picked.
 
 States:
 
-- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, export it from Backup." Where Sync is available the last sentence is "To keep a copy, sign in to Sync on Backup."
+- **First run** (no progress): the Start date is today until the first Step is ticked (7.1) and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, export it from Backup." Where Sync is available the last sentence is "To keep a copy, sign in to Sync on Backup."
 - **Next Step**: the first unticked Step, in order, even when it was due on an earlier date (catch-up). Past Steps are ticked by the learner.
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
@@ -143,7 +143,7 @@ States:
 - **Sunday**: subline adds "Sunday is a rest day."
 - **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
 
-**Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today."), only when XP, level or Day cleared goes up in this tab during the session, including after ticking a Step. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab or a sync writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
+**Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today.", or "Both quests done" while there is no Warm-up Quest), only when XP, level or Day cleared goes up in this tab during the session, including after ticking a Step. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab or a sync writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
 
 Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, office station buttons, Warm-up, NeetCode, Step, trophy shelf, System Design strip). No custom shortcuts.
 
@@ -204,8 +204,9 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 ### 4.5 NeetCode (`#/neetcode`)
 
 - h1 "NeetCode". Subline "<list name> · 41 of 250 solved".
+- Finish estimate, one muted line under the list selector: "Estimate if you solve each day's problems: NeetCode 75 around <date>, NeetCode 150 around <date>, NeetCode 250 around <date>." (dates like "9 November 2026"; `finishDay`, rule 6.4). A complete list is left out; with every list complete there is no line. It changes nothing: the picked list stays.
 - List selector: three buttons **NeetCode 75**, **NeetCode 150**, **NeetCode 250** (`aria-pressed`, group "NeetCode list"). It sets the picked list (`list` in the state, synced), which the Today picks and the list below follow. It can change at any time; nothing moves to the next list by itself. NeetCode 250 is the default (ADR 0005).
-- **Today** block at the top: the same picks and reviews as the Today panel, each review row with **Reviewed** and a pressed **Shaky** toggle.
+- **Today** block at the top: the same picks and reviews as the Today panel, each review row with **Reviewed** and a pressed **Shaky** toggle. After an untick here, keyboard focus stays on the row; if the row goes, it moves to the next row, or to the Today heading when none is left. A change elsewhere on the page never moves focus here.
 - Problem list grouped by category in `CATEGORY_ORDER`. Each row: checkbox **Solved** (label = problem name), link "Open" to `https://neetcode.io/problems/<slug>/question`, pill "<Difficulty>", toggle **Shaky** (`aria-pressed`, only enabled when solved). Category header shows "k of n".
 - Ticking Solved sets `solved[slug] = today`; it shows as solved in every list that holds the problem. Unticking deletes the key. Problems solved before v1 (`"before"`) show as solved with no date.
 - **Import solved problems** (collapsed panel): paste one problem per line, as a neetcode.io problem link, a slug or a name (case-insensitive, ignoring a leading number or bullet and a trailing difficulty; whole names only, so "House Robber" never matches "House Robber II"). A preview shows "N problems recognised · M already solved" and lists the lines it could not match. **Mark N as solved before** sets `"before"` for each problem, only where unset: dated solves, Shaky flags and reviews are kept. Rules in `logic/neetcode-list.ts` (`parseSolvedList`, `unmarked`, `markSolvedBefore`).
@@ -217,7 +218,7 @@ Contents:
 
 - Signed out: "Your progress lives only in this browser. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, sign in to Sync below." ("export it below" where Sync is not available). Last backup date or "Never".
 - **Sync** (section 4.8): shown only where Sync is available.
-- **Start date**: a date field showing the learner's Start date, editable. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
+- **Start date**: a date field showing the learner's Start date (today while it is automatic and no Step is ticked), editable. Setting it, even to the date shown, keeps that date, ticked Steps or not. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
 - **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
 - **Import** (secondary): file picker (`.json`). Applies rule 7.4. Shows result in an `aria-live` region.
 - **Reset progress** (text button, danger colour): confirm dialog "Reset all progress? This can't be undone. Export first if unsure." (signed in to Sync, it adds "The change reaches every signed-in device.") Then state = first-run seed (rule 7.5, without v1 carry-over).
@@ -539,6 +540,7 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
   return out
 ```
 
+- `finishDay(problems, solved, today)` is the Finish estimate: it runs the same pick day by day from today, with each day's budget, as if every pick is solved on its day, and returns the day the last problem goes (none when nothing is left). Shaky reviews cost no points. It is worked out on each render and never saved: no target date (ADR 0003).
 - Clicking **Reviewed** appends `{slug, date: today}` to `reviews`.
 - Unpressing **Shaky** on a review row does the same, then clears the Shaky flag, so the problem never returns until it is flagged again (Today status line: "Reviewed <name>. No longer Shaky.").
 - The first pick is always added even if it alone exceeds the budget.
@@ -581,6 +583,8 @@ Worked examples (Start date Monday 2026-01-05, for the example only; one Step pe
 | Tue 2026-01-13 | 9 | 8 | 1 ahead |
 
 A Start date on a Sunday: Step 1 is due the next Monday, and nothing is due before it.
+
+No ticked Step and no Start date set by hand: nothing is due, on any day ("On pace: 0 of 0 Steps due.").
 
 ### 6.6 Missed days
 
@@ -645,11 +649,11 @@ interface StateV2 {
 }
 ```
 
-**Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times.
+**Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times. An automatic Start date is not stamped (see Video plan fields).
 
 Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-signed-in` (set while signed in to Sync), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
 
-**Video plan fields.** The Start date is set to today the first time the app opens and stays until the learner edits it on Backup. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with the Start date set to today and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
+**Video plan fields.** The Start date is automatic until the learner sets it on Backup; only a date set there gets a change time of its own, and it is kept, ticked Steps or not. An automatic Start date is always today while no Step is ticked (`start` is null), and the first ticked Step fixes it to that day. An automatic date saved by an older version is kept when a Step is ticked and dropped when none is. Unticking every Step makes an automatic date today again. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with an automatic Start date and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
 
 **Several tabs.** The state provider listens to the `storage` event. When `event.key === "interview-quest-v2"` it runs `validateV2` on `event.newValue` and, if valid, replaces its in-memory state and re-renders (an invalid or null value is ignored). A version 2 value comes from a tab still running the old app: it is merged in like a sync pull and saved, so this tab's newer changes stay (ADR 0005). Writes are otherwise last-write-wins: a tab that was open before another tab changed anything reloads on that change, so a stale tab rarely overwrites newer progress. A unit test with a fake `localStorage` and a dispatched storage event covers this.
 
@@ -705,7 +709,7 @@ seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null; lis
 Export:
 
 - File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving. The file includes the Start date and ticked Steps, the change times (`changed`), plus the saved Boards under `boards` when there are any.
-- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
+- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. The one exception is an automatic Start date that replaces an automatic one: it stays unstamped, so it does not become a date set by hand. Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
 
 Import (`parseImport(text, current): {kind, state} | error`). Before an import is applied, write the safety copy (rule 7.6):
 

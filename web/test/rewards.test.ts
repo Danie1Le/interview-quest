@@ -65,5 +65,6 @@ describe("Rewards and Sync", () => {
     sync(tickStep(0));
     work(solvePicks);
     expect(host.textContent).toContain("Day cleared");
+    expect(host.textContent).toContain("Both quests done"); // no Warm-up question exists yet
   });
 });
