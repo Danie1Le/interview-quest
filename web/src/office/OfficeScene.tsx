@@ -9,6 +9,8 @@ export type OfficeControl = {
   /** Walk to `s`, then call onArrive(s). Returns false, doing nothing, when no walk would show
    * (no WebGL, still loading, character or station scrolled out of view, hidden tab, reduced motion, already there): the host acts at once. */
   walkTo(s: StationId): boolean;
+  /** The station of the walk in progress; null when the character stands still. */
+  walkingTo(): StationId | null;
 };
 
 export type OfficeSceneProps = OfficeProps & {
@@ -70,6 +72,7 @@ export function OfficeScene({ level, badges, active, doneToday, onArrive, ref }:
         actions.current.go(s);
         return true;
       },
+      walkingTo: () => pending.current,
     }),
     [],
   );

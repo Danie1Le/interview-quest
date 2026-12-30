@@ -84,6 +84,22 @@ it("shows by default, and a card's link walks there first", async () => {
   expect(scene.walks).toEqual(["step"]);
 });
 
+it("hiding the office during a walk follows the clicked link", async () => {
+  await open();
+  await clickWhiteboard();
+  expect(location.hash).toBe(""); // held back for the walk
+  await act(async () => button("Hide the 3D office")!.click());
+  expect(location.hash).toBe("#/whiteboard/bitly-your-turn");
+});
+
+it("hiding the office does not follow a link given up for another station", async () => {
+  await open();
+  await clickWhiteboard();
+  await act(async () => button("Trophy shelf")!.click());
+  await act(async () => button("Hide the 3D office")!.click());
+  expect(location.hash).toBe("");
+});
+
 it("one button hides the office and brings it back, keeps the focus, and is remembered in this browser", async () => {
   await open();
   const toggle = button("Hide the 3D office")!;

@@ -109,7 +109,10 @@ export function Today() {
   const toggleOffice = () => {
     if (officeHidden) removeKey(store.storage, OFFICE_HIDDEN_KEY);
     else writeKey(store.storage, OFFICE_HIDDEN_KEY, "1");
-    intent.current = null; // a walk in progress ends with the office
+    // Hiding ends the walk: a link still being walked to is followed now, as when the scene fails.
+    const clicked = intent.current;
+    if (clicked && officeRef.current?.walkingTo() === clicked.s) window.location.hash = clicked.to;
+    intent.current = null;
     setOfficeHidden(!officeHidden);
   };
 
