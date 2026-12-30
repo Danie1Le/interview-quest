@@ -22,7 +22,7 @@ function Screen({ route }: { route: Route }) {
     case "roadmap":
       return <Roadmap />;
     case "neetcode":
-      return <NeetCode />;
+      return <NeetCode openImport={route.import} />;
     case "backup":
       return <Backup />;
     case "whiteboard":

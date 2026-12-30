@@ -1,19 +1,22 @@
-import { nextUnlocks, type Badge, type XpBreakdown } from "../../logic/game";
+import { useAppState } from "../../StateProvider";
+import { nextUnlocks, starterGoals, type Badge, type XpBreakdown } from "../../logic/game";
+import { hasNoProgress } from "../../logic/today";
 import { BadgeIcon, XpRules } from "../../components/game";
 import { PANEL_ID } from "../../logic/office";
 
-/** Earned badges, the next three closest to unlocking, and the XP rules. */
+/** Earned badges, the next three closest to unlocking (three starter goals before there is progress), and the XP rules. */
 export function TrophyShelf({ badges, xp }: { badges: Badge[]; xp: XpBreakdown }) {
   const id = PANEL_ID.trophies; // focus target for the office scene
   const earned = badges.filter((b) => b.earned);
-  const next = nextUnlocks(badges);
+  const starting = hasNoProgress(useAppState().state);
+  const next = starting ? starterGoals(badges) : nextUnlocks(badges);
   return (
     <section aria-labelledby={id} className="rounded-panel bg-surface p-6 min-[820px]:col-span-5">
       <h2 id={id} tabIndex={-1} className="m-0 mb-4 text-[13px] leading-[1.55] font-normal text-muted tabular-nums">
         Trophy shelf · {earned.length} of {badges.length}
       </h2>
       {earned.length === 0 ? (
-        <p className="m-0 text-muted">No trophies yet. Tick a Step to earn the first.</p>
+        <p className="m-0 text-muted">No trophies yet.{!starting && " Tick a Step to earn the first."}</p>
       ) : (
         <ul className="m-0 flex list-none flex-wrap gap-3 p-0">
           {earned.map((b) => (
@@ -36,9 +39,11 @@ export function TrophyShelf({ badges, xp }: { badges: Badge[]; xp: XpBreakdown }
                   {b.name}
                   <span className="text-muted"> · {b.desc}</span>
                 </span>
-                <span className="text-muted tabular-nums">
-                  {b.progress!.done} of {b.progress!.total}
-                </span>
+                {b.progress && (
+                  <span className="text-muted tabular-nums">
+                    {b.progress.done} of {b.progress.total}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

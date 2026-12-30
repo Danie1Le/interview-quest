@@ -24,26 +24,31 @@ const UNKNOWN_SHOWN = 10;
 /** Paste cap: far above 150 problem links, small enough that parsing per keystroke stays instant. */
 const MAX_PASTE = 20_000;
 
-/** Paste box that marks problems solved before the app (spec 4.5), collapsed until opened. */
-function ImportSolved() {
+/** Paste box that marks problems solved before the app (spec 4.5), collapsed until opened. `ready`: open, with the focus in the box. */
+function ImportSolved({ ready }: { ready: boolean }) {
   const { state } = useAppState();
   const store = useStore();
   const id = useId();
   const [text, setText] = useState("");
   const [done, setDone] = useState("");
   const doneRef = useRef<HTMLParagraphElement>(null);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (ready) boxRef.current?.focus();
+  }, [ready]);
   const list = useMemo(() => parseSolvedList(text), [text]);
   const todo = unmarked(state, list.slugs);
   const already = list.slugs.length - todo.length;
   const shown = text.trim() !== "";
 
   return (
-    <details className={`mt-8 ${panel}`}>
+    <details open={ready} className={`mt-8 ${panel}`}>
       <summary className="cursor-pointer rounded-sm text-[22px] leading-[1.3] font-medium">Import solved problems</summary>
       <label htmlFor={id} className="mt-3 block">
         Problems you solved before the app, one per line: a neetcode.io link, a slug or a name.
       </label>
       <textarea
+        ref={boxRef}
         id={id}
         rows={6}
         maxLength={MAX_PASTE}
@@ -95,7 +100,8 @@ function ImportSolved() {
   );
 }
 
-export function NeetCode() {
+/** `openImport`: the link on Today for a learner with no progress yet. */
+export function NeetCode({ openImport = false }: { openImport?: boolean }) {
   const { state } = useAppState();
   const store = useStore();
   const today = useToday();
@@ -224,7 +230,7 @@ export function NeetCode() {
         )}
       </div>
 
-      <ImportSolved />
+      <ImportSolved ready={openImport} />
 
       {groups.map((g) => (
         <div key={g.category} className="mt-10">

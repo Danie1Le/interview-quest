@@ -2,6 +2,8 @@ import { useRef } from "react";
 import { useAppState, useStore } from "../../StateProvider";
 import { dayOf, type Day } from "../../logic/dates";
 import { XP_RULES, type Quest } from "../../logic/game";
+import { hasNoProgress } from "../../logic/today";
+import { href } from "../../router";
 import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../../logic/neetcode";
 import { canShaky, setShaky, setSolved, solvedCount } from "../../logic/neetcode-list";
 import { DIFFICULTY_NAME, type Problem } from "../../data/neetcode";
@@ -122,10 +124,24 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
           </ul>
         </>
       )}
-      {picks.length > 0 && (
-        <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">
-          {solved} of {list.problems.length} solved
+      {hasNoProgress(state) ? (
+        <p className="mt-3 mb-0 text-[13px] text-muted">
+          Already practising?{" "}
+          <a href={href({ name: "neetcode", import: true })} className={link}>
+            Import solved problems
+          </a>{" "}
+          or{" "}
+          <a href={href({ name: "neetcode" })} className={link}>
+            change list
+          </a>
+          .
         </p>
+      ) : (
+        picks.length > 0 && (
+          <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">
+            {solved} of {list.problems.length} solved
+          </p>
+        )
       )}
     </QuestCard>
   );

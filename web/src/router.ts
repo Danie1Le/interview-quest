@@ -9,7 +9,8 @@ export type Route =
   | { name: "lesson"; id: string; recall?: boolean }
   | { name: "warmup" }
   | { name: "roadmap" }
-  | { name: "neetcode" }
+  /** `import`: open Import solved problems, ready to paste into. */
+  | { name: "neetcode"; import?: boolean }
   | { name: "backup" }
   | { name: "whiteboard"; id: string };
 
@@ -37,6 +38,8 @@ export function parseRoute(hash: string): Route {
       return { name: "roadmap" };
     case "/neetcode":
       return { name: "neetcode" };
+    case "/neetcode/import":
+      return { name: "neetcode", import: true };
     case "/backup":
       return { name: "backup" };
     default:
@@ -48,6 +51,7 @@ export function parseRoute(hash: string): Route {
 export function href(route: Route): string {
   if (route.name === "lesson") return `#/lesson/${encodeURIComponent(route.id)}${route.recall ? "/recall" : ""}`;
   if (route.name === "whiteboard") return route.id === FREE_BOARD ? "#/whiteboard" : `#/whiteboard/${route.id}`;
+  if (route.name === "neetcode") return route.import ? "#/neetcode/import" : "#/neetcode";
   return route.name === "today" ? "#/" : `#/${route.name}`;
 }
 

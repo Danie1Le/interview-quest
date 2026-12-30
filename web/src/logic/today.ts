@@ -68,6 +68,11 @@ export function isFirstRun(state: StateV2): boolean {
   );
 }
 
+/** `isFirstRun`, and no problem marked as solved before either: Today shows the starter goals and the way to Import. */
+export function hasNoProgress(state: StateV2): boolean {
+  return isFirstRun(state) && Object.keys(state.solved).length === 0;
+}
+
 export type WarmupView<L extends LessonRef> =
   /** No recall card ever: nothing missed yet. */
   | { kind: "never" }
