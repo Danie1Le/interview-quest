@@ -1,0 +1,157 @@
+// @vitest-environment jsdom
+// Backup's Restore button, and what the Import and Reset confirms say.
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { STEPS } from "../src/content/videos";
+import { PROBLEMS } from "../src/data/neetcode";
+import { RESTORE_REFUSED, RESTORE_UNREADABLE, safetyCopyKeys } from "../src/logic/backup";
+import { seed, type StateV2 } from "../src/logic/state";
+import { createStore, type Store } from "../src/logic/store";
+import { Backup } from "../src/screens/Backup";
+import { StateProvider } from "../src/StateProvider";
+import { FakeStorage, v1State } from "./fakeStorage";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true; // missing in jsdom
+};
+
+let host: HTMLDivElement;
+let root: Root;
+let st: FakeStorage;
+let store: Store;
+
+/** Progress with this many Steps ticked and problems solved. */
+const progress = (steps: number, solved: number): Partial<StateV2> => ({
+  start: "2026-11-02",
+  videos: Object.fromEntries(STEPS.slice(0, steps).map((s) => [s.id, "2026-11-02"])),
+  solved: Object.fromEntries(PROBLEMS.slice(0, solved).map((p) => [p.slug, "2026-11-03"])),
+});
+const counts = () => {
+  const { videos, solved } = store.getSnapshot().state;
+  return [Object.keys(videos).length, Object.keys(solved).length];
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 10, 16, 12));
+  st = new FakeStorage();
+  store = createStore(st);
+  store.update((s) => ({ ...s, ...progress(3, 5) }));
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  act(() => root.render(createElement(StateProvider, { store, children: createElement(Backup) })));
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+});
+
+const dialog = () => host.querySelector("dialog");
+const button = (label: string, within: Element = host) => [...within.querySelectorAll("button")].find((b) => b.textContent === label);
+const press = (b: HTMLButtonElement | undefined) => {
+  act(() => b!.click());
+  act(() => vi.advanceTimersByTime(1)); // focus comes back to the button after the dialog closes
+};
+/** The confirm's rows, for example ["Steps ticked", "3", "7"]. */
+const rows = () => [...dialog()!.querySelectorAll("tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
+
+describe("Restore safety copy", () => {
+  it("is offered only when there is a safety copy", () => {
+    expect(button("Restore safety copy")).toBeUndefined();
+    act(() => void store.reset());
+    expect(button("Restore safety copy")).toBeDefined();
+  });
+
+  it("asks first with the date and the counts; Cancel changes nothing", () => {
+    act(() => void store.reset());
+    press(button("Restore safety copy"));
+    expect(dialog()!.textContent).toContain("the safety copy from Monday 16 November?");
+    expect(dialog()!.textContent).toContain("Drawings aren't in safety copies");
+    expect(rows()).toEqual([
+      ["Steps ticked", "0", "3"],
+      ["Problems solved", "0", "5"],
+    ]);
+    const before = new Map(st.map);
+    press(button("Cancel", dialog()!));
+    expect(dialog()).toBeNull();
+    expect(st.map).toEqual(before);
+    expect(document.activeElement).toBe(button("Restore safety copy"));
+  });
+
+  it("restores, keeps what it replaced, and can go back", () => {
+    act(() => void store.reset());
+    for (const expected of [[3, 5], [0, 0]]) {
+      act(() => vi.advanceTimersByTime(1000));
+      press(button("Restore safety copy"));
+      press(button("Restore", dialog()!));
+      expect(counts()).toEqual(expected);
+      expect(host.querySelector('[role="status"]')!.textContent).toContain("Restored the safety copy.");
+      expect(document.activeElement).toBe(button("Restore safety copy"));
+    }
+    expect(safetyCopyKeys(st)).toHaveLength(1);
+  });
+
+  it("says so and restores nothing when the current progress cannot be kept", () => {
+    act(() => void store.reset());
+    press(button("Restore safety copy"));
+    st.failSet = true;
+    press(button("Restore", dialog()!));
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe(RESTORE_REFUSED);
+    expect(counts()).toEqual([0, 0]);
+  });
+
+  it("says so when the copy cannot be read", () => {
+    act(() => void store.reset());
+    st.map.set(safetyCopyKeys(st)[0], "{junk");
+    press(button("Restore safety copy"));
+    expect(dialog()).toBeNull();
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe(RESTORE_UNREADABLE);
+  });
+});
+
+it("the Reset warning says drawings go too and that the safety copy leaves them out", () => {
+  press(button("Reset progress"));
+  expect(dialog()!.textContent).toContain("delete all your drawings");
+  expect(dialog()!.textContent).toContain("A safety copy of your progress is kept, but it doesn't include drawings.");
+});
+
+describe("the Import confirm shows Steps and solved problems now, next to those in the file", () => {
+  const choose = async (content: unknown) => {
+    const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
+    const text = JSON.stringify(content);
+    Object.defineProperty(input, "files", { configurable: true, value: [{ name: "progress.json", size: text.length, text: async () => text }] });
+    await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
+  };
+
+  it("a v2 file", async () => {
+    await choose({ ...seed(), ...progress(7, 20) });
+    expect([...dialog()!.querySelectorAll("thead th")].map((h) => h.textContent)).toEqual(["Now", "In the file"]);
+    expect(rows()).toEqual([
+      ["Steps ticked", "3", "7"],
+      ["Problems solved", "5", "20"],
+    ]);
+  });
+
+  it("a file with drawings says they replace yours and are not in the safety copy; one without says nothing", async () => {
+    const warning = "Drawings in the file replace yours on the same Boards, and the safety copy doesn't include drawings.";
+    await choose({ ...seed(), boards: { free: [{ id: "a", kind: "rect", x: 10, y: 20, w: 100, h: 50 }] } });
+    expect(dialog()!.textContent).toContain(warning);
+    for (const file of [seed(), { ...seed(), boards: {} }, v1State()]) {
+      press(button("Cancel", dialog()!));
+      await choose(file);
+      expect(dialog()!.textContent).not.toContain(warning);
+    }
+  });
+
+  it("a v1 file has no Steps", async () => {
+    await choose(v1State());
+    expect(rows()).toEqual([
+      ["Steps ticked", "3", "None, yours stay"],
+      ["Problems solved", "5", "5"],
+    ]);
+  });
+});

@@ -2,7 +2,7 @@
 // No React and no DOM globals: storage and the event target are passed in, so tests use fakes.
 import { STORAGE_KEY, seed, validateV2, type StateV2 } from "./state";
 import { load, save } from "./migrate";
-import { corruptKeys, exportFile, writeSafetyCopy, type ExportFile, type ImportResult } from "./backup";
+import { SAFETY_KEEP, corruptKeys, exportFile, writeSafetyCopy, type ExportFile, type ImportResult, type SafetyCopy } from "./backup";
 import { autoStart, withStart } from "./videoPlan";
 import { readKey, removeKey, type StorageLike } from "./storage";
 import type { Day } from "./dates";
@@ -24,7 +24,7 @@ export interface Snapshot {
   readonly synced: number;
 }
 
-/** Result of Import or Reset: the safety copy key, or null when it could not be written. */
+/** Result of Import, Reset or Restore: the safety copy key, or null when it could not be written. */
 export interface ReplaceResult {
   safetyCopy: string | null;
 }
@@ -57,6 +57,12 @@ export interface Store {
   applyImport(result: Extract<ImportResult, { ok: true }>): ReplaceResult;
   /** Keep a safety copy, then reset to the seed (spec 7.5, 7.6). Every removal is recorded. */
   reset(): ReplaceResult;
+  /**
+   * Swap the current state with a safety copy (spec 7.6): keep a safety copy of the current state, apply `copy`,
+   * then remove `copy`, which is now the current state. Changes nothing when the current state could not be
+   * kept (null). Boards are not in safety copies and stay as they are.
+   */
+  restore(copy: SafetyCopy): ReplaceResult;
   /** Set `lastExport = today`, save, and return the file to download. */
   exportNow(today: Day): ExportFile;
   /** Follow `storage` events from other tabs. Returns a function that stops listening. */
@@ -99,6 +105,15 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
     const after = writeBoards ? loadBoards(storage) : before;
     set(stamp({ state: snap.state, boards: before }, { state: next, boards: after }, now()), true);
     return written;
+  };
+
+  /** Replace the whole state with one from a file or a safety copy, stamped like any change, so it sticks through Sync. */
+  const replaceState = (raw: StateV2, writeBoards?: () => unknown) => {
+    const next = withStart(raw);
+    // Its automatic Start date stays automatic: taken on before the diff, it gets no change time.
+    // Over one that has a time (set by hand here, or a Reset) it needs a time too, or Sync brings the old one back.
+    if (next.start !== null && autoStart(next) && autoStart(snap.state)) snap = { ...snap, state: { ...snap.state, start: next.start } };
+    change(next, writeBoards);
   };
 
   /** Merge a save per entry into the state and save it, so the newer change of each entry stays. False when not saved. */
@@ -157,18 +172,20 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
       const { solved, shaky, reviews, lastExport } = result.state;
       // What the import replaces or removes is stamped now, so it sticks through Sync.
       if (result.kind === "v1") change({ ...snap.state, solved, shaky, reviews, lastExport });
-      else {
-        const next = withStart(result.state);
-        // The file's automatic Start date stays automatic: taken on before the diff, it gets no change time.
-        // Over one that has a time (set by hand here, or a Reset) it needs a time too, or Sync brings the old one back.
-        if (next.start !== null && autoStart(next) && autoStart(snap.state)) snap = { ...snap, state: { ...snap.state, start: next.start } };
-        change(next, () => result.boards && mergeBoards(storage, result.boards));
-      }
+      else replaceState(result.state, () => result.boards && mergeBoards(storage, result.boards));
       return { safetyCopy };
     },
     reset() {
       const safetyCopy = writeSafetyCopy(storage, snap.state, "reset", now);
       change(seed(), () => clearBoards(storage));
+      return { safetyCopy };
+    },
+    restore(copy) {
+      // One more than usual for a moment, so the swap never pushes an older copy out.
+      const safetyCopy = writeSafetyCopy(storage, snap.state, "restore", now, SAFETY_KEEP + 1);
+      if (safetyCopy === null) return { safetyCopy };
+      replaceState(copy.state);
+      if (snap.storageOk && copy.dropped === 0 && copy.key !== safetyCopy) removeKey(storage, copy.key);
       return { safetyCopy };
     },
     exportNow(today) {

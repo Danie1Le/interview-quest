@@ -1,14 +1,16 @@
 // Export, import, reset and safety copies (spec 7.4, 7.5, 7.6).
 import { CORRUPT_PREFIX, SAFETY_PREFIX, isPlainObject, validateV2, type StateV2 } from "./state";
 import { carryV1 } from "./migrate";
-import { keysWithPrefix, writeKey, type StorageLike } from "./storage";
-import type { Day } from "./dates";
+import { keysWithPrefix, readKey, writeKey, type StorageLike } from "./storage";
+import { dayOf, type Day } from "./dates";
 import { validateBoards, type Boards } from "./whiteboard";
 
 export const IMPORT_FAILED = "Import failed: not a valid progress file. Nothing changed.";
 export const CONFIRM_V2 = "Replace your current progress with this file?";
 export const CONFIRM_V1 = "Replace your NeetCode progress with this v1 file? Lesson progress is kept.";
 export const SAFETY_COPY_FAILED = "Could not keep a safety copy.";
+export const RESTORE_UNREADABLE = "The safety copy could not be read. Nothing changed.";
+export const RESTORE_REFUSED = "Could not keep a safety copy of your current progress, so nothing was restored.";
 /** Safety copies kept after pruning. */
 export const SAFETY_KEEP = 3;
 export const MAX_IMPORT_BYTES = 5_000_000;
@@ -99,6 +101,27 @@ export function safetyCopyKeys(storage: StorageLike | null): string[] {
   return keysWithPrefix(storage, SAFETY_PREFIX).sort((a, b) => epochOf(b) - epochOf(a));
 }
 
+export interface SafetyCopy {
+  key: string;
+  /** The day it was made. */
+  day: Day;
+  state: StateV2;
+  /** Entries that were invalid and left out. */
+  dropped: number;
+}
+
+/** The newest safety copy, checked like an Import file; null when there is none or it cannot be read. */
+export function newestSafetyCopy(storage: StorageLike | null): SafetyCopy | null {
+  const key = safetyCopyKeys(storage)[0];
+  if (key === undefined) return null;
+  try {
+    const v = validateV2(JSON.parse(readKey(storage, key) ?? ""));
+    return v && { key, day: dayOf(new Date(epochOf(key))), ...v };
+  } catch {
+    return null;
+  }
+}
+
 /** Raw copies of unreadable data, newest first. Never pruned; the store merges back and removes only an old-app copy of a version 3 save. */
 export function corruptKeys(storage: StorageLike | null): string[] {
   return keysWithPrefix(storage, CORRUPT_PREFIX).sort((a, b) => epochOf(b) - epochOf(a));
@@ -106,18 +129,19 @@ export function corruptKeys(storage: StorageLike | null): string[] {
 
 /**
  * Write `current` to `interview-quest-v2-before-<reason>-<epoch ms>` (best effort), then keep only
- * the newest 3 safety copies. Returns the key written, or null when the write failed
+ * the newest `keep` safety copies. Returns the key written, or null when the write failed
  * (tell the user `SAFETY_COPY_FAILED` and continue).
  */
 export function writeSafetyCopy(
   storage: StorageLike | null,
   current: StateV2,
-  reason: "import" | "reset",
+  reason: "import" | "reset" | "restore",
   now: () => number = Date.now,
+  keep = SAFETY_KEEP,
 ): string | null {
   const key = `${SAFETY_PREFIX}${reason}-${now()}`;
   const ok = writeKey(storage, key, JSON.stringify(current));
-  for (const old of safetyCopyKeys(storage).slice(SAFETY_KEEP)) {
+  for (const old of safetyCopyKeys(storage).slice(keep)) {
     try {
       storage?.removeItem(old);
     } catch {
