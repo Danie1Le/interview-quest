@@ -223,15 +223,29 @@ describe("Import with full storage", () => {
   it.each([
     ["the progress", STORAGE_KEY],
     ["the drawings", BOARDS_KEY],
-  ])("says that nothing was imported when %s cannot be saved", async (_what, key) => {
+  ])("asks again when %s cannot be saved next to a safety copy, then says that nothing was imported", async (_what, key) => {
     fill((k) => k === key);
     await choose({ ...seed(), ...progress(7, 20), boards: drawings });
     press(button("Import", dialog()!));
+    expect(dialog()?.textContent).toContain("No safety copy could be kept");
+    expect(safetyCopyKeys(st)).toEqual([]);
+    act(() => vi.advanceTimersByTime(500));
+    press(button("Import without a copy", dialog()!));
     expect(dialog()).toBeNull();
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(IMPORT_REFUSED);
     expect(counts()).toEqual([3, 5]);
     expect(document.activeElement).toBe(button("Import"));
   });
+});
+
+it("Import with storage off says at once that nothing was imported, without a second question", async () => {
+  store = createStore(null);
+  act(() => root.render(createElement(StateProvider, { store, children: createElement(Backup) })));
+  await choose({ ...seed(), ...progress(7, 20) });
+  press(button("Import", dialog()!));
+  expect(dialog()).toBeNull();
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe(IMPORT_REFUSED);
+  expect(counts()).toEqual([0, 0]);
 });
 
 describe("the Import confirm shows Steps and solved problems now, next to those in the file", () => {

@@ -55,13 +55,14 @@ export interface Store {
   /**
    * Keep a safety copy of the current state, then apply a parsed import (spec 7.4, 7.6).
    * A v1 import merges its NeetCode fields onto the state as it is now, not as it was when parsed.
-   * When no copy can be kept (null), it changes nothing unless `withoutCopy`. When the progress or the file's
-   * Boards cannot be saved, everything is put back as it was (`refused`).
+   * When no copy can be kept, or the import cannot be saved next to it, it changes nothing (null): ask, then pass
+   * `withoutCopy`, which writes no copy, so the import gets all the room there is. When the progress or the file's
+   * Boards cannot be saved even then, or storage is off, everything stays as it was (`refused`).
    */
   applyImport(result: Extract<ImportResult, { ok: true }>, withoutCopy?: boolean): ReplaceResult;
   /**
    * Keep a safety copy, then reset to the seed (spec 7.5, 7.6). Every removal is recorded.
-   * When no copy can be kept (null), it changes nothing unless `withoutCopy`.
+   * When no copy can be kept (null), it changes nothing: ask, then pass `withoutCopy`, which writes no copy.
    */
   reset(withoutCopy?: boolean): ReplaceResult;
   /**
@@ -184,8 +185,9 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
       return snap.storageOk;
     },
     applyImport(result, withoutCopy = false) {
+      if (storage === null || readFailed) return { safetyCopy: null, refused: true }; // never saved, with a copy or not
       const before = snap;
-      const safetyCopy = writeSafetyCopy(storage, before.state, "import", now, Infinity); // pruned once it is saved
+      const safetyCopy = withoutCopy ? null : writeSafetyCopy(storage, before.state, "import", now, Infinity); // pruned once it is saved
       if (safetyCopy === null && !withoutCopy) return { safetyCopy };
       let putBoardsBack = () => {};
       const { solved, shaky, reviews, lastExport } = result.state;
@@ -203,13 +205,14 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
       if (snap === before) {
         if (safetyCopy !== null) removeKey(storage, safetyCopy); // first: the old Boards may need its space
         putBoardsBack();
-        return { safetyCopy: null, refused: true };
+        // The copy may have taken the room the import needs: that is worth asking about.
+        return withoutCopy ? { safetyCopy: null, refused: true } : { safetyCopy: null };
       }
       if (safetyCopy !== null) pruneSafetyCopies(storage, SAFETY_KEEP);
       return { safetyCopy };
     },
     reset(withoutCopy = false) {
-      const safetyCopy = writeSafetyCopy(storage, snap.state, "reset", now);
+      const safetyCopy = withoutCopy ? null : writeSafetyCopy(storage, snap.state, "reset", now);
       if (safetyCopy === null && !withoutCopy) return { safetyCopy };
       change(seed(), () => clearBoards(storage));
       return { safetyCopy };

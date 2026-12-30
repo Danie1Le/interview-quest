@@ -15,6 +15,7 @@ import { mergeSync } from "../src/logic/sync";
 import { tick } from "../src/logic/videoPlan";
 import { BOARDS_KEY, loadBoards, type Shape } from "../src/logic/whiteboard";
 import { SAFETY_PREFIX, STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
+import { SLUGS } from "../src/data/neetcode";
 import { FakeStorage, V1_SOLVED, v1State } from "./fakeStorage";
 
 function current(): StateV2 {
@@ -194,6 +195,12 @@ describe("safety copies (spec 7.6)", () => {
     expect(loadBoards(st)).toEqual({});
   });
 
+  it("Reset told to go on without a copy writes none, even with room", () => {
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify(current()) });
+    expect(createStore(st, () => 1000).reset(true)).toEqual({ safetyCopy: null });
+    expect(safetyCopyKeys(st)).toEqual([]);
+  });
+
   it("a failed write returns null", () => {
     expect(writeSafetyCopy(null, seed(), "reset")).toBeNull();
   });
@@ -225,12 +232,15 @@ describe("Import with full storage (spec 7.6)", () => {
       expect(st.map).toEqual(stored);
       expect(told).toBe(0);
     };
-    /** Writes fail for the keys that `full` picks. */
-    const storage = { full: (_key: string) => false };
+    /** Writes fail for the keys that `full` picks, and past `limit` characters in all. `peak`: the most held so far. */
+    const storage = { full: (_key: string) => false, limit: Infinity, peak: 0, written: [] as string[] };
     const setItem = st.setItem.bind(st);
     st.setItem = (k, v) => {
-      if (storage.full(k)) throw new Error("QuotaExceededError");
+      const total = [...new Map(st.map).set(k, v)].reduce((sum, [key, value]) => sum + key.length + value.length, 0);
+      if (storage.full(k) || total > storage.limit) throw new Error("QuotaExceededError");
       setItem(k, v);
+      storage.peak = Math.max(storage.peak, total);
+      storage.written.push(k);
     };
     return { st, storage, store, result, expectUntouched };
   }
@@ -256,15 +266,46 @@ describe("Import with full storage (spec 7.6)", () => {
   ])("%s cannot be saved: all of it is undone, with a safety copy or without", (_what, file, key, boards) => {
     const { st, storage, store, result, expectUntouched } = setup(file, boards);
     storage.full = (k) => k === key;
-    expect(store.applyImport(result)).toEqual({ safetyCopy: null, refused: true });
+    expect(store.applyImport(result)).toEqual({ safetyCopy: null }); // the copy may have taken the room: ask
     expectUntouched();
-    storage.full = (k) => k === key || k.startsWith(SAFETY_PREFIX);
     expect(store.applyImport(result, true)).toEqual({ safetyCopy: null, refused: true });
     expectUntouched();
     storage.full = () => false;
     expect(store.applyImport(result).safetyCopy).toBe(`${SAFETY_PREFIX}import-1000`);
     expect(store.getSnapshot().state.lastExport).toBe(result.state.lastExport);
     expect(safetyCopyKeys(st)).toHaveLength(SAFETY_KEEP);
+  });
+
+  it("an import that fits only without a safety copy changes nothing at first, and applies when told to go on", () => {
+    const big = JSON.stringify({ ...seed(), solved: Object.fromEntries([...SLUGS].map((s) => [s, "2026-11-05"])), boards: { free: [other] } });
+    const open = () => {
+      const s = setup("a v2 file with drawings");
+      const result = parseImport(big, s.store.getSnapshot().state);
+      if (!result.ok) throw new Error("not a valid file");
+      return { ...s, result };
+    };
+    const roomy = open();
+    roomy.store.applyImport(roomy.result, true);
+
+    const { st, storage, store, result, expectUntouched } = open();
+    storage.limit = roomy.storage.peak; // what the import needs by itself
+    expect(store.applyImport(result)).toEqual({ safetyCopy: null });
+    expect(storage.written).toContain(`${SAFETY_PREFIX}import-1000`); // the copy did fit
+    expectUntouched();
+    expect(store.applyImport(result, true)).toEqual({ safetyCopy: null });
+    expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toEqual(store.getSnapshot().state);
+    expect(Object.keys(store.getSnapshot().state.solved)).toHaveLength(SLUGS.size);
+    expect(loadBoards(st).free).toEqual([other]);
+  });
+
+  it.each<[string, () => FakeStorage | null]>([
+    ["off", () => null],
+    ["unreadable", () => Object.assign(new FakeStorage(), { failGet: true })],
+  ])("with storage %s the import is refused at once: there is nothing to ask", (_what, storage) => {
+    const store = createStore(storage(), () => 1000);
+    const before = store.getSnapshot();
+    expect(store.applyImport(v2(current()))).toEqual({ safetyCopy: null, refused: true });
+    expect(store.getSnapshot()).toBe(before);
   });
 });
 
