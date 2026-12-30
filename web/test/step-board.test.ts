@@ -55,13 +55,15 @@ describe("what to design", () => {
   });
 
   it.each([
-    ["a mouse click, Space pans the Board and leaves the checklist open", 1, true],
-    ["the keyboard, the button keeps the focus and Space", 0, false],
-  ])("after Show checklist with %s", (_how, detail, pans) => {
+    ["a mouse click, Space pans the Board and leaves the checklist open", "mouse", 1, true],
+    ["a tap, the button keeps the focus and Space", "touch", 1, false],
+    ["a click with no pointer type (a screen reader, an older browser), the button keeps them too", "", 1, false],
+    ["the keyboard, the button keeps them too", "", 0, false],
+  ])("after Show checklist with %s", (_how, pointerType, detail, pans) => {
     open("bitly-your-turn");
     const toggle = button("Show checklist")!;
     toggle.focus(); // jsdom's click does not move the focus; a real one does
-    act(() => void toggle.dispatchEvent(new MouseEvent("click", { bubbles: true, detail })));
+    act(() => void toggle.dispatchEvent(new PointerEvent("click", { bubbles: true, detail, pointerType })));
     expect(items().length).toBeGreaterThan(0);
     expect(document.activeElement === toggle).toBe(!pans);
     const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });

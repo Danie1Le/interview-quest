@@ -43,8 +43,13 @@ export function StepBrief({ step }: { step: Step }) {
             <p className="m-0">
               <InlineHtml html={lesson.interview.prompt} />
             </p>
-            {/* A mouse click gives the focus back, so holding Space pans the Board instead of pressing this again. */}
-            <div onClick={(e) => e.detail > 0 && (e.target as HTMLElement).closest("button")?.blur()}>
+            {/* A mouse click gives the focus back, so holding Space pans the Board instead of pressing this again. Taps, keys
+                and screen readers keep it, and so do browsers whose click has no `pointerType` (Safari before 18.2, Firefox before 129). */}
+            <div
+              onClick={(e) => {
+                if ((e.nativeEvent as PointerEvent).pointerType === "mouse") (e.target as HTMLElement).closest("button")?.blur();
+              }}
+            >
               <Reveal label="Show checklist">
                 <PointList points={lesson.interview.points} />
               </Reveal>
