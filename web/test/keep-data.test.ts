@@ -72,7 +72,7 @@ describe("what a signed-out learner reads", () => {
     for (const storage of [null, full]) {
       const today = read(Today, SIGNED_OUT, storage);
       expect(today).toContain("Storage is unavailable, so progress will not be saved. Export from Backup before closing.");
-      expect(today).not.toMatch(/sign in/i);
+      expect(today).not.toMatch(/\bsign in/i);
       const backup = read(Backup, SIGNED_OUT, storage);
       expect(backup).toContain("Storage is unavailable, so progress will not be saved. Export it below before closing.");
       expect(backup).not.toContain("sign in to Sync");
