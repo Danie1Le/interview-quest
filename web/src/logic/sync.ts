@@ -129,8 +129,9 @@ const timeOf = (changed: Record<string, number>, all: Map<string, unknown>, key:
  * or removal; on a tie local wins, except the Start date, where the earlier day wins (an automatic
  * Start date is each device's first tick, and the first of those is the real one). An automatic Start
  * date without a ticked Step is ignored on either side (`withStart`).
- * A solve with a date wins over "before" whichever is newer, and takes the later of the two times, so
- * both orders of merging agree and only an untick newer than both removes it.
+ * A solve with a date wins over "before" whichever is newer, and is saved as newer than it, so a tab on
+ * the version before this rule takes it too. On a tie between two solves the earlier day wins, and an
+ * untick wins over a solve, so no two devices keep pushing their own.
  * A time more than a day after `now`, on either side, counts as `now` and is saved so: a fast clock
  * or an imported future time cannot win for good. Removal markers are pruned (`pruneMarkers`).
  * Pure, deterministic and idempotent: merging a snapshot with itself returns it unchanged.
@@ -147,13 +148,20 @@ export function mergeSync(local: SyncData, remote: unknown, now: number): SyncDa
   for (const key of new Set([...mine.keys(), ...theirs.keys(), ...Object.keys(myTimes), ...Object.keys(theirTimes)])) {
     const myTime = timeOf(myTimes, mine, key);
     const theirTime = timeOf(theirTimes, theirs, key);
-    const earlierStart = key === "start" && (theirs.get(key) as string) < (mine.get(key) as string);
-    const [a, b] = [mine.get(key), theirs.get(key)];
+    const [a, b] = [mine.get(key), theirs.get(key)] as (string | undefined)[]; // as days: only read for these two kinds
+    const isSolve = key.startsWith("solved/");
+    let theirsWin = theirTime > myTime;
+    let time = Math.max(myTime, theirTime);
     // "before" only says that the day is unknown (Import solved problems), so it never replaces a known one.
-    const oneDated = a !== undefined && b !== undefined && (a === "before") !== (b === "before");
-    const theirsWin = oneDated ? a === "before" : theirTime > myTime || (theirTime === myTime && earlierStart);
+    if (isSolve && a !== undefined && b !== undefined && (a === "before") !== (b === "before")) {
+      theirsWin = a === "before";
+      const [dated, before] = theirsWin ? [theirTime, myTime] : [myTime, theirTime];
+      // Not past the limit of `clamp`, or the next merge would set it back to now.
+      if (before >= dated) time = Math.min(before + 1, now + MS_PER_DAY);
+    } else if (theirTime === myTime && (isSolve || key === "start")) {
+      theirsWin = (a !== undefined && b !== undefined && b < a) || (isSolve && b === undefined);
+    }
     const winner = theirsWin ? theirs : mine;
-    const time = Math.max(myTime, theirTime);
     if (winner.has(key)) out.set(key, winner.get(key));
     if (time > 0) changed[key] = time;
   }

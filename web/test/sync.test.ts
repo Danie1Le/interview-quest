@@ -98,23 +98,70 @@ describe("mergeSync: newest change wins per entry", () => {
     expect(merge(b, a).state.changed).toEqual({ [`solved/${SLUG}`]: 100 });
   });
 
-  it("a dated solve beats a newer \"before\", both ways round, and takes the newer time", () => {
+  it("a dated solve beats a newer \"before\", both ways round, and is saved as just newer", () => {
     const dated = snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [`solved/${SLUG}`]: 100 } });
     const before = snap({ solved: { [SLUG]: "before" }, changed: { [`solved/${SLUG}`]: 200 } });
     for (const m of [merge(dated, before), merge(before, dated)]) {
       expect(m.state.solved).toEqual({ [SLUG]: "2026-11-05" });
-      expect(m.state.changed).toEqual({ [`solved/${SLUG}`]: 200 });
+      expect(m.state.changed).toEqual({ [`solved/${SLUG}`]: 201 });
       expect(merge(m, before)).toEqual(m); // the other device's next sync changes nothing
       expect(merge(before, m)).toEqual(m);
     }
   });
 
   it("a dated solve beats \"before\" on equal times too, and when neither has a time", () => {
-    for (const changed of [{ [`solved/${SLUG}`]: 100 }, {}] as Record<string, number>[]) {
+    for (const [changed, after] of [[{ [`solved/${SLUG}`]: 100 }, 101], [{}, 1]] as [Record<string, number>, number][]) {
       const dated = snap({ solved: { [SLUG]: "2026-11-05" }, changed });
       const before = snap({ solved: { [SLUG]: "before" }, changed });
-      expect(merge(dated, before)).toEqual(dated);
-      expect(merge(before, dated)).toEqual(dated);
+      const kept = snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [`solved/${SLUG}`]: after } });
+      expect(merge(dated, before)).toEqual(kept);
+      expect(merge(before, dated)).toEqual(kept);
+    }
+  });
+
+  it.each([
+    ["an older date", 100, 200],
+    ["a date of the same time", 200, 200],
+    ["a date and a \"before\" without times", undefined, undefined],
+  ])("a tab on the version before this rule, holding \"before\", takes %s in one round", (_what, datedAt, beforeAt) => {
+    const key = `solved/${SLUG}`;
+    const solve = (value: string, at?: number) => snap({ solved: { [SLUG]: value }, changed: at === undefined ? {} : { [key]: at } });
+    /** That version's rule for one solve: the newest change wins, and on equal times the local copy stays. */
+    const oldMerge = (local: SyncData, remote: SyncData) =>
+      (remote.state.changed[key] ?? 0) > (local.state.changed[key] ?? 0) ? remote : local;
+    const oldTab = solve("before", beforeAt);
+    const here = merge(solve("2026-11-05", datedAt), oldTab); // pushed
+    const after = oldMerge(oldTab, here); // and pushed back
+    expect(after.state.solved).toEqual({ [SLUG]: "2026-11-05" });
+    expect(merge(here, after)).toEqual(here); // nothing left to push
+  });
+
+  it("two devices with different days that both merged a newer \"before\" settle on the earlier day", () => {
+    const key = `solved/${SLUG}`;
+    const before = snap({ solved: { [SLUG]: "before" }, changed: { [key]: 200 } });
+    const a = merge(snap({ solved: { [SLUG]: "2026-11-09" }, changed: { [key]: 100 } }), before);
+    const b = merge(snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [key]: 150 } }), before);
+    for (const m of [merge(a, b), merge(b, a)]) {
+      expect(m.state.solved).toEqual({ [SLUG]: "2026-11-05" });
+      expect(merge(a, m)).toEqual(m);
+      expect(merge(m, b)).toEqual(m);
+    }
+  });
+
+  it.each([
+    ["in the millisecond of the \"before\"", 200, { [SLUG]: "2026-11-05" }, 201],
+    ["1 ms later, at the time the date was saved with", 201, {}, 201],
+    ["2 ms later", 202, {}, 202],
+  ])("an untick %s, against the date that won over a \"before\", is the same both ways round", (_when, at, solved, time) => {
+    const key = `solved/${SLUG}`;
+    const m = merge(
+      snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [key]: 100 } }),
+      snap({ solved: { [SLUG]: "before" }, changed: { [key]: 200 } }),
+    );
+    const unticked = snap({ changed: { [key]: at } });
+    for (const r of [merge(m, unticked), merge(unticked, m)]) {
+      expect(r.state.solved).toEqual(solved);
+      expect(r.state.changed).toEqual({ [key]: time });
     }
   });
 
@@ -279,6 +326,18 @@ describe("mergeSync: a clock far ahead", () => {
     expect(m.state.changed).toEqual({ [`shaky/${SLUG}`]: NOW }); // saved as now: it stops moving
     const unflag = snap({ changed: { [`shaky/${SLUG}`]: NOW + 5 * DAY } });
     expect(mergeSync(m, wire(unflag), NOW + 6 * DAY)!.state.shaky).toEqual({});
+  });
+
+  it("a date that wins over a \"before\" from a fast clock is never saved past the limit", () => {
+    const key = `solved/${SLUG}`;
+    const dated = snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [key]: 100 } });
+    for (const [at, saved] of [[NOW + DAY, NOW + DAY], [NOW + 30 * DAY, NOW + 1]]) {
+      const before = snap({ solved: { [SLUG]: "before" }, changed: { [key]: at } });
+      const kept = snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [key]: saved } });
+      expect(merge(dated, before)).toEqual(kept);
+      expect(merge(before, dated)).toEqual(kept);
+      expect(merge(kept, before)).toEqual(kept);
+    }
   });
 
   it("up to a day ahead is kept as it is", () => {
