@@ -268,6 +268,7 @@ function LinkList({ links }: { links: readonly LinkRef[] }) {
           {i > 0 && ", "}
           <a href={l.url} target="_blank" rel="noopener noreferrer" className="rounded-sm text-text underline">
             {l.label}
+            <span className="sr-only"> (opens in a new tab)</span>
           </a>
         </Fragment>
       ))}

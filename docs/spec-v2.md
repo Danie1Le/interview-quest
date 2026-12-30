@@ -107,7 +107,7 @@ Global a11y rules:
 - Visible focus ring on every control: 2 px solid `--accent`, 2 px offset.
 - Text contrast at least 4.5:1 and meaningful non-text contrast at least 3:1 in light and dark (section 10.1).
 - Show/hide uses `aria-expanded` on the button and moves no focus.
-- Outbound links (`neetcode.io`, primer) open in a new tab with `rel="noopener noreferrer"`.
+- Outbound links (`neetcode.io`, primer) open in a new tab with `rel="noopener noreferrer"`, and their accessible name ends in "(opens in a new tab)".
 - `prefers-reduced-motion: reduce` turns off all transitions.
 - The app re-renders when the local date changes while open (check once a minute).
 

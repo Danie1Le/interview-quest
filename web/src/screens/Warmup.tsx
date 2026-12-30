@@ -105,14 +105,13 @@ export function Warmup() {
             type="button"
             className={textBtn}
             aria-expanded={revealed}
-            aria-controls="warmup-a"
             onClick={() => setRevealed((r) => !r)}
           >
-            Show answer
+            {revealed ? "Hide answer" : "Show answer"}
           </button>
           {revealed && (
             <>
-              <p id="warmup-a" className="mt-2 mb-0" dangerouslySetInnerHTML={{ __html: item.question.a }} />
+              <p className="mt-2 mb-0" dangerouslySetInnerHTML={{ __html: item.question.a }} />
               <div className="mt-4 flex flex-wrap gap-3">
                 <button type="button" className={secondary} onClick={() => mark("missed")}>
                   Missed it
