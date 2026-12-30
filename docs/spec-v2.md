@@ -216,7 +216,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 
 Contents:
 
-- Signed out: "Your progress lives only in this browser. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, sign in to Sync below." ("export it below" where Sync is not available). Last backup date or "Never".
+- Signed out: "Your progress lives only in this browser. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, sign in to Sync below." ("export it below" where Sync is not available). While a sign-in is being restored it says only "Your progress lives in this browser." With storage unavailable it never offers sign-in: "Storage is unavailable, so progress will not be saved. Export it below before closing." Last backup date or "Never".
 - **Sync** (section 4.8): shown only where Sync is available.
 - **Start date**: a date field showing the learner's Start date (today while it is automatic and no Step is ticked), editable. Setting it, even to the date shown, keeps that date, ticked Steps or not. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
 - **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
@@ -243,7 +243,7 @@ A built-in drawing space for mock design practice, with a toolbar like Excalidra
 Optional. Signed-out use is unchanged.
 
 - **Where it shows:** on http(s) pages only, and only when the Supabase address and public key are set. On `file://` pages and while the keys are empty, no sign-in UI appears.
-- **Signed out:** the Backup screen has **Sign in with Google**, and the top bar has a small **Sync** link to it.
+- **Signed out:** the Backup screen has **Sign in with Google** (not while storage is unavailable: signing in leaves the page, and the progress is only there; it says "You can't sign in while storage is unavailable: it would lose the progress on this page."), and the top bar has a small **Sync** link to it.
 - **After sign-in:** pull the stored copy, merge it with the local one, save the merge locally, then push it. After that, push after changes (debounced, about 2 s), and pull and merge on load, on tab focus and when the browser comes back online. The local copy is always the working copy.
 - **Merge:** per entry, the newest change wins, removals included. Remote data is checked with the Import rules before merging. The full rules and limits (ties, Reviews, removal markers, clocks, size) are in ADR 0004, "Merge rules and limits".
 - **Status line:** Synced (with the account email), Syncing…, Offline (will sync), Sync error (Retry), or "Too much data to sync (over 1 MB). Clear some boards." when the copy is over the stored limit.
@@ -607,7 +607,7 @@ Hidden while signed in to Sync (section 4.8), because Sync keeps a stored copy. 
 
 ### 6.8 Asking the browser to keep the data
 
-A browser can clear a site's saved data: Safari may after seven days without a visit. On page load the app asks the browser once to keep it (`navigator.storage.persist()`), and records that it asked under `interview-quest-v2-keep-asked`. Firefox may show a permission prompt, so it asks only when there is an active day (6.3) before today: never on a first visit, and never before there is progress to keep. The answer changes nothing in the app; a browser that refuses or lacks it works as before. When storage is unavailable it does not ask.
+A browser can clear a site's saved data: Safari may after seven days without a visit. On page load the app asks the browser once to keep it (`navigator.storage.persist()`). Firefox may show a permission prompt, so it never asks on the first day this browser opened the app, whatever progress Sync or an import brought, and only once there is an active day (6.3), so there is progress to keep. One key, `interview-quest-v2-keep-data`, holds that first day and then `asked`. The answer changes nothing in the app; a browser that refuses or lacks it works as before. When storage is unavailable it does not ask.
 
 ## 7. Data model
 
