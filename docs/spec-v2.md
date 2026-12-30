@@ -133,7 +133,7 @@ Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest sta
 
 States:
 
-- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. Export it from Backup."
+- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, export it from Backup." Where Sync is available the last sentence is "To keep a copy, sign in to Sync on Backup."
 - **Next Step**: the first unticked Step, in order, even when it was due on an earlier date (catch-up). Past Steps are ticked by the learner.
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
@@ -215,7 +215,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 
 Contents:
 
-- "Your progress lives only in this browser." (signed out) Last backup date or "Never".
+- Signed out: "Your progress lives only in this browser. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, sign in to Sync below." ("export it below" where Sync is not available). Last backup date or "Never".
 - **Sync** (section 4.8): shown only where Sync is available.
 - **Start date**: a date field showing the learner's Start date, editable. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
 - **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
@@ -600,6 +600,10 @@ needsBackupReminder(state, today):
 Hidden for the rest of the day after **Not today**. Whichever dated thing is oldest wins, whether a Step tick, a Lesson finish, a NeetCode solve or a Shaky review. Example: last export Mon 11-09 → shows from Tue 11-17. Never exported, first solve 11-09 → shows from Mon 11-16. Never exported, solve 11-09 and a Shaky review dated 11-05 (the oldest dated thing) → `since` = 11-05, shows from Thu 11-12.
 
 Hidden while signed in to Sync (section 4.8), because Sync keeps a stored copy. It still shows after a Sync error or when there is too much data to sync, retries included, until a sync succeeds. A first sync that has not finished counts as working. On page load, a browser that was signed in last time hides this and the first-run note until the sign-in is restored or found to be gone, for 5 s at most.
+
+### 6.8 Asking the browser to keep the data
+
+A browser can clear a site's saved data: Safari may after seven days without a visit. On page load the app asks the browser once to keep it (`navigator.storage.persist()`), and records that it asked under `interview-quest-v2-keep-asked`. Firefox may show a permission prompt, so it asks only when there is an active day (6.3) before today: never on a first visit, and never before there is progress to keep. The answer changes nothing in the app; a browser that refuses or lacks it works as before. When storage is unavailable it does not ask.
 
 ## 7. Data model
 

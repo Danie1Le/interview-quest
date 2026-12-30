@@ -14,10 +14,11 @@ import {
 } from "../logic/backup";
 import { CORRUPT_PREFIX } from "../logic/state";
 import { dayOf } from "../logic/dates";
+import { CAN_BE_CLEARED } from "../logic/keepData";
 import { formatDay } from "../logic/today";
 import { setStart } from "../logic/videoPlan";
 import { downloadText } from "../download";
-import { useSync } from "../syncSession";
+import { syncShown, useSync } from "../syncSession";
 import { STATUS_TEXT } from "../logic/syncEngine";
 
 type Pending = { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string } | { kind: "reset" };
@@ -192,7 +193,9 @@ export function Backup() {
         Backup
       </h1>
       <p className="mt-3 mb-0">
-        {signedIn ? "Your progress lives in this browser and syncs across your devices." : "Your progress lives only in this browser."}
+        {signedIn
+          ? "Your progress lives in this browser and syncs across your devices."
+          : `Your progress lives only in this browser. ${CAN_BE_CLEARED} To keep a copy, ${syncShown() ? "sign in to Sync" : "export it"} below.`}
       </p>
       <p className="mt-1 text-[13px] text-muted tabular-nums">Last backup: {state.lastExport ?? "Never"}</p>
 

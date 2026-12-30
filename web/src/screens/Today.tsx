@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { lessons } from "../content/lessons";
 import { dayOf } from "../logic/dates";
+import { CAN_BE_CLEARED } from "../logic/keepData";
 import { needsBackupReminder } from "../logic/reminder";
 import { REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
 import { formatDay, isFirstRun, subline, warmupView } from "../logic/today";
@@ -204,7 +205,8 @@ export function Today() {
       </div>
       {storageOk && !signedIn && isFirstRun(state) && (
         <p className="mt-2 mb-0 text-[13px] text-muted">
-          Progress is saved in this browser only. Export it from{" "}
+          Progress is saved in this browser only. {CAN_BE_CLEARED} To keep a copy,{" "}
+          {sync ? "sign in to Sync on" : "export it from"}{" "}
           <a href="#/backup" className="rounded-sm text-muted underline underline-offset-2">
             Backup
           </a>
