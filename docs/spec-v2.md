@@ -204,6 +204,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 ### 4.5 NeetCode (`#/neetcode`)
 
 - h1 "NeetCode". Subline "<list name> · 41 of 250 solved".
+- Finish estimate, one muted line under the list selector: "Estimate if you solve each day's problems: NeetCode 75 around <date>, NeetCode 150 around <date>, NeetCode 250 around <date>." (dates like "9 November 2026"; `finishDay`, rule 6.4). A complete list is left out; with every list complete there is no line. It changes nothing: the picked list stays.
 - List selector: three buttons **NeetCode 75**, **NeetCode 150**, **NeetCode 250** (`aria-pressed`, group "NeetCode list"). It sets the picked list (`list` in the state, synced), which the Today picks and the list below follow. It can change at any time; nothing moves to the next list by itself. NeetCode 250 is the default (ADR 0005).
 - **Today** block at the top: the same picks and reviews as the Today panel, each review row with **Reviewed** and a pressed **Shaky** toggle. After an untick here, keyboard focus stays on the row; if the row goes, it moves to the next row, or to the Today heading when none is left. A change elsewhere on the page never moves focus here.
 - Problem list grouped by category in `CATEGORY_ORDER`. Each row: checkbox **Solved** (label = problem name), link "Open" to `https://neetcode.io/problems/<slug>/question`, pill "<Difficulty>", toggle **Shaky** (`aria-pressed`, only enabled when solved). Category header shows "k of n".
@@ -539,6 +540,7 @@ reviewQueue(state, today):   # Shaky problems due for review, max 3
   return out
 ```
 
+- `finishDay(problems, solved, today)` is the Finish estimate: it runs the same pick day by day from today, with each day's budget, as if every pick is solved on its day, and returns the day the last problem goes (none when nothing is left). Shaky reviews cost no points. It is worked out on each render and never saved: no target date (ADR 0003).
 - Clicking **Reviewed** appends `{slug, date: today}` to `reviews`.
 - Unpressing **Shaky** on a review row does the same, then clears the Shaky flag, so the problem never returns until it is flagged again (Today status line: "Reviewed <name>. No longer Shaky.").
 - The first pick is always added even if it alone exceeds the budget.

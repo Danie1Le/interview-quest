@@ -50,6 +50,10 @@ _Avoid_: Review (that word belongs to Shaky problems), spaced repetition, drill
 One of the three NeetCode problem lists the learner picks from: NeetCode 75 (the Blind 75), NeetCode 150 and NeetCode 250, each inside the next.
 _Avoid_: Phase, level, track
 
+**Finish estimate**:
+Roughly when a NeetCode list would be finished if the learner solved each day's problems from today on. It moves as problems are solved and is never saved.
+_Avoid_: Target date, deadline, due date, goal
+
 **Shaky problem**:
 A solved NeetCode problem the learner flagged as not solid, so it comes back for review.
 _Avoid_: Weak problem, retry, flagged
