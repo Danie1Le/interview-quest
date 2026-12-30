@@ -10,7 +10,7 @@ This spec is for builder agents. Every rule here is meant to be testable. Domain
 
 - One user: someone preparing for software engineering interviews.
 - Time: about 90 minutes a day. One Session = Warm-up (about 2 min) + NeetCode (about 60 min) + one Step (about 30 to 60 min).
-- Study days are Monday to Saturday. Sunday is a rest day. Each learner follows the Video plan from their own Start date (the first day their browser opens the app, editable on Backup). The app has no fixed target date.
+- Study days are Monday to Saturday. Sunday is a rest day. Each learner follows the Video plan from their own Start date (the day they tick their first Step, or a date they set on Backup). The app has no fixed target date.
 - v2 teaches system design as the Video plan of 40 Steps (free videos, design-it-yourself days on a Whiteboard, redos and a review, easiest designs first, with the harder infrastructure designs last as extras), with 31 short Lessons split from [donnemartin/system-design-primer](https://github.com/donnemartin/system-design-primer), kept as optional reading, and keeps NeetCode as a linked daily checklist.
 - Design principle (focus-friendly): open on the next action, short chunks, a time estimate on every action, instant visible wins (System Design node lights up, streak grows).
 
@@ -133,7 +133,7 @@ Daily order (`quests()` and the Today cards): Warm-up (once a question for it ex
 
 States:
 
-- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. Export it from Backup."
+- **First run** (no progress): the Start date is today until the first Step is ticked (7.1) and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. Export it from Backup."
 - **Next Step**: the first unticked Step, in order, even when it was due on an earlier date (catch-up). Past Steps are ticked by the learner.
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
@@ -217,7 +217,7 @@ Contents:
 
 - "Your progress lives only in this browser." (signed out) Last backup date or "Never".
 - **Sync** (section 4.8): shown only where Sync is available.
-- **Start date**: a date field showing the learner's Start date, editable. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
+- **Start date**: a date field showing the learner's Start date (today while it is automatic and no Step is ticked), editable. Setting it, even to the date shown, keeps that date, ticked Steps or not. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
 - **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
 - **Import** (secondary): file picker (`.json`). Applies rule 7.4. Shows result in an `aria-live` region.
 - **Reset progress** (text button, danger colour): confirm dialog "Reset all progress? This can't be undone. Export first if unsure." (signed in to Sync, it adds "The change reaches every signed-in device.") Then state = first-run seed (rule 7.5, without v1 carry-over).
@@ -582,6 +582,8 @@ Worked examples (Start date Monday 2026-01-05, for the example only; one Step pe
 
 A Start date on a Sunday: Step 1 is due the next Monday, and nothing is due before it.
 
+No ticked Step and no Start date set by hand: nothing is due, on any day ("On pace: 0 of 0 Steps due.").
+
 ### 6.6 Missed days
 
 - Steps are due on dates but not locked. Missing a day does not move the dates; the next Step stays the first unticked one. Nothing is marked "late".
@@ -641,11 +643,11 @@ interface StateV2 {
 }
 ```
 
-**Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times.
+**Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times. An automatic Start date is not stamped (see Video plan fields).
 
 Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-signed-in` (set while signed in to Sync), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
 
-**Video plan fields.** The Start date is set to today the first time the app opens and stays until the learner edits it on Backup. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with the Start date set to today and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
+**Video plan fields.** The Start date is automatic until the learner sets it on Backup; only a date set there gets a change time of its own, and it is kept, ticked Steps or not. An automatic Start date is always today while no Step is ticked (`start` is null), and the first ticked Step fixes it to that day. An automatic date saved by an older version is kept when a Step is ticked and dropped when none is. Unticking every Step makes an automatic date today again. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with an automatic Start date and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
 
 **Several tabs.** The state provider listens to the `storage` event. When `event.key === "interview-quest-v2"` it runs `validateV2` on `event.newValue` and, if valid, replaces its in-memory state and re-renders (an invalid or null value is ignored). A version 2 value comes from a tab still running the old app: it is merged in like a sync pull and saved, so this tab's newer changes stay (ADR 0005). Writes are otherwise last-write-wins: a tab that was open before another tab changed anything reloads on that change, so a stale tab rarely overwrites newer progress. A unit test with a fake `localStorage` and a dispatched storage event covers this.
 
@@ -701,7 +703,7 @@ seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null; lis
 Export:
 
 - File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving. The file includes the Start date and ticked Steps, the change times (`changed`), plus the saved Boards under `boards` when there are any.
-- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
+- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. The one exception is an automatic Start date that replaces an automatic one: it stays unstamped, so it does not become a date set by hand. Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
 
 Import (`parseImport(text, current): {kind, state} | error`). Before an import is applied, write the safety copy (rule 7.6):
 

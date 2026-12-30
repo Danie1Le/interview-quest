@@ -2,7 +2,7 @@
 
 System design on Today and the Roadmap is now the Video plan (see `GLOSSARY.md`): 27 Steps built from the free Hello Interview videos, with design-it-yourself days before each mock video. It replaces the 31-Lesson path for everyone, hosted and local, because the Lessons no longer match how the owner studies and a single plan is simpler to teach and test.
 
-Everyone gets the same Steps on their own dates. A learner's Start date is the first day their browser opens the app, and they can edit it on the Backup screen. Study days stay Monday to Saturday. Every Step starts unticked, Today shows the first unticked Step, and Pace compares Steps ticked with Steps due by that learner's dates. No fixed target date is built into the app.
+Everyone gets the same Steps on their own dates. A learner's Start date is the day they tick their first Step, and they can set it on the Backup screen. (Until #28 it was the first day their browser opened the app, so someone who only looked in was behind before starting.) Study days stay Monday to Saturday. Every Step starts unticked, Today shows the first unticked Step, and Pace compares Steps ticked with Steps due by that learner's dates. No fixed target date is built into the app.
 
 The Lessons stay as optional reading. Each Step links to up to two related Lessons. Lesson pages, Recall checks and the Warm-up work as before.
 
@@ -16,7 +16,7 @@ Design Steps open a built-in Whiteboard. Each Step has its own saved Board, and 
 
 ## Consequences
 
-- Dates are per browser. A second browser or a cleared one starts its own plan from a new Start date, unless the learner imports a backup.
+- Dates are per browser. A second browser or a cleared one starts its own plan, with its own Start date, unless the learner imports a backup.
 - The Start date is stored only in the learner's browser and in their exports. No date is kept in the repo.
 - Past Steps are ticked by the learner. The app does not infer them.
 - Pace shows in every copy, so ADR 0002's hosted-only rule for it is gone.

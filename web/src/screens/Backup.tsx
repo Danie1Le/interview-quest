@@ -3,6 +3,7 @@ import { useId, useRef, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { primary, secondary } from "../components/ui";
 import { useAppState, useStore } from "../StateProvider";
+import { useToday } from "../hooks/useToday";
 import {
   corruptKeys,
   IMPORT_FAILED,
@@ -109,6 +110,8 @@ function SyncPanel() {
 export function Backup() {
   const store = useStore();
   const { state, storageOk } = useAppState();
+  const today = useToday();
+  const start = state.start ?? today;
   const signedIn = (useSync()?.view.email ?? null) !== null;
   // Sync carries Import and Reset, removals included, to every device signed in to the same account.
   const everywhere = signedIn ? " The change reaches every signed-in device." : "";
@@ -203,7 +206,7 @@ export function Backup() {
         onSubmit={(e) => {
           e.preventDefault();
           const raw = String(new FormData(e.currentTarget).get("start") ?? "");
-          const next = setStart(store.getSnapshot().state, raw);
+          const next = setStart(store.getSnapshot().state, raw, Date.now());
           if (!next) return say("Enter a full date, for example 2027-01-04.", true);
           store.update(() => next);
           say(`Start date set to ${formatDay(raw)}. Every Step is re-dated; ticks are kept.`);
@@ -218,11 +221,11 @@ export function Backup() {
         <div className="mt-2 flex flex-wrap items-center gap-3">
           {/* Uncontrolled, so a half-typed date is not saved; `key` reloads it when the state changes. */}
           <input
-            key={state.start ?? ""}
+            key={start}
             id={startId}
             name="start"
             type="date"
-            defaultValue={state.start ?? ""}
+            defaultValue={start}
             aria-describedby={`${startId}-hint`}
             className="h-10 rounded-card border border-control-border bg-ground px-3 text-text tabular-nums"
           />
