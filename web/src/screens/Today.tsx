@@ -4,7 +4,8 @@ import { useAppState, useStore } from "../StateProvider";
 import { lessons } from "../content/lessons";
 import { dayOf } from "../logic/dates";
 import { needsBackupReminder } from "../logic/reminder";
-import { REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
+import { OFFICE_HIDDEN_KEY, REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
+import { readKey, removeKey, writeKey } from "../logic/storage";
 import { formatDay, isFirstRun, subline, warmupView } from "../logic/today";
 import { boardHref, tickedSteps } from "../logic/videoPlan";
 import { streak } from "../logic/streak";
@@ -103,6 +104,18 @@ export function Today() {
     else focusPanel(a.focus);
   };
 
+  // Hidden, the office is not mounted, so its 3D code never loads and the cards' links work as plain links.
+  const [officeHidden, setOfficeHidden] = useState(() => readKey(store.storage, OFFICE_HIDDEN_KEY) !== null);
+  const toggleOffice = () => {
+    if (officeHidden) removeKey(store.storage, OFFICE_HIDDEN_KEY);
+    else writeKey(store.storage, OFFICE_HIDDEN_KEY, "1");
+    // Hiding ends the walk: a link still being walked to is followed now, as when the scene fails.
+    const clicked = intent.current;
+    if (clicked && officeRef.current?.walkingTo() === clicked.s) window.location.hash = clicked.to;
+    intent.current = null;
+    setOfficeHidden(!officeHidden);
+  };
+
   // A banner button removes its banner: move focus to the h1.
   const focusH1 = () => setTimeout(() => h1Ref.current?.focus(), 0);
 
@@ -172,14 +185,22 @@ export function Today() {
       )}
 
       <div className="mb-4">
-        <OfficeScene
-          ref={officeRef}
-          level={lvl.level}
-          badges={allBadges.filter((b) => b.earned).length}
-          active={office.active}
-          doneToday={office.doneToday}
-          onArrive={onArrive}
-        />
+        {/* One button for both, above the office: it keeps its place and the focus. */}
+        <div className="flex justify-end">
+          <button type="button" className={textBtn} onClick={toggleOffice}>
+            {officeHidden ? "Show the 3D office" : "Hide the 3D office"}
+          </button>
+        </div>
+        {!officeHidden && (
+          <OfficeScene
+            ref={officeRef}
+            level={lvl.level}
+            badges={allBadges.filter((b) => b.earned).length}
+            active={office.active}
+            doneToday={office.doneToday}
+            onArrive={onArrive}
+          />
+        )}
       </div>
 
       <Hud xp={xp.total} lvl={lvl} streak={streak(state, today)} />

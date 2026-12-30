@@ -10,6 +10,8 @@ export const STORAGE_KEY = "interview-quest-v2";
 export const V1_STORAGE_KEY = "interview-quest-v1";
 export const REMINDER_DISMISSED_KEY = "interview-quest-v2-reminder-dismissed";
 export const WARMUP_SKIPPED_KEY = "interview-quest-v2-warmup-skipped";
+/** Set while the 3D office on Today is hidden. Missing: shown. Not part of the synced or exported state. */
+export const OFFICE_HIDDEN_KEY = "interview-quest-v2-office-hidden";
 export const CORRUPT_PREFIX = "interview-quest-v2-corrupt-";
 export const SAFETY_PREFIX = "interview-quest-v2-before-";
 
