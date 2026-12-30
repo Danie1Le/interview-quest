@@ -22,7 +22,8 @@ export function Rewards({ quiet }: { quiet: boolean }) {
   const today = useToday();
   const xp = xpBreakdown(state, lessons).total;
   const lvl = levelOf(xp);
-  const cleared = dayCleared(quests(state, lessons, today));
+  const qs = quests(state, lessons, today);
+  const cleared = dayCleared(qs);
   const dayXp = xpToday(state, lessons, today);
 
   const [pop, setPop] = useState<{ id: number; xp: number } | null>(null);
@@ -93,7 +94,7 @@ export function Rewards({ quiet }: { quiet: boolean }) {
             </p>
             <p className="m-0 text-muted tabular-nums">
               {toast.kind === "day"
-                ? `All three quests done · +${dayXp} XP today.`
+                ? `${qs.length === 2 ? "Both" : "All three"} quests done · +${dayXp} XP today.`
                 : `Level up! You are now ${toast.title}.`}
             </p>
             <button
