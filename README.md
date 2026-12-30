@@ -23,7 +23,7 @@ The method behind the plan, with interview notes and a back-of-the-envelope chea
 
 ## Your progress and privacy
 
-Your progress stays in your own browser unless you choose to sign in with Google. That includes your start date and your whiteboard drawings. The app sets no cookies. The hosted site counts anonymous visits with GoatCounter, sending only a count name, with no page path, referrer or personal data.
+Your progress stays in your own browser unless you choose to sign in with Google. That includes your start date and your whiteboard drawings. The app sets no cookies. The hosted site can count anonymous visits with GoatCounter, but only once a site code is set in the app. It then sends only a count name, with no page path, referrer or personal data.
 
 If you sign in, the app stores your email and a copy of your progress with Supabase so your devices can share it. You can delete both from the Backup screen.
 
