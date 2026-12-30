@@ -36,7 +36,6 @@ Out of scope (do not build):
 - Multiple-choice questions, timers, scores or penalties.
 - Anything after Step 40 (more mocks, review weeks). Not specified yet; the app only needs a sensible "all done" state.
 - Excalidraw or any new dependency for the Whiteboard. Real-time sharing of Boards.
-- Theme switcher UI. Dark mode follows the OS setting only.
 
 ## 3. Stack and build
 
@@ -86,7 +85,7 @@ Pinned dependency versions (latest stable on npm at 2026-11-09; write them witho
 | tailwindcss, @tailwindcss/vite | 4.3.5 | dev |
 | vitest | 5.1.0 | dev |
 | yaml | 2.9.1 | dev (frontmatter parse at build time) |
-| jsdom | 28.1.0 | dev (lets `mermaid.parse` run in the lint step and its tests; the only DOM use. 28.x is the newest line that accepts Node 22.12) |
+| jsdom | 28.1.0 | dev (lets `mermaid.parse` run in the lint step and its tests, and gives the component tests a DOM. 28.x is the newest line that accepts Node 22.12) |
 | marked | 18.2.0 | dev (Markdown to HTML at build time) |
 | @types/react, @types/react-dom | 19.3.0 | dev |
 | @types/node | 22.20.5 | dev (optional peer of vitest; matches the Node 22 line) |
@@ -220,7 +219,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 
 Contents:
 
-- Signed out: "Your progress lives only in this browser. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, sign in to Sync below." ("export it below" where Sync is not available). While a sign-in is being restored it says only "Your progress lives in this browser." With storage unavailable it never offers sign-in: "Storage is unavailable, so progress will not be saved. Export it below before closing." Last backup date or "Never".
+- Signed out: "Your progress lives only in this browser. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, sign in to Sync below." ("export it below" where Sync is not available). While a sign-in is being restored it says only "Your progress lives in this browser." Signed in: "Your progress lives in this browser and syncs across your devices." With storage unavailable, signed in or not, it says only "Storage is unavailable, so progress will not be saved. Export it below before closing.", and it never offers sign-in. Last backup date or "Never".
 - **Sync** (section 4.8): shown only where Sync is available.
 - **Start date**: a date field showing the learner's Start date (today while it is automatic and no Step is ticked), editable. Setting it, even to the date shown, keeps that date, ticked Steps or not. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
 - **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
@@ -656,7 +655,20 @@ interface StateV2 {
 
 **Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times. An automatic Start date is not stamped (see Video plan fields).
 
-Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-signed-in` (set while signed in to Sync), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset|restore>-<epoch ms>` (safety copy, rule 7.6).
+Other `localStorage` keys (not part of the state; only the Boards are exported and synced):
+
+- `interview-quest-v2-boards`: the Boards (section 4.7).
+- `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped`: the `Day` each was set.
+- `interview-quest-v2-office-hidden`: `"1"` while the office on Today is hidden.
+- `interview-quest-v2-theme`: `"dark"` or `"light"` (section 10.1).
+- `interview-quest-v2-keep-data`: the `Day` this browser first opened the app, then `"asked"` once the app has asked the browser to keep its data.
+- `interview-quest-v2-signed-in`: `"1"` while signed in to Sync.
+- `interview-quest-v2-counter`: the first day, the last week counted and whether the return was counted, for the anonymous counts (hosted copy only, ADR 0002).
+- `interview-quest-v2-nocount`: `"1"` after a visit with `?nocount`, which turns those counts off in this browser.
+- `interview-quest-v2-corrupt-<epoch ms>`: raw text of unreadable or partly dropped data.
+- `interview-quest-v2-before-<import|reset|restore>-<epoch ms>`: a safety copy (rule 7.6).
+- `interview-quest-v1`: the old app's data, read on first run and never written (rule 7.4).
+- `sb-<project>-auth-token` and keys that start with it: the Sync sign-in, kept by supabase-js.
 
 **Video plan fields.** The Start date is automatic until the learner sets it on Backup; only a date set there gets a change time of its own, and it is kept, ticked Steps or not. An automatic Start date is always today while no Step is ticked (`start` is null), and the first ticked Step fixes it to that day. An automatic date saved by an older version is kept when a Step is ticked and dropped when none is. Unticking every Step makes an automatic date today again. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with an automatic Start date and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
 
@@ -924,7 +936,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 
 ## 11. Testing
 
-- Vitest, in `web/test/`. Pure logic needs only Node. The lesson linter test uses jsdom (for `mermaid.parse`). There are no component or DOM tests.
+- Vitest, in `web/test/`. Pure logic needs only Node. The lesson linter test uses jsdom (for `mermaid.parse`), and so do the component tests, which render a screen or component and read or click it. Each of those files starts with `// @vitest-environment jsdom`.
 - Required unit tests (every worked example in section 6 is a test case):
   - `dates`: `addDays` across month and DST boundaries, `weekday`, `isDay` rejects `2026-02-30`.
   - `warmup`: each row of the 6.2 table; cap of 5; `seen` excludes cards answered today; sort order; skipped cards stay due.

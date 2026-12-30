@@ -164,11 +164,11 @@ function SyncPanel({ storageOk }: { storageOk: boolean }) {
   );
 }
 
-/** Where the progress is kept and, signed out, what can happen to it and how to keep a copy (spec 4.6). */
+/** Where the progress is kept, or that it isn't, and, signed out, what can happen to it and how to keep a copy (spec 4.6). */
 function WhereKept({ storageOk }: { storageOk: boolean }) {
   const view = useSync()?.view; // undefined where Sync is not available
-  if (view && view.email !== null) return "Your progress lives in this browser and syncs across your devices.";
   if (!storageOk) return "Storage is unavailable, so progress will not be saved. Export it below before closing.";
+  if (view && view.email !== null) return "Your progress lives in this browser and syncs across your devices.";
   if (view?.restoring) return "Your progress lives in this browser."; // probably signed in: no warning until that is known
   return `Your progress lives only in this browser. ${CAN_BE_CLEARED} To keep a copy, ${view ? "sign in to Sync" : "export it"} below.`;
 }

@@ -79,6 +79,15 @@ describe("what a signed-out learner reads", () => {
       expect([...host.querySelectorAll("button")].map((b) => b.textContent)).not.toContain("Sign in with Google");
     }
   });
+
+  it("warns first on Backup while storage is unavailable, signed in too", () => {
+    const full = new FakeStorage();
+    full.failSet = true;
+    read(Backup, SIGNED_IN, full);
+    expect(host.querySelector("h1 + p")!.textContent).toBe(
+      "Storage is unavailable, so progress will not be saved. Export it below before closing.",
+    );
+  });
 });
 
 describe("asking the browser to keep the data", () => {
