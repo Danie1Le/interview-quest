@@ -3,6 +3,7 @@ import {
   CONFIRM_V1,
   CONFIRM_V2,
   IMPORT_FAILED,
+  SAFETY_KEEP,
   exportFile,
   newestSafetyCopy,
   parseImport,
@@ -12,7 +13,7 @@ import {
 import { createStore } from "../src/logic/store";
 import { mergeSync } from "../src/logic/sync";
 import { tick } from "../src/logic/videoPlan";
-import { loadBoards, type Shape } from "../src/logic/whiteboard";
+import { BOARDS_KEY, loadBoards, type Shape } from "../src/logic/whiteboard";
 import { SAFETY_PREFIX, STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { FakeStorage, V1_SOLVED, v1State } from "./fakeStorage";
 
@@ -193,14 +194,77 @@ describe("safety copies (spec 7.6)", () => {
     expect(loadBoards(st)).toEqual({});
   });
 
-  it("best effort: a failed write returns null and the import still applies", () => {
-    const st = new FakeStorage();
-    const store = createStore(st, () => 1);
-    st.failSet = true;
-    const next = { ...seed(), lastExport: "2026-11-12" };
-    expect(store.applyImport(v2(next))).toEqual({ safetyCopy: null });
-    expect(store.getSnapshot().state).toEqual({ ...next, changed: expect.any(Object) });
+  it("a failed write returns null", () => {
     expect(writeSafetyCopy(null, seed(), "reset")).toBeNull();
+  });
+});
+
+describe("Import with full storage (spec 7.6)", () => {
+  const other: Shape = { ...box, id: "b", x: 500 };
+  const FILES = {
+    "a v2 file with drawings": JSON.stringify({ ...seed(), lastExport: "2026-11-12", boards: { free: [other], "yelp-redo": [other] } }),
+    "a v2 file without drawings": JSON.stringify({ ...seed(), lastExport: "2026-11-12" }),
+    "a v1 file": JSON.stringify(v1State()),
+  };
+  type File = keyof typeof FILES;
+
+  /** A store over `current()` with these stored Boards and more safety copies than are kept, and a file to import. */
+  function setup(file: File, boards: string | null = JSON.stringify({ free: [box] })) {
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify(current()) });
+    if (boards !== null) st.map.set(BOARDS_KEY, boards);
+    for (let n = 1; n <= SAFETY_KEEP + 1; n++) st.map.set(`${SAFETY_PREFIX}import-${n}`, "{}");
+    const store = createStore(st, () => 1000);
+    const result = parseImport(FILES[file], store.getSnapshot().state);
+    if (!result.ok) throw new Error("not a valid file");
+    let told = 0;
+    store.subscribe(() => told++); // Sync listens the same way
+    const [snapshot, sync, stored] = [store.getSnapshot(), store.syncData(), new Map(st.map)];
+    const expectUntouched = () => {
+      expect(store.getSnapshot()).toBe(snapshot);
+      expect(store.syncData()).toEqual(sync);
+      expect(st.map).toEqual(stored);
+      expect(told).toBe(0);
+    };
+    /** Writes fail for the keys that `full` picks. */
+    const storage = { full: (_key: string) => false };
+    const setItem = st.setItem.bind(st);
+    st.setItem = (k, v) => {
+      if (storage.full(k)) throw new Error("QuotaExceededError");
+      setItem(k, v);
+    };
+    return { st, storage, store, result, expectUntouched };
+  }
+
+  it.each(Object.keys(FILES) as File[])("%s: no safety copy, so nothing changes unless told to go on without one", (file) => {
+    const { st, storage, store, result, expectUntouched } = setup(file);
+    storage.full = (k) => k.startsWith(SAFETY_PREFIX);
+    expect(store.applyImport(result)).toEqual({ safetyCopy: null });
+    expectUntouched();
+    expect(store.applyImport(result, true)).toEqual({ safetyCopy: null });
+    expect(store.getSnapshot().state.lastExport).toBe(result.state.lastExport);
+    expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toEqual(store.getSnapshot().state);
+    expect(loadBoards(st).free).toEqual(file === "a v2 file with drawings" ? [other] : [box]);
+  });
+
+  it.each<[string, File, string, string | null | undefined]>([
+    ["the progress of a v2 file with drawings", "a v2 file with drawings", STORAGE_KEY, undefined],
+    ["the progress of a v2 file with drawings, with none saved here", "a v2 file with drawings", STORAGE_KEY, null],
+    ["the progress of a v2 file with drawings, over unreadable ones", "a v2 file with drawings", STORAGE_KEY, "{junk"],
+    ["the drawings of a v2 file", "a v2 file with drawings", BOARDS_KEY, undefined],
+    ["the progress of a v2 file without drawings", "a v2 file without drawings", STORAGE_KEY, undefined],
+    ["the progress of a v1 file", "a v1 file", STORAGE_KEY, undefined],
+  ])("%s cannot be saved: all of it is undone, with a safety copy or without", (_what, file, key, boards) => {
+    const { st, storage, store, result, expectUntouched } = setup(file, boards);
+    storage.full = (k) => k === key;
+    expect(store.applyImport(result)).toEqual({ safetyCopy: null, refused: true });
+    expectUntouched();
+    storage.full = (k) => k === key || k.startsWith(SAFETY_PREFIX);
+    expect(store.applyImport(result, true)).toEqual({ safetyCopy: null, refused: true });
+    expectUntouched();
+    storage.full = () => false;
+    expect(store.applyImport(result).safetyCopy).toBe(`${SAFETY_PREFIX}import-1000`);
+    expect(store.getSnapshot().state.lastExport).toBe(result.state.lastExport);
+    expect(safetyCopyKeys(st)).toHaveLength(SAFETY_KEEP);
   });
 });
 

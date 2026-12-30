@@ -2,7 +2,7 @@
 // validated storage under BOARDS_KEY. No React and no DOM, so it is unit-tested.
 import { ID_RE } from "../content/types";
 import { isPlainObject } from "./state";
-import { writeKey, type StorageLike } from "./storage";
+import { readKey, removeKey, writeKey, type StorageLike } from "./storage";
 
 export type Point = [number, number];
 /** Shapes drawn by dragging out a box. */
@@ -407,9 +407,14 @@ export function saveBoard(storage: StorageLike | null, id: string, shapes: Shape
   });
 }
 
-/** Import: `incoming` boards replace saved boards with the same id; other saved boards stay. */
-export function mergeBoards(storage: StorageLike | null, incoming: Boards): boolean {
-  return updateBoards(storage, (boards) => Object.assign(boards, incoming));
+/**
+ * Import: `incoming` boards replace saved boards with the same id; other saved boards stay. Null when not
+ * saved, else a function that puts back exactly what was stored.
+ */
+export function mergeBoards(storage: StorageLike | null, incoming: Boards): (() => void) | null {
+  const was = readKey(storage, BOARDS_KEY);
+  if (!updateBoards(storage, (boards) => Object.assign(boards, incoming))) return null;
+  return () => void (was === null ? removeKey(storage, BOARDS_KEY) : writeKey(storage, BOARDS_KEY, was));
 }
 
 /** Sync: `boards` replace every saved board. False when not saved. */

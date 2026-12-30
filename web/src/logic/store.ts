@@ -27,6 +27,8 @@ export interface Snapshot {
 /** Result of Import, Reset or Restore: the safety copy key, or null when none was kept. */
 export interface ReplaceResult {
   safetyCopy: string | null;
+  /** Import only: the change could not be saved, so it was undone. */
+  refused?: true;
 }
 
 /** Minimal event target: `window` in the app, a plain EventTarget in tests. */
@@ -53,8 +55,10 @@ export interface Store {
   /**
    * Keep a safety copy of the current state, then apply a parsed import (spec 7.4, 7.6).
    * A v1 import merges its NeetCode fields onto the state as it is now, not as it was when parsed.
+   * When no copy can be kept (null), it changes nothing unless `withoutCopy`. When the progress or the file's
+   * Boards cannot be saved, everything is put back as it was (`refused`).
    */
-  applyImport(result: Extract<ImportResult, { ok: true }>): ReplaceResult;
+  applyImport(result: Extract<ImportResult, { ok: true }>, withoutCopy?: boolean): ReplaceResult;
   /**
    * Keep a safety copy, then reset to the seed (spec 7.5, 7.6). Every removal is recorded.
    * When no copy can be kept (null), it changes nothing unless `withoutCopy`.
@@ -104,12 +108,16 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
   /**
    * Run `writeBoards` if given, then save `next` with every entry that differs from the current
    * state and Boards stamped now. The Boards are read back after the write, so a failed write
-   * records nothing. Returns what `writeBoards` returned.
+   * records nothing. Returns what `writeBoards` returned; with `undoTo`, false from it changes nothing.
    * shortcut: reads and diffs every Board on each save; keep Boards in memory if big Boards make saves slow.
    */
-  const change = <T>(next: StateV2, writeBoards?: () => T, undoTo?: Snapshot): T | undefined => {
+  const change = (next: StateV2, writeBoards?: () => unknown, undoTo?: Snapshot): unknown => {
     const before = loadBoards(storage);
     const written = writeBoards?.();
+    if (undoTo && written === false) {
+      snap = undoTo;
+      return written;
+    }
     const after = writeBoards ? loadBoards(storage) : before;
     set(stamp({ state: snap.state, boards: before }, { state: next, boards: after }, now()), true, undoTo);
     return written;
@@ -175,12 +183,29 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
       set(merged.state, true);
       return snap.storageOk;
     },
-    applyImport(result) {
-      const safetyCopy = writeSafetyCopy(storage, snap.state, "import", now);
+    applyImport(result, withoutCopy = false) {
+      const before = snap;
+      const safetyCopy = writeSafetyCopy(storage, before.state, "import", now, Infinity); // pruned once it is saved
+      if (safetyCopy === null && !withoutCopy) return { safetyCopy };
+      let putBoardsBack = () => {};
       const { solved, shaky, reviews, lastExport } = result.state;
       // What the import replaces or removes is stamped now, so it sticks through Sync.
-      if (result.kind === "v1") change({ ...snap.state, solved, shaky, reviews, lastExport });
-      else replaceState(result.state, () => result.boards && mergeBoards(storage, result.boards));
+      if (result.kind === "v1") change({ ...before.state, solved, shaky, reviews, lastExport }, undefined, before);
+      else {
+        const { boards } = result;
+        const writeBoards = () => {
+          const back = mergeBoards(storage, boards!);
+          if (back) putBoardsBack = back;
+          return back !== null;
+        };
+        replaceState(result.state, boards && writeBoards, before);
+      }
+      if (snap === before) {
+        if (safetyCopy !== null) removeKey(storage, safetyCopy); // first: the old Boards may need its space
+        putBoardsBack();
+        return { safetyCopy: null, refused: true };
+      }
+      if (safetyCopy !== null) pruneSafetyCopies(storage, SAFETY_KEEP);
       return { safetyCopy };
     },
     reset(withoutCopy = false) {
