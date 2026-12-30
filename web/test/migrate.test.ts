@@ -231,6 +231,7 @@ describe("createStore: the Start date waits for the first ticked Step", () => {
 
     it.each<[string, Partial<StateV2> | null, Partial<StateV2>, string | null, number | undefined]>([
       ["no ticked Step in the file, into a new browser", null, { start: "2026-11-01" }, null, undefined],
+      ["no ticked Step in the file, over ticked Steps here: the removal is timed", { ...ticks, start: "2026-11-03" }, { start: "2026-11-01" }, null, monday],
       ["a ticked Step, into a new browser", null, { ...ticks, start: "2026-11-01" }, "2026-11-01", undefined],
       ["a ticked Step, over another automatic date", { ...ticks, start: "2026-11-03" }, { ...ticks, start: "2026-11-01" }, "2026-11-01", undefined],
       ["a date set by hand in the file stays so", null, { start: "2026-11-01", changed: { start: 100 } }, "2026-11-01", monday],
