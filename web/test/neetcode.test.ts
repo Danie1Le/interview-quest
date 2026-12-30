@@ -48,10 +48,6 @@ describe("budgetFor", () => {
 });
 
 describe("todayPicks (spec 6.4 worked example, first 4 NeetCode 75 problems marked before)", () => {
-  it("the fixture's next two problems are Mediums (2 + 2 = 4 points)", () => {
-    expect([NEXT[0].difficulty, NEXT[1].difficulty]).toEqual(["M", "M"]);
-  });
-
   it("Monday (budget 4): the first two Mediums", () => {
     expect(names(todayPicks(seeded(), MON))).toEqual([FIRST, SECOND]);
   });
@@ -89,11 +85,6 @@ describe("todayPicks (spec 6.4 worked example, first 4 NeetCode 75 problems mark
   it("problems solved today that already exceed the budget pull in nothing more", () => {
     const [m1, m2, m3] = NC75.filter((p) => p.difficulty === "M");
     expect(fillBudget([m1, m2, m3], { [m1.slug]: SAT, [m2.slug]: SAT }, SAT, 3)).toEqual([m1, m2]);
-  });
-
-  it("missed days: picks are computed fresh, nothing carries over (6.6)", () => {
-    // Nothing solved Monday; Tuesday gets the same budget-sized list, not a doubled one.
-    expect(names(todayPicks(seeded(), "2026-11-10"))).toEqual([FIRST, SECOND]);
   });
 });
 

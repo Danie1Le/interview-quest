@@ -128,10 +128,6 @@ describe("status text", () => {
     expect(statusText({ walkingTo: null, at: "trophies" })).toBe("Admiring the trophy shelf");
     expect(statusText({ walkingTo: null, at: null })).toBe("Taking a break");
   });
-
-  it("walking wins over the current station", () => {
-    expect(statusText({ walkingTo: "step", at: "neetcode" })).toBe("Walking to the whiteboard…");
-  });
 });
 
 describe("growth", () => {

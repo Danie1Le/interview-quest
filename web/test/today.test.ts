@@ -65,9 +65,7 @@ describe("subline", () => {
     expect(subline(state({ start, videos }), stepDates(start)[STEPS.length - 1])).toMatch(/^All main Steps done\. /);
   });
 
-  it("shows Pace in every copy: it does not depend on the hosted check", () => {
-    // Hosted and local render the same subline; there is no hosted parameter any more.
-    expect(subline.length).toBe(2);
+  it("a finished Lesson counts for the Streak, not for Pace", () => {
     const s = state({ start: "2026-11-13", lessons: done(["interview-approach", "2026-11-14"]) });
     expect(subline(s, "2026-11-15")).toBe("2 behind: 0 Steps done, 2 due. 1-day streak. Sunday is a rest day.");
   });

@@ -16,13 +16,6 @@ describe("scaffold smoke", () => {
     expect(parseRoute("#/lesson/%E0%A4%A")).toEqual({ name: "today" });
   });
 
-  it("roadmap has 8 Stages and 31 unique Lesson ids", () => {
-    expect(roadmap.stages.map((s) => s.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    const ids = roadmap.stages.flatMap((s) => s.lessons.map((l) => l.id));
-    expect(ids).toHaveLength(31);
-    expect(new Set(ids).size).toBe(31);
-  });
-
   it("roadmap matches spec section 9: per-Stage counts and ordered ids", () => {
     expect(roadmap.stages.map((s) => s.lessons.length)).toEqual([5, 5, 6, 2, 1, 3, 4, 5]);
     expect(roadmap.stages.flatMap((s) => s.lessons.map((l) => l.id))).toEqual([
