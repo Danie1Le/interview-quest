@@ -13,7 +13,7 @@ One item of the Video plan: watching a video, designing a system yourself on the
 _Avoid_: Day, task, item, lesson
 
 **Start date**:
-The day a learner's Video plan begins: the first day their browser opened the app, unless they change it. Step dates count from it, on study days (Monday to Saturday).
+The day a learner's Video plan begins: the day they tick their first Step, unless they set it on Backup. Until then it is always today. Step dates count from it, on study days (Monday to Saturday).
 _Avoid_: Day 1 (that is the Step's position, not a date), enrolment date
 
 **System Design**:

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { checkVideos, readRoadmap } from "../src/content/load";
 import { STEP_IDS, STEPS, type Step } from "../src/content/videos";
 import { MAIN_STEPS, boardHref, finalStep, mainLink, nextStep, otherLinks, setStart, stepDates, tick, untick, videoPace, withStart } from "../src/logic/videoPlan";
+import type { StateV2 } from "../src/logic/state";
 import { state } from "./session";
 
 /** The first `n` Steps ticked on `day`. */
@@ -231,27 +232,39 @@ describe("videoPace (spec-v2 6.5)", () => {
   });
 });
 
-describe("withStart (first open)", () => {
-  it("sets start to today when null, and leaves a set start alone", () => {
-    expect(withStart(state(), "2026-11-30").start).toBe("2026-11-30");
-    const s = state({ start: "2026-11-13" });
-    expect(withStart(s, "2026-11-30")).toBe(s);
+describe("withStart (the Start date rule)", () => {
+  const same = (s: StateV2) => expect(withStart(s)).toBe(s);
+
+  it("no ticked Step: an automatic date is dropped (null is today); one set by hand is kept", () => {
+    same(state());
+    expect(withStart(state({ start: "2026-11-13" })).start).toBeNull();
+    same(state({ start: "2026-11-13", changed: { start: 5 } }));
+  });
+
+  it("the first ticked Step fixes it, on the earliest tick's day; a date already there is kept", () => {
+    expect(withStart(state({ videos: { [STEPS[0].id]: "2026-11-18", [STEPS[1].id]: "2026-11-16" } })).start).toBe("2026-11-16");
+    same(state({ start: "2026-11-02", videos: ticked(1) }));
   });
 });
 
 describe("setStart (Backup screen, spec 4.6)", () => {
   it("sets a real date and keeps the ticks; re-dates every Step", () => {
     const s = state({ start: "2026-11-30", videos: ticked(2) });
-    const next = setStart(s, "2026-11-13")!;
-    expect(next).toMatchObject({ start: "2026-11-13", videos: ticked(2) });
+    const next = setStart(s, "2026-11-13", 5)!;
+    expect(next).toMatchObject({ start: "2026-11-13", videos: ticked(2), changed: { start: 5 } });
     expect(stepDates(next.start!)[2]).toBe("2026-11-16");
   });
 
-  it("refuses an invalid or empty date (null), and the same date is the same state", () => {
+  it("refuses an invalid or empty date (null)", () => {
     const s = state({ start: "2026-11-30" });
-    expect(setStart(s, "2026-02-30")).toBeNull();
-    expect(setStart(s, "")).toBeNull();
-    expect(setStart(s, "2026-11-30")).toBe(s);
+    expect(setStart(s, "2026-02-30", 5)).toBeNull();
+    expect(setStart(s, "", 5)).toBeNull();
+  });
+
+  it("the same date: an automatic one becomes set by hand; one set by hand already is the same state", () => {
+    const next = setStart(state({ start: "2026-11-30", videos: ticked(1) }), "2026-11-30", 5)!;
+    expect(next).toMatchObject({ start: "2026-11-30", changed: { start: 5 } });
+    expect(setStart(next, "2026-11-30", 9)).toBe(next);
   });
 });
 

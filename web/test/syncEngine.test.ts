@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "../src/logic/store";
 import { STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { BOARDS_KEY } from "../src/logic/whiteboard";
+import { tick } from "../src/logic/videoPlan";
 import { MAX_SYNC_BYTES, PUSH_DELAY_MS, STATUS_TEXT, startSync, syncSize, type SyncClient, type SyncEngine } from "../src/logic/syncEngine";
 import { FakeStorage } from "./fakeStorage";
 
@@ -39,11 +40,11 @@ class FakeClient implements SyncClient {
 }
 
 /** A row as another device would have pushed it. */
-const row = (patch: Partial<StateV2> = {}, boards = {}) => ({ ...seed(), start: "2026-11-02", ...patch, boards });
+const row = (patch: Partial<StateV2> = {}, boards = {}) => ({ ...seed(), ...patch, boards });
 
 function setup(state: Partial<StateV2> | null = {}) {
   const st = new FakeStorage(
-    state === null ? {} : { [STORAGE_KEY]: JSON.stringify({ ...seed(), start: "2026-11-02", ...state }), [BOARDS_KEY]: "{}" },
+    state === null ? {} : { [STORAGE_KEY]: JSON.stringify({ ...seed(), ...state }), [BOARDS_KEY]: "{}" },
   );
   const store = createStore(st, () => Date.now());
   const client = new FakeClient();
@@ -84,16 +85,29 @@ describe("sync engine: pull, merge, save, push", () => {
     expect(client.row).toMatchObject({ version: 3, shaky: { [SLUG]: true }, boards: {} });
   });
 
-  it("a newly opened browser takes the real Start date, whether it was set by hand or by the first open", async () => {
-    for (const changed of [{}, { start: 100 }] as Record<string, number>[]) {
-      const { store, client, start } = setup(null); // first open today: Start date filled in, not stamped
-      expect(store.getSnapshot().state.start).toBe("2026-11-30");
-      client.row = row({ start: "2026-11-02", changed });
+  it("a newly opened browser takes the real Start date, whether it was set by hand or by the first ticked Step", async () => {
+    for (const patch of [{ videos: { [STEP]: "2026-11-02" } }, { changed: { start: 100 } }] as Partial<StateV2>[]) {
+      const { store, client, start } = setup(null);
+      expect(store.getSnapshot().state.start).toBeNull();
+      client.row = row({ start: "2026-11-02", ...patch });
       start();
       await settle();
       expect(store.getSnapshot().state.start).toBe("2026-11-02");
       expect(client.row).toMatchObject({ start: "2026-11-02" });
     }
+  });
+
+  it("an old stored copy with the first open's Start date and no ticked Step: the first tick here is Day 1", async () => {
+    const { store, client, start } = setup(null);
+    client.row = row({ start: "2026-11-02" });
+    start();
+    await settle();
+    expect(store.getSnapshot().state.start).toBeNull();
+    expect(client.row).toMatchObject({ start: null });
+    store.update((s) => tick(s, STEP, "2026-11-30"));
+    await settle();
+    expect(store.getSnapshot().state.start).toBe("2026-11-30");
+    expect(client.row).toMatchObject({ start: "2026-11-30" });
   });
 
   it("the status is Syncing… while a sync runs, then Synced", async () => {
@@ -160,7 +174,7 @@ describe("sync engine: focus, offline and online", () => {
     const { store, client, events, start } = setup();
     start();
     await settle();
-    client.row = row({ videos: { [STEP]: "2026-11-03" }, changed: { [`videos/${STEP}`]: 200 } });
+    client.row = row({ start: "2026-11-03", videos: { [STEP]: "2026-11-03" }, changed: { [`videos/${STEP}`]: 200 } });
     client.log = [];
     events.dispatchEvent(new Event("focus"));
     await settle();
