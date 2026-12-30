@@ -1,9 +1,12 @@
 import { useRef, type MouseEvent } from "react";
-import { useStore } from "../../StateProvider";
+import { useAppState, useStore } from "../../StateProvider";
+import { lessons } from "../../content/lessons";
 import { dayOf, type Day } from "../../logic/dates";
 import type { Quest, StepNode, Week } from "../../logic/game";
+import { openRecall } from "../../logic/lesson";
 import { stepWhen } from "../../logic/today";
 import { boardHref, tick } from "../../logic/videoPlan";
+import { href } from "../../router";
 import { PlayIcon } from "../../components/icons";
 import { QuestCard } from "./QuestCard";
 import { KindTag, StepLinks } from "./StepParts";
@@ -63,6 +66,7 @@ export function StepQuest({
   onGo?: (e: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const store = useStore();
+  const { state } = useAppState();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nodes = weeks.flatMap((w) => w.nodes);
   const next = nodes.find((x) => x.here);
@@ -99,6 +103,8 @@ export function StepQuest({
 
   const week = weeks.find((w) => w.nodes.includes(n))!.n;
   const done = quest.status === "done";
+  // Only for a Step marked watched, not a design or redo Step. Optional reading: no Quest waits for it.
+  const recall = done && !boardHref(n) ? openRecall(state, lessons, n.lessons) : null;
   return (
     <QuestCard
       quest={quest}
@@ -111,6 +117,14 @@ export function StepQuest({
       {done ? (
         <>
           <p className="m-0 text-muted">Step done today.{next ? "" : " Video plan complete."}</p>
+          {recall && (
+            <p className="mt-2 mb-0 text-muted">
+              Optional ·{" "}
+              <a href={href({ name: "lesson", id: recall.id, recall: true })} className={link}>
+                Recall check: {recall.title}
+              </a>
+            </p>
+          )}
           {next && (
             <section aria-label={`Keep going: Step ${next.order}`} className="mt-4 border-t border-border pt-4">
               <p className="m-0 mb-2 font-medium tabular-nums">

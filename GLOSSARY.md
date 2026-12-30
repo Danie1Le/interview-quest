@@ -37,7 +37,7 @@ A named group of consecutive Lessons on one area of system design, such as Datab
 _Avoid_: Week, module, chapter, unit
 
 **Recall check**:
-The set of open-ended questions at the end of most Lessons, each marked Got it or Missed it by the learner after seeing the answer.
+The set of open-ended questions at the end of most Lessons, each marked Got it or Missed it by the learner after seeing the answer. After a Step is marked watched, Today links to its Lesson's Recall check, as an option.
 _Avoid_: Quiz, test, flashcards
 
 **Warm-up**:

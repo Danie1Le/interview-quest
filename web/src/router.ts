@@ -5,7 +5,8 @@ import { FREE_BOARD } from "./logic/whiteboard";
 // Hash routes only, so the app works from file:// (spec section 3).
 export type Route =
   | { name: "today" }
-  | { name: "lesson"; id: string }
+  /** `recall`: open the Lesson at its Recall check. */
+  | { name: "lesson"; id: string; recall?: boolean }
   | { name: "warmup" }
   | { name: "roadmap" }
   | { name: "neetcode" }
@@ -15,10 +16,10 @@ export type Route =
 /** Map a location hash to a Route. Unknown routes show Today. */
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#/, "");
-  const lesson = /^\/lesson\/([^/]+)$/.exec(path);
+  const lesson = /^\/lesson\/([^/]+)(\/recall)?$/.exec(path);
   if (lesson) {
     try {
-      return { name: "lesson", id: decodeURIComponent(lesson[1]) };
+      return { name: "lesson", id: decodeURIComponent(lesson[1]), ...(lesson[2] && { recall: true }) };
     } catch {
       return { name: "today" }; // malformed escape, e.g. "%"
     }
@@ -45,7 +46,7 @@ export function parseRoute(hash: string): Route {
 
 /** The hash link for a Route, the inverse of parseRoute. */
 export function href(route: Route): string {
-  if (route.name === "lesson") return `#/lesson/${encodeURIComponent(route.id)}`;
+  if (route.name === "lesson") return `#/lesson/${encodeURIComponent(route.id)}${route.recall ? "/recall" : ""}`;
   if (route.name === "whiteboard") return route.id === FREE_BOARD ? "#/whiteboard" : `#/whiteboard/${route.id}`;
   return route.name === "today" ? "#/" : `#/${route.name}`;
 }

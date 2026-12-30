@@ -16,7 +16,7 @@ import { syncShown } from "./syncSession";
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case "lesson":
-      return <Lesson id={route.id} />;
+      return <Lesson id={route.id} recall={route.recall} />;
     case "warmup":
       return <Warmup />;
     case "roadmap":

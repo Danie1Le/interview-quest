@@ -10,7 +10,7 @@ import { dayOf } from "../logic/dates";
 import { flash } from "../flash";
 import { BodyHtml, InlineHtml } from "../components/lesson/Html";
 import { RecallCard } from "../components/lesson/RecallCard";
-import { SectionStrip, sectionId } from "../components/lesson/SectionStrip";
+import { SectionStrip, jumpTo, sectionId } from "../components/lesson/SectionStrip";
 import { markJump } from "../logic/scrollChrome";
 import { Callout, Checklist, Reveal, SayIt, TradeoffPanels } from "../components/lesson/Sections";
 import { sectionH2 } from "../components/lesson/ui";
@@ -19,10 +19,11 @@ import { primary } from "../components/ui";
 const h1 = "font-serif text-[34px] leading-[1.15] font-normal tracking-[-0.01em] min-[820px]:text-[40px]";
 const SAVE_EVERY_MS = 1000;
 
-export function Lesson({ id }: { id: string }) {
+/** `recall`: open at the Recall check (the link on Today after a Step). */
+export function Lesson({ id, recall }: { id: string; recall?: boolean }) {
   const lesson = lessonById(id);
-  // key: a different Lesson starts with fresh reveals, practice marks and scroll tracking.
-  return lesson ? <LessonPage key={lesson.id} lesson={lesson} /> : <NotWritten id={id} />;
+  // key: a different Lesson, or the same one at its other address, starts with fresh reveals, practice marks and scroll tracking.
+  return lesson ? <LessonPage key={`${lesson.id}${recall ? "/recall" : ""}`} lesson={lesson} recall={recall} /> : <NotWritten id={id} />;
 }
 
 function NotWritten({ id }: { id: string }) {
@@ -49,9 +50,10 @@ function NotWritten({ id }: { id: string }) {
 
 /**
  * Tracks the section being read (for the strip) and saves the furthest one reached
- * as `lessons[id].at`, at most once a second (spec 4.2 "Reading position").
+ * as `lessons[id].at`, at most once a second (spec 4.2 "Reading position"). Opened at its Recall check
+ * (`recall`), the Lesson was not read up to there, so that visit saves no position.
  */
-function useReadingPosition(lesson: LessonData, sections: readonly SectionRef[]): number {
+function useReadingPosition(lesson: LessonData, sections: readonly SectionRef[], recall: boolean): number {
   const store = useStore();
   const [current, setCurrent] = useState(0);
 
@@ -90,7 +92,7 @@ function useReadingPosition(lesson: LessonData, sections: readonly SectionRef[])
   };
 
   // Also runs when tracking starts (first mark on a Lesson ahead), to save what was already read.
-  const track = tracksPosition(useAppState().state, lesson, lessons);
+  const track = tracksPosition(useAppState().state, lesson, lessons) && !recall;
   useEffect(() => {
     reached.current = Math.max(reached.current, current);
     if (!track || timer.current !== undefined) return; // a scheduled save will use `reached`
@@ -112,11 +114,11 @@ function useReadingPosition(lesson: LessonData, sections: readonly SectionRef[])
   return current;
 }
 
-function LessonPage({ lesson }: { lesson: LessonData }) {
+function LessonPage({ lesson, recall }: { lesson: LessonData; recall?: boolean }) {
   const store = useStore();
   const { state } = useAppState();
   const sections = useMemo(() => lessonSections(lesson), [lesson]);
-  const current = useReadingPosition(lesson, sections);
+  const current = useReadingPosition(lesson, sections, recall === true);
   const doneOn = state.lessons[lesson.id]?.done;
 
   // Re-reading a done Lesson: the Recall check works for practice but writes nothing.
@@ -132,8 +134,12 @@ function LessonPage({ lesson }: { lesson: LessonData }) {
     });
   };
 
-  // Reopen a half-read Lesson at its saved section (once, on open).
+  // Open at the Recall check when the link asks for it; else reopen a half-read Lesson at its saved section (once, on open).
   useEffect(() => {
+    if (recall) {
+      const frame = requestAnimationFrame(() => jumpTo("recall"));
+      return () => cancelAnimationFrame(frame);
+    }
     const at = resumeSection(store.getSnapshot().state, lesson.id);
     if (!at) return;
     const frame = requestAnimationFrame(() => {
@@ -141,7 +147,7 @@ function LessonPage({ lesson }: { lesson: LessonData }) {
       document.getElementById(sectionId(at))?.scrollIntoView({ block: "start" });
     });
     return () => cancelAnimationFrame(frame);
-  }, [store, lesson.id]);
+  }, [store, lesson.id, recall]);
 
   const stage = ROADMAP.stages.find((s) => s.n === lesson.stage);
   const total = ROADMAP.lessons.length;
