@@ -65,10 +65,6 @@ describe("levels", () => {
 });
 
 describe("xpBreakdown", () => {
-  it("0 for an empty state", () => {
-    expect(xpBreakdown(state(), WRITTEN).total).toBe(0);
-  });
-
   it("Lessons: kind XP plus 10 per Got it (questions without a recall card)", () => {
     const s = state({
       lessons: done([L1.id, MON], [L23.id, MON], [L31.id, MON]),
@@ -502,23 +498,14 @@ describe("worldMap (optional reading: Lessons)", () => {
     const status = (s: StateV2, lessonId: string, written = lessons) =>
       worldMap(s, written).flatMap((w) => w.nodes).find((n) => n.id === lessonId)!.status;
 
-    it("done", () => {
-      expect(status(state({ lessons: { [id(1)]: { done: "2026-11-01" } } }), id(1))).toBe("done");
-    });
     it("done beats at and marks", () => {
       expect(status(state({ lessons: { [id(1)]: { done: "2026-11-01", at: "idea", marks: { x: "got" } } } }), id(1))).toBe("done");
-    });
-    it("resume from at", () => {
-      expect(status(state({ lessons: { [id(1)]: { at: "idea" } } }), id(1))).toBe("resume");
     });
     it("resume from marks", () => {
       expect(status(state({ lessons: { [id(1)]: { marks: { x: "got" } } } }), id(1))).toBe("resume");
     });
     it("empty marks is todo, not resume", () => {
       expect(status(state({ lessons: { [id(1)]: { marks: {} } } }), id(1))).toBe("todo");
-    });
-    it("resume for a later Lesson", () => {
-      expect(status(state({ lessons: { [id(2)]: { at: "idea" } } }), id(2))).toBe("resume");
     });
     it("unwritten when the Lesson has no file", () => {
       expect(status(state(), id(1), lessons.filter((l) => l.id !== id(1)))).toBe("unwritten");

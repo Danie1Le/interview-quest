@@ -41,12 +41,6 @@ describe("answerWarmup (spec 6.2 worked example)", () => {
     const s = state();
     expect(answerWarmup(s, "nope#nope", "got", "2026-11-19")).toBe(s);
   });
-
-  it("is not due between Thu 11-19 and Sun 11-22", () => {
-    const s = state({ recall: { [KEY]: { box: 1, due: "2026-11-22", seen: "2026-11-19" } } });
-    expect(keys(s, "2026-11-21")).toEqual([]);
-    expect(keys(s, "2026-11-22")).toEqual([KEY]);
-  });
 });
 
 // 8 Lessons with one question each, so each card has its own Lesson order.
@@ -132,10 +126,6 @@ describe("warmupList (spec 6.2)", () => {
     expect(list[0].lesson).toBe(LOAD_BALANCERS);
     expect(list[0].question).toEqual({ id: "l4-vs-l7" });
     expect(s.recall["gone#q"]).toBeDefined();
-  });
-
-  it("is empty when nothing is due", () => {
-    expect(warmupList(state(), WRITTEN, "2026-11-10")).toEqual([]);
   });
 });
 

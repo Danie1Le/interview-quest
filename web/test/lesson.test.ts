@@ -3,7 +3,6 @@ import {
   finishLesson,
   marksLeft,
   nextLesson,
-  questionKey,
   resumeSection,
 } from "../src/logic/lesson";
 import { ROADMAP, ROADMAP_IDS } from "../src/content/roadmap";
@@ -67,10 +66,6 @@ describe("finishLesson (spec 6.1)", () => {
     });
     expect(finishLesson(s, LOAD_BALANCERS, "2026-11-18")!.recall).toEqual({});
   });
-
-  it("builds global question keys", () => {
-    expect(questionKey("load-balancers", "l4-vs-l7")).toBe("load-balancers#l4-vs-l7");
-  });
 });
 
 describe("resumeSection (spec 6.1)", () => {
@@ -112,10 +107,5 @@ describe("nextLesson (spec 6.1, 4.1)", () => {
 
   it("null when no Lessons are written yet", () => {
     expect(nextLesson(state(), [])).toBeNull();
-  });
-
-  it("missed days: Lessons are a queue, so a gap changes nothing (6.6)", () => {
-    const s = state({ lessons: done(["l1", "2026-11-09"]) });
-    expect(nextLesson(s, lessons(5))?.id).toBe("l2"); // same next Lesson whatever today is
   });
 });

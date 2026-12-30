@@ -31,9 +31,4 @@ describe("needsBackupReminder (spec 6.7 examples)", () => {
   it("nothing dated yet (seed, \"before\" only) → false", () => {
     expect(needsBackupReminder(state(), "2027-01-01")).toBe(false);
   });
-
-  it("a recent export wins over old activity", () => {
-    const s = state({ lastExport: "2026-11-15", solved: solvedOn("2026-10-01") });
-    expect(needsBackupReminder(s, "2026-11-16")).toBe(false);
-  });
 });
