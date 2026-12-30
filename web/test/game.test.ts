@@ -268,7 +268,7 @@ describe("quests", () => {
 });
 
 describe("rewardsBetween", () => {
-  const base = { today: MON, external: 0, xp: 280, level: 2, cleared: false };
+  const base = { today: MON, external: 0, synced: 0, xp: 280, level: 2, cleared: false };
 
   it("XP gain, level up and Day cleared when they go up in this tab", () => {
     expect(rewardsBetween(base, { ...base, xp: 320, level: 3, cleared: true }, false)).toEqual({
@@ -279,10 +279,11 @@ describe("rewardsBetween", () => {
     expect(rewardsBetween(base, { ...base, xp: 260 }, false)).toEqual({ xpGain: 0, levelUp: false, dayCleared: false });
   });
 
-  it("nothing for a write from another tab, a new day, or the Backup screen", () => {
+  it("nothing for a write from another tab, a sync, a new day, or the Backup screen", () => {
     const up = { ...base, xp: 5000, level: 10, cleared: true };
     const none = { xpGain: 0, levelUp: false, dayCleared: false };
     expect(rewardsBetween(base, { ...up, external: 1 }, false)).toEqual(none);
+    expect(rewardsBetween(base, { ...up, synced: 1 }, false)).toEqual(none);
     expect(rewardsBetween(base, { ...up, today: "2026-11-17" }, false)).toEqual(none);
     expect(rewardsBetween(base, up, true)).toEqual(none);
   });
