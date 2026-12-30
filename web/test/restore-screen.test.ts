@@ -5,9 +5,10 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { STEPS } from "../src/content/videos";
 import { PROBLEMS } from "../src/data/neetcode";
-import { RESTORE_REFUSED, RESTORE_UNREADABLE, safetyCopyKeys } from "../src/logic/backup";
+import { IMPORT_REFUSED, RESTORE_REFUSED, RESTORE_UNREADABLE, safetyCopyKeys } from "../src/logic/backup";
 import { SAFETY_PREFIX, STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { createStore, type Store } from "../src/logic/store";
+import { BOARDS_KEY } from "../src/logic/whiteboard";
 import { Backup } from "../src/screens/Backup";
 import { StateProvider } from "../src/StateProvider";
 import { FakeStorage, v1State } from "./fakeStorage";
@@ -58,6 +59,14 @@ const press = (b: HTMLButtonElement | undefined) => {
 };
 /** The confirm's rows, for example ["Steps ticked", "3", "7"]. */
 const rows = () => [...dialog()!.querySelectorAll("tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
+
+/** Pick a file with this content for Import. */
+const choose = async (content: unknown) => {
+  const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
+  const text = JSON.stringify(content);
+  Object.defineProperty(input, "files", { configurable: true, value: [{ name: "progress.json", size: text.length, text: async () => text }] });
+  await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
+};
 
 describe("Restore safety copy", () => {
   it("is offered only when there is a safety copy", () => {
@@ -168,14 +177,78 @@ it("Reset asks again when no safety copy can be kept, and only a second confirm 
   expect(counts()).toEqual([0, 0]);
 });
 
-describe("the Import confirm shows Steps and solved problems now, next to those in the file", () => {
-  const choose = async (content: unknown) => {
-    const input = host.querySelector<HTMLInputElement>('input[type="file"]')!;
-    const text = JSON.stringify(content);
-    Object.defineProperty(input, "files", { configurable: true, value: [{ name: "progress.json", size: text.length, text: async () => text }] });
-    await act(async () => void input.dispatchEvent(new Event("change", { bubbles: true })));
+describe("Import with full storage", () => {
+  const drawings = { free: [{ id: "a", kind: "rect", x: 10, y: 20, w: 100, h: 50 }] };
+  /** Writes fail for the keys that `full` picks. */
+  const fill = (full: (key: string) => boolean) => {
+    const setItem = st.setItem.bind(st);
+    st.setItem = (k, v) => {
+      if (full(k)) throw new Error("QuotaExceededError");
+      setItem(k, v);
+    };
   };
 
+  it.each<[string, () => unknown, string, number[]]>([
+    ["v2", () => ({ ...seed(), ...progress(7, 20) }), "the file replaces your progress without a safety copy.", [7, 20]],
+    ["v2 with drawings", () => ({ ...seed(), ...progress(7, 20), boards: drawings }), "the file replaces your progress, and your drawings on the same Boards, without a safety copy.", [7, 20]],
+    ["v1", v1State, "the file replaces your NeetCode progress without a safety copy.", [3, 5]],
+  ])("a %s file: asks again when no safety copy can be kept, and only a second confirm imports", async (_kind, file, warning, after) => {
+    fill((k) => k.startsWith(SAFETY_PREFIX));
+    const before = store.getSnapshot();
+    const ask = async () => {
+      await choose(file());
+      press(button("Import", dialog()!));
+      expect(dialog()?.textContent).toContain("No safety copy could be kept");
+      expect(dialog()!.textContent).toContain(warning);
+      expect(document.activeElement).toBe(button("Cancel", dialog()!));
+      expect(store.getSnapshot()).toBe(before);
+    };
+    await ask();
+    press(button("Cancel", dialog()!));
+    expect(dialog()).toBeNull();
+    expect(store.getSnapshot()).toBe(before);
+    expect(document.activeElement).toBe(button("Import"));
+
+    await ask();
+    press(button("Import without a copy", dialog()!)); // too soon: a double click on the first confirm
+    expect(store.getSnapshot()).toBe(before);
+    act(() => vi.advanceTimersByTime(500));
+    press(button("Import without a copy", dialog()!));
+    expect(dialog()).toBeNull();
+    expect(store.getSnapshot()).not.toBe(before);
+    expect(counts()).toEqual(after);
+    expect(host.querySelector('[role="alert"]')!.textContent).toContain("Could not keep a safety copy.");
+  });
+
+  it.each([
+    ["the progress", STORAGE_KEY],
+    ["the drawings", BOARDS_KEY],
+  ])("asks again when %s cannot be saved next to a safety copy, then says that nothing was imported", async (_what, key) => {
+    fill((k) => k === key);
+    await choose({ ...seed(), ...progress(7, 20), boards: drawings });
+    press(button("Import", dialog()!));
+    expect(dialog()?.textContent).toContain("No safety copy could be kept");
+    expect(safetyCopyKeys(st)).toEqual([]);
+    act(() => vi.advanceTimersByTime(500));
+    press(button("Import without a copy", dialog()!));
+    expect(dialog()).toBeNull();
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(IMPORT_REFUSED);
+    expect(counts()).toEqual([3, 5]);
+    expect(document.activeElement).toBe(button("Import"));
+  });
+});
+
+it("Import with storage off says at once that nothing was imported, without a second question", async () => {
+  store = createStore(null);
+  act(() => root.render(createElement(StateProvider, { store, children: createElement(Backup) })));
+  await choose({ ...seed(), ...progress(7, 20) });
+  press(button("Import", dialog()!));
+  expect(dialog()).toBeNull();
+  expect(host.querySelector('[role="alert"]')?.textContent).toBe(IMPORT_REFUSED);
+  expect(counts()).toEqual([0, 0]);
+});
+
+describe("the Import confirm shows Steps and solved problems now, next to those in the file", () => {
   it("a v2 file", async () => {
     await choose({ ...seed(), ...progress(7, 20) });
     expect([...dialog()!.querySelectorAll("thead th")].map((h) => h.textContent)).toEqual(["Now", "In the file"]);

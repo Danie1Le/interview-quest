@@ -7,6 +7,7 @@ import { useToday } from "../hooks/useToday";
 import {
   corruptKeys,
   IMPORT_FAILED,
+  IMPORT_REFUSED,
   newestSafetyCopy,
   parseImport,
   RESTORE_REFUSED,
@@ -26,11 +27,14 @@ import { downloadText } from "../download";
 import { useSync } from "../syncSession";
 import { STATUS_TEXT } from "../logic/syncEngine";
 
+/** `noCopyAt`: when it had to ask again, because no safety copy could be kept. */
 type Pending =
-  | { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string }
+  | { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string; noCopyAt?: number }
   | { kind: "restore"; copy: SafetyCopy }
-  /** `noCopyAt`: when it had to ask again, because no safety copy could be kept. */
   | { kind: "reset"; noCopyAt?: number };
+
+/** The second click of a double click on the first confirm, which lands on the one that asks again. */
+const isDoubleClick = (noCopyAt?: number) => noCopyAt !== undefined && Date.now() - noCopyAt < 500;
 
 /** Steps and solved problems now, next to what would replace them. `steps` stands in for the Steps of a file that has none. */
 function Compare({ now, next, source, steps }: { now: StateV2; next: StateV2; source: string; steps?: string }) {
@@ -230,7 +234,14 @@ export function Backup() {
   };
 
   const confirmImport = (p: Extract<Pending, { kind: "import" }>) => {
-    const { safetyCopy } = store.applyImport(p.result);
+    if (isDoubleClick(p.noCopyAt)) return;
+    const asked = p.noCopyAt !== undefined;
+    const { safetyCopy, refused } = store.applyImport(p.result, asked);
+    if (refused) {
+      say(IMPORT_REFUSED, true);
+      return closeDialog(importBtnRef);
+    }
+    if (!safetyCopy && !asked) return setPending({ ...p, noCopyAt: Date.now() });
     const what =
       p.result.kind === "v1"
         ? "Imported NeetCode progress from the v1 file. Lesson progress kept."
@@ -241,7 +252,7 @@ export function Backup() {
   };
 
   const confirmReset = ({ noCopyAt }: Extract<Pending, { kind: "reset" }>) => {
-    if (noCopyAt !== undefined && Date.now() - noCopyAt < 500) return; // the second click of a double click on the first confirm
+    if (isDoubleClick(noCopyAt)) return;
     const asked = noCopyAt !== undefined;
     const { safetyCopy } = store.reset(asked);
     if (!safetyCopy && !asked) return setPending({ kind: "reset", noCopyAt: Date.now() });
@@ -264,9 +275,10 @@ export function Backup() {
     closeDialog(restoreBtnRef);
   };
 
+  const hasDrawings = (r: Extract<ImportResult, { ok: true }>) => r.kind === "v2" && Object.keys(r.boards ?? {}).length > 0;
   /** Added to the Import confirm when the file holds drawings. */
   const drawings = (r: Extract<ImportResult, { ok: true }>) =>
-    r.kind === "v2" && Object.keys(r.boards ?? {}).length > 0
+    hasDrawings(r)
       ? " Drawings in the file replace yours on the same Boards, and the safety copy doesn't include drawings."
       : "";
 
@@ -370,7 +382,7 @@ export function Backup() {
         <p className="mt-3 mb-0 text-[13px] text-muted">Your v1 data (interview-quest-v1) is kept untouched.</p>
       </div>
 
-      {pending?.kind === "import" && (
+      {pending?.kind === "import" && pending.noCopyAt === undefined && (
         <ConfirmDialog
           title="Import progress"
           body={`${pending.result.confirm} (${pending.name})${everywhere}${drawings(pending.result)}`}
@@ -385,6 +397,15 @@ export function Backup() {
             steps={pending.result.kind === "v1" ? "None, yours stay" : undefined}
           />
         </ConfirmDialog>
+      )}
+      {pending?.kind === "import" && pending.noCopyAt !== undefined && (
+        <ConfirmDialog
+          title="No safety copy could be kept"
+          body={`Nothing is imported yet. If you go on, the file replaces your ${pending.result.kind === "v1" ? "NeetCode progress" : "progress"}${hasDrawings(pending.result) ? ", and your drawings on the same Boards," : ""} without a safety copy.${everywhere} This can't be undone. To keep what you have, cancel and export first.`}
+          confirmLabel="Import without a copy"
+          onConfirm={() => confirmImport(pending)}
+          onCancel={() => closeDialog(importBtnRef)}
+        />
       )}
       {pending?.kind === "restore" && (
         <ConfirmDialog

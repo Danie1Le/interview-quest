@@ -9,6 +9,7 @@ export const IMPORT_FAILED = "Import failed: not a valid progress file. Nothing 
 export const CONFIRM_V2 = "Replace your current progress with this file?";
 export const CONFIRM_V1 = "Replace your NeetCode progress with this v1 file? Lesson progress is kept.";
 export const SAFETY_COPY_FAILED = "Could not keep a safety copy.";
+export const IMPORT_REFUSED = "This browser could not save the change, so nothing was imported. Your progress and drawings are as they were.";
 export const RESTORE_UNREADABLE = "The safety copy could not be read. Nothing changed.";
 export const RESTORE_REFUSED = "This browser could not save the change, so nothing was restored. Your progress is as it was.";
 /** Safety copies kept after pruning. */
