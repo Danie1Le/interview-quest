@@ -195,10 +195,11 @@ export const dayCleared = (qs: readonly Quest[]): boolean => qs.every(questClear
 
 // ---------- Rewards ----------
 
-/** What the reward layer compares between two renders. `external` = the store's other-tab write count. */
+/** What the reward layer compares between two renders. `external` and `synced` = the store's counts of other-tab writes and saved syncs. */
 export interface RewardMark {
   today: Day;
   external: number;
+  synced: number;
   xp: number;
   level: number;
   cleared: boolean;
@@ -213,10 +214,10 @@ export interface RewardEvents {
 
 /**
  * Rewards earned between two marks. None when `quiet` (Backup screen: import or reset), when the date
- * rolled over, or when another tab replaced the state: those move the baseline, they are not rewards.
+ * rolled over, or when another tab or a sync replaced the state: those move the baseline, they are not rewards.
  */
 export function rewardsBetween(prev: RewardMark, next: RewardMark, quiet: boolean): RewardEvents {
-  if (quiet || prev.today !== next.today || prev.external !== next.external) {
+  if (quiet || prev.today !== next.today || prev.external !== next.external || prev.synced !== next.synced) {
     return { xpGain: 0, levelUp: false, dayCleared: false };
   }
   return {

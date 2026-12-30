@@ -143,7 +143,7 @@ States:
 - **Sunday**: subline adds "Sunday is a rest day."
 - **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
 
-**Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today."), only when XP, level or Day cleared goes up in this tab during the session, including after ticking a Step. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
+**Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today."), only when XP, level or Day cleared goes up in this tab during the session, including after ticking a Step. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab or a sync writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
 
 Keyboard: Tab order follows reading order (banners, theme toggle in the top bar, office station buttons, Warm-up, NeetCode, Step, trophy shelf, System Design strip). No custom shortcuts.
 
