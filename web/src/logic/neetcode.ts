@@ -1,5 +1,5 @@
 // NeetCode daily pick and Shaky reviews (spec 6.4), kept from v1 `quest` and `reviewQueue`.
-import { daysBetween, weekday, type Day } from "./dates";
+import { addDays, daysBetween, weekday, type Day } from "./dates";
 import { setShaky } from "./neetcode-list";
 import type { SolvedMap, StateV2 } from "./state";
 import { POINTS, PROBLEMS, listById, type NeetCodeList, type Problem } from "../data/neetcode";
@@ -37,6 +37,24 @@ export function fillBudget(problems: readonly Problem[], done: SolvedMap, today:
 /** Today's problems in the picked list. Computed fresh each day: missed picks do not carry over. */
 export function todayPicks(state: StateV2, today: Day): Problem[] {
   return fillBudget(currentList(state).problems, state.solved, today, budgetFor(today));
+}
+
+/**
+ * The day the last unsolved problem would be solved if every day's picks were solved from `today` on, as Today
+ * picks them; null when none is left. An estimate to show, never saved: the app has no target date (ADR 0003).
+ */
+export function finishDay(problems: readonly Problem[], solved: SolvedMap, today: Day): Day | null {
+  const done = { ...solved };
+  let left = problems.filter((p) => !done[p.slug]).length;
+  if (left === 0) return null;
+  for (let d = today; ; d = addDays(d, 1)) {
+    for (const p of fillBudget(problems, done, d, budgetFor(d))) {
+      if (done[p.slug]) continue; // solved today already
+      done[p.slug] = d;
+      left--;
+    }
+    if (left === 0) return d;
+  }
 }
 
 /** Shaky problems, from any list, solved 2 or more days ago and not reviewed in the last 3 days. Max 3, in list order. */

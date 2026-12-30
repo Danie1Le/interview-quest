@@ -112,7 +112,7 @@ describe("safety copies (spec 7.6)", () => {
     let t = 1000;
     const store = createStore(st, () => t);
     t = 2000;
-    const next = { ...seed(), lastExport: "2026-11-12", start: "2026-11-12" };
+    const next = { ...seed(), lastExport: "2026-11-12" };
     const r = store.applyImport(v2(next));
     expect(r.safetyCopy).toBe(`${SAFETY_PREFIX}import-2000`);
     expect(JSON.parse(st.map.get(r.safetyCopy!)!)).toEqual(current());
@@ -127,8 +127,8 @@ describe("safety copies (spec 7.6)", () => {
     const r = store.reset();
     expect(r.safetyCopy).toBe(`${SAFETY_PREFIX}reset-5000`);
     expect(JSON.parse(st.map.get(r.safetyCopy!)!)).toEqual(current());
-    // Reset restarts the plan today; its removals are recorded in `changed` (test/sync-store.test.ts).
-    const reset = { ...seed(), start: expect.any(String), changed: expect.any(Object) };
+    // Its removals are recorded in `changed` (test/sync-store.test.ts).
+    const reset = { ...seed(), changed: expect.any(Object) };
     expect(store.getSnapshot().state).toEqual(reset);
     expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toEqual(reset);
   });
@@ -165,7 +165,7 @@ describe("safety copies (spec 7.6)", () => {
     const st = new FakeStorage();
     const store = createStore(st, () => 1);
     st.failSet = true;
-    const next = { ...seed(), lastExport: "2026-11-12", start: "2026-11-12" };
+    const next = { ...seed(), lastExport: "2026-11-12" };
     expect(store.applyImport(v2(next))).toEqual({ safetyCopy: null });
     expect(store.getSnapshot().state).toEqual({ ...next, changed: expect.any(Object) });
     expect(writeSafetyCopy(null, seed(), "reset")).toBeNull();

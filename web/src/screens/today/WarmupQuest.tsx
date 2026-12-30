@@ -31,7 +31,8 @@ export function WarmupQuest({
   onGo,
 }: {
   quest: Quest;
-  view: WarmupView<Lesson>;
+  /** Before the first question exists there is no card (`never`): Today shows one line instead. */
+  view: Exclude<WarmupView<Lesson>, { kind: "never" }>;
   onSkip: () => void;
   onUnskip: () => void;
   onGo?: (e: MouseEvent<HTMLAnchorElement>) => void;
@@ -71,13 +72,11 @@ export function WarmupQuest({
 
   if (view.kind !== "due") {
     const text =
-      view.kind === "never"
-        ? "Nothing to warm up yet. Questions you miss in a Recall check come back here."
-        : view.kind === "empty"
-          ? "Nothing due today."
-          : view.next
-            ? `Warm-up done. Next due ${formatDay(view.next)}.`
-            : "Warm-up done.";
+      view.kind === "empty"
+        ? "Nothing due today."
+        : view.next
+          ? `Warm-up done. Next due ${formatDay(view.next)}.`
+          : "Warm-up done.";
     return card(<p className="m-0 text-muted tabular-nums">{text}</p>);
   }
 

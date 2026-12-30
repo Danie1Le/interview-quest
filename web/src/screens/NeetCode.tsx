@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { useToday } from "../hooks/useToday";
 import { dayOf } from "../logic/dates";
-import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../logic/neetcode";
+import { currentList, finishDay, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../logic/neetcode";
 import {
   canShaky,
   groupByCategory,
@@ -13,7 +13,7 @@ import {
   solvedCount,
   unmarked,
 } from "../logic/neetcode-list";
-import { plural } from "../logic/today";
+import { formatDate, plural } from "../logic/today";
 import { LISTS, type Problem } from "../data/neetcode";
 import { ShakyButton } from "../components/ShakyButton";
 import { ProblemRow } from "../components/ProblemRow";
@@ -101,20 +101,27 @@ export function NeetCode() {
   const today = useToday();
   const list = currentList(state);
   const todayHeading = useRef<HTMLHeadingElement>(null);
-  const focusNext = useRef<string | null>(null);
+  /** The Today row just unticked, until the next render has placed the focus. */
+  const unticked = useRef<{ slug: string; index: number } | null>(null);
 
   const picks = todayPicks(state, today);
   const reviews = reviewQueue(state, today);
   const groups = groupByCategory(list, state);
   const solved = solvedCount(list, state);
+  const finishes = LISTS.flatMap((l) => {
+    const day = finishDay(l.problems, state.solved, today);
+    return day ? [`${l.name} around ${formatDate(day)}`] : [];
+  });
 
-  // After unticking a Today row removes it, keep keyboard focus: next row, else the Today heading.
+  // After an untick in Today, keep keyboard focus: the same row if it stays, else the row now in its
+  // place, else the Today heading. Runs on every render, so an untick never waits for a later change.
   useEffect(() => {
-    const id = focusNext.current;
-    if (id === null) return;
-    focusNext.current = null;
-    (id ? document.getElementById(id) : null) ?? todayHeading.current?.focus();
-  }, [picks.length]);
+    const from = unticked.current;
+    if (!from) return;
+    unticked.current = null;
+    const row = picks.find((p) => p.slug === from.slug) ?? picks[from.index];
+    (row ? document.getElementById(`today-${row.slug}`) : todayHeading.current)?.focus();
+  });
 
   // A review row and its button are gone after the click; keep keyboard focus on the Today heading.
   const review = (mark: typeof markReviewed, slug: string) => {
@@ -132,8 +139,7 @@ export function NeetCode() {
       canShaky={canShaky(state, p.slug)}
       onSolved={(v) => {
         if (!v && idPrefix === "today") {
-          const next = picks[picks.findIndex((x) => x.slug === p.slug) + 1];
-          focusNext.current = next ? `today-${next.slug}` : "";
+          unticked.current = { slug: p.slug, index: picks.findIndex((x) => x.slug === p.slug) };
         }
         store.update((s) => setSolved(s, p.slug, v, dayOf(new Date())));
       }}
@@ -168,6 +174,11 @@ export function NeetCode() {
           </button>
         ))}
       </div>
+      {finishes.length > 0 && (
+        <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">
+          Estimate if you solve each day's problems: {finishes.join(", ")}.
+        </p>
+      )}
 
       <div className="mt-8 rounded-panel bg-surface p-6">
         <h2 ref={todayHeading} tabIndex={-1} className="text-[22px] leading-[1.3] font-medium outline-none">
