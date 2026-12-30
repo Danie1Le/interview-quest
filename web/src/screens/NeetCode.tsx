@@ -14,9 +14,11 @@ import {
   unmarked,
 } from "../logic/neetcode-list";
 import { formatDate, plural } from "../logic/today";
+import type { StateV2 } from "../logic/state";
 import { LISTS, type Problem } from "../data/neetcode";
 import { ShakyButton } from "../components/ShakyButton";
 import { ProblemRow } from "../components/ProblemRow";
+import { useUndo } from "../components/Undo";
 import { panel, primary } from "../components/ui";
 
 /** Unknown lines shown before "and N more". */
@@ -99,6 +101,7 @@ export function NeetCode() {
   const { state } = useAppState();
   const store = useStore();
   const today = useToday();
+  const { withUndo, undoLine } = useUndo();
   const list = currentList(state);
   const todayHeading = useRef<HTMLHeadingElement>(null);
   /** The Today row just unticked, until the next render has placed the focus. */
@@ -138,10 +141,13 @@ export function NeetCode() {
       shaky={!!state.shaky[p.slug]}
       canShaky={canShaky(state, p.slug)}
       onSolved={(v) => {
-        if (!v && idPrefix === "today") {
+        const change = (s: StateV2) => setSolved(s, p.slug, v, dayOf(new Date()));
+        if (v) return store.update(change);
+        if (idPrefix === "today") {
           unticked.current = { slug: p.slug, index: picks.findIndex((x) => x.slug === p.slug) };
         }
-        store.update((s) => setSolved(s, p.slug, v, dayOf(new Date())));
+        const back = () => document.getElementById(`${idPrefix}-${p.slug}`) ?? todayHeading.current;
+        withUndo("solved", p.slug, change, `${p.name} unticked.`, back);
       }}
       onShaky={(v) => store.update((s) => setShaky(s, p.slug, v))}
     />
@@ -237,6 +243,7 @@ export function NeetCode() {
           <ul className="m-0 mt-2 list-none p-0">{g.problems.map((p) => row(p, "list"))}</ul>
         </div>
       ))}
+      {undoLine}
     </section>
   );
 }

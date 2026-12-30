@@ -36,6 +36,7 @@ import { NeetCodeQuest } from "./today/NeetCodeQuest";
 import { TrophyShelf } from "./today/TrophyShelf";
 import { RoadmapStrip } from "./today/RoadmapStrip";
 import { useDayFlag } from "./today/useDayFlag";
+import { useUndo } from "../components/Undo";
 import { link, primary, textBtn } from "../components/ui";
 
 // The load warning (unreadable data) is shown until dismissed once per page load.
@@ -58,6 +59,7 @@ export function Today() {
   const sync = useSync()?.view; // undefined where Sync is not available
   const signedIn = sync !== undefined && (sync.restoring || sync.status !== null);
   const [status, setStatus] = useState("");
+  const { withUndo, undoLine } = useUndo();
   const [, setWarningTick] = useState(0);
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const [reminderDismissed, setReminderDismissed] = useDayFlag(store.storage, REMINDER_DISMISSED_KEY, today);
@@ -257,8 +259,8 @@ export function Today() {
             onGo={walkThen("warmup")}
           />
         )}
-        <NeetCodeQuest quest={neetcodeQ} today={today} onStatus={setStatus} />
-        <StepQuest quest={stepQ} weeks={weeks} today={today} onStatus={setStatus} onGo={walkThen("step")} />
+        <NeetCodeQuest quest={neetcodeQ} today={today} onStatus={setStatus} withUndo={withUndo} />
+        <StepQuest quest={stepQ} weeks={weeks} today={today} withUndo={withUndo} onGo={walkThen("step")} />
       </ol>
       {warmup.kind === "never" && (
         // The flashcard corner of the office still leads here.
@@ -274,6 +276,7 @@ export function Today() {
         <TrophyShelf badges={allBadges} xp={xp} />
         <RoadmapStrip weeks={weeks} done={tickedSteps(state).length} here={here} boss={nextBoss(weeks)} />
       </div>
+      {undoLine}
     </section>
   );
 }

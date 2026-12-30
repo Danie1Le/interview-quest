@@ -124,12 +124,19 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
     return written;
   };
 
+  /**
+   * An automatic Start date brought back by an Undo, an import or a restore stays automatic: taken on before the
+   * diff, it gets no change time. Over one that has a time (set by hand here, or a Reset) it needs a time too, or
+   * Sync brings the old one back.
+   */
+  const keepAutoStart = (next: StateV2) => {
+    if (next.start !== null && autoStart(next) && autoStart(snap.state)) snap = { ...snap, state: { ...snap.state, start: next.start } };
+  };
+
   /** Replace the whole state with one from a file or a safety copy, stamped like any change, so it sticks through Sync. */
   const replaceState = (raw: StateV2, writeBoards?: () => unknown, undoTo?: Snapshot) => {
     const next = withStart(raw);
-    // Its automatic Start date stays automatic: taken on before the diff, it gets no change time.
-    // Over one that has a time (set by hand here, or a Reset) it needs a time too, or Sync brings the old one back.
-    if (next.start !== null && autoStart(next) && autoStart(snap.state)) snap = { ...snap, state: { ...snap.state, start: next.start } };
+    keepAutoStart(next);
     change(next, writeBoards, undoTo);
   };
 
@@ -172,7 +179,9 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
     },
     update(fn) {
       const next = fn(snap.state);
-      if (next !== snap.state) change(next);
+      if (next === snap.state) return;
+      keepAutoStart(next);
+      change(next);
     },
     saveBoard(id, shapes) {
       return change(snap.state, () => saveBoard(storage, id, shapes)) === true;

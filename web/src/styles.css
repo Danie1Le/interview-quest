@@ -77,6 +77,15 @@
     }
   }
 
+  /* While Undo is offered (Undo.tsx), its bar must not cover the end of the page or a focused control. 14rem is the
+     bar's place above Back to top (72px) plus a message of three lines; the page itself already leaves 120px. */
+  html:has([data-undo]) {
+    scroll-padding-bottom: 14rem;
+  }
+  html:has([data-undo]) body {
+    padding-bottom: 6.5rem;
+  }
+
   body {
     margin: 0;
     background: var(--ground);

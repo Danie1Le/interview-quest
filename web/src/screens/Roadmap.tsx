@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "re
 import { lessons } from "../content/lessons";
 import { MapNode } from "../components/MapNode";
 import { CheckIcon } from "../components/icons";
+import { useUndo } from "../components/Undo";
 import { useToday } from "../hooks/useToday";
 import { useAppState, useStore } from "../StateProvider";
 import { dayOf } from "../logic/dates";
@@ -105,6 +106,7 @@ function StepRow({ n, onTick }: { n: StepNode; onTick: (n: StepNode, done: boole
     <li className={`border-t border-border py-3 ${n.here ? "-mx-3 rounded-card border-transparent bg-ground px-3" : ""}`}>
       <div className="flex items-start gap-3">
         <input
+          id={`step-${n.id}`}
           type="checkbox"
           checked={done}
           onChange={(e) => onTick(n, e.target.checked)}
@@ -257,6 +259,7 @@ export function Roadmap() {
   const store = useStore();
   const { state } = useAppState();
   const today = useToday();
+  const { withUndo, undoLine } = useUndo();
   const weeks = stepWeeks(state, today);
   const current = weeks.find((w) => w.status === "current");
   const here = weeks.flatMap((w) => w.nodes).find((n) => n.here);
@@ -269,7 +272,10 @@ export function Roadmap() {
     rowRef.current?.scrollIntoView({ block: "nearest", behavior: "auto" });
   }, []);
 
-  const onTick = (n: StepNode, done: boolean) => store.update((s) => (done ? tick(s, n.id, dayOf(new Date())) : untick(s, n.id)));
+  const onTick = (n: StepNode, done: boolean) => {
+    if (done) return store.update((s) => tick(s, n.id, dayOf(new Date())));
+    withUndo("videos", n.id, (s) => untick(s, n.id), `Step ${n.order} unticked.`, () => document.getElementById(`step-${n.id}`));
+  };
 
   return (
     <section aria-labelledby="roadmap-h1">
@@ -299,6 +305,7 @@ export function Roadmap() {
         ))}
       </ol>
       <OptionalReading />
+      {undoLine}
     </section>
   );
 }
