@@ -144,7 +144,10 @@ export interface Quest {
   step?: Step;
 }
 
-/** The Warm-up, NeetCode and Step quests for `today`, in that order. `warmupSkipped` = Skip today was pressed today. */
+/**
+ * The Warm-up, NeetCode and Step quests for `today`, in that order; no Warm-up until a question for it exists.
+ * `warmupSkipped` = Skip today was pressed today.
+ */
 export function quests(state: StateV2, written: readonly LessonRef[], today: Day, warmupSkipped = false): Quest[] {
   // A ticked Step pays a concept Lesson's XP (as in xpBreakdown).
   const doneToday = tickedSteps(state).filter((s) => state.videos[s.id] === today);
@@ -182,10 +185,10 @@ export function quests(state: StateV2, written: readonly LessonRef[], today: Day
     xp: (solved.length === picks.length ? solved : picks).reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0),
     progress: { done: solved.length, total: picks.length },
   };
-  return [warmup, neetcode, step];
+  return cards.length === 0 ? [neetcode, step] : [warmup, neetcode, step];
 }
 
-/** The quest with this id; `quests()` always returns all three. */
+/** The quest with this id. Ask for the Warm-up only when a question for it exists: `quests()` leaves it out before. */
 export const questById = (qs: readonly Quest[], id: QuestId): Quest => qs.find((q) => q.id === id)!;
 
 export const questCleared = (q: Quest): boolean => q.status === "done" || q.status === "free";

@@ -7,7 +7,7 @@ import { BOARDS_KEY, loadBoards, type Shape } from "../src/logic/whiteboard";
 import { mergeSync } from "../src/logic/sync";
 import { markSolvedBefore, setSolved, setShaky } from "../src/logic/neetcode-list";
 import { markReviewed, reviewedNotShaky } from "../src/logic/neetcode";
-import { tick, untick } from "../src/logic/videoPlan";
+import { setStart, tick, untick } from "../src/logic/videoPlan";
 import { SLUGS } from "../src/data/neetcode";
 import { addDays } from "../src/logic/dates";
 import { FakeStorage, v1State } from "./fakeStorage";
@@ -43,7 +43,7 @@ describe("the store records a change time for every kind of change", () => {
     at(10_004, (s) => markReviewed(s, SLUG, "2026-11-04"));
     at(10_005, (s) => ({ ...s, lessons: { dns: { at: "picture" } } }));
     at(10_006, (s) => ({ ...s, recall: { "dns#ttl": { box: 0, due: "2026-11-05" } } }));
-    at(10_007, (s) => ({ ...s, start: "2026-11-09" }));
+    at(10_007, (s) => setStart(s, "2026-11-09", 10_007)!);
     expect(changed()).toEqual({
       [`videos/${STEP}`]: 10_000,
       [`solved/${SLUG}`]: 10_001,
@@ -130,9 +130,9 @@ describe("the store records a change time for every kind of change", () => {
       [`shaky/${SLUG}`]: clock.now,
       [`reviews/${SLUG}/2026-11-04`]: clock.now,
       "boards/free": clock.now,
-      start: clock.now, // reset to today
+      start: clock.now,
     });
-    expect(store.getSnapshot().state.start).toBe("2026-11-30");
+    expect(store.getSnapshot().state.start).toBeNull(); // today, until a Step is ticked
   });
 
   it("a v1 import records the NeetCode entries it changes", () => {
@@ -150,11 +150,11 @@ describe("the store records a change time for every kind of change", () => {
     store.update((s) => markSolvedBefore(s, [SLUG, "trapping-rain-water"]));
     expect(changed()).toEqual({ "solved/trapping-rain-water": 30_000 });
   });
-  it("the Start date the first open fills in is not a change", () => {
-    const st = new FakeStorage();
-    const store = createStore(st, () => new Date(2026, 10, 30, 12).getTime());
+  it("the Start date the first ticked Step fixes is not a change", () => {
+    const store = createStore(new FakeStorage(), () => 1000);
+    store.update((s) => tick(s, STEP, "2026-11-30"));
     expect(store.getSnapshot().state.start).toBe("2026-11-30");
-    expect(store.getSnapshot().state.changed).toEqual({});
+    expect(store.getSnapshot().state.changed).toEqual({ [`videos/${STEP}`]: 1000 });
   });
 
   it("a state from another tab keeps its own times", () => {

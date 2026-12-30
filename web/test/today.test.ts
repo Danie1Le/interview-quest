@@ -79,7 +79,7 @@ describe("isFirstRun", () => {
     expect(isFirstRun(state({ lessons: { "interview-approach": { at: "idea" } } }))).toBe(false);
     expect(isFirstRun(state({ lastExport: "2026-11-09" }))).toBe(false);
     expect(isFirstRun(state({ videos: { caching: "2026-11-09" } }))).toBe(false);
-    expect(isFirstRun(state({ start: "2026-11-09" }))).toBe(true); // set on every first open
+    expect(isFirstRun(state({ start: "2026-11-09" }))).toBe(true); // a Start date is not progress
     const s = state();
     expect(isFirstRun(setSolved(s, "binary-search", true, "2026-11-09"))).toBe(false);
   });

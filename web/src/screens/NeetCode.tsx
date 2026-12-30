@@ -101,20 +101,23 @@ export function NeetCode() {
   const today = useToday();
   const list = currentList(state);
   const todayHeading = useRef<HTMLHeadingElement>(null);
-  const focusNext = useRef<string | null>(null);
+  /** The Today row just unticked, until the next render has placed the focus. */
+  const unticked = useRef<{ slug: string; index: number } | null>(null);
 
   const picks = todayPicks(state, today);
   const reviews = reviewQueue(state, today);
   const groups = groupByCategory(list, state);
   const solved = solvedCount(list, state);
 
-  // After unticking a Today row removes it, keep keyboard focus: next row, else the Today heading.
+  // After an untick in Today, keep keyboard focus: the same row if it stays, else the row now in its
+  // place, else the Today heading. Runs on every render, so an untick never waits for a later change.
   useEffect(() => {
-    const id = focusNext.current;
-    if (id === null) return;
-    focusNext.current = null;
-    (id ? document.getElementById(id) : null) ?? todayHeading.current?.focus();
-  }, [picks.length]);
+    const from = unticked.current;
+    if (!from) return;
+    unticked.current = null;
+    const row = picks.find((p) => p.slug === from.slug) ?? picks[from.index];
+    (row ? document.getElementById(`today-${row.slug}`) : todayHeading.current)?.focus();
+  });
 
   // A review row and its button are gone after the click; keep keyboard focus on the Today heading.
   const review = (mark: typeof markReviewed, slug: string) => {
@@ -132,8 +135,7 @@ export function NeetCode() {
       canShaky={canShaky(state, p.slug)}
       onSolved={(v) => {
         if (!v && idPrefix === "today") {
-          const next = picks[picks.findIndex((x) => x.slug === p.slug) + 1];
-          focusNext.current = next ? `today-${next.slug}` : "";
+          unticked.current = { slug: p.slug, index: picks.findIndex((x) => x.slug === p.slug) };
         }
         store.update((s) => setSolved(s, p.slug, v, dayOf(new Date())));
       }}

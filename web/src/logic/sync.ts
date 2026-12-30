@@ -2,6 +2,7 @@
 // Pure: no storage, no network, no clock. The store stamps; the sync engine merges.
 import { seed, type EntryKind, type StateV2 } from "./state";
 import { readBackup } from "./backup";
+import { withStart } from "./videoPlan";
 import { FREE_BOARD, type Boards } from "./whiteboard";
 import { MS_PER_DAY } from "./dates";
 import { SLUGS } from "../data/neetcode";
@@ -125,8 +126,9 @@ const timeOf = (changed: Record<string, number>, all: Map<string, unknown>, key:
 /**
  * Merge a pulled snapshot into the local one. `remote` is untrusted and passes the same validators
  * as Import; null when it is not a v2 snapshot at all. For each entry the newer change wins, value
- * or removal; on a tie local wins, except the Start date, where the earlier day wins (an unchanged
- * Start date is each browser's first open, and the first of those is the real one).
+ * or removal; on a tie local wins, except the Start date, where the earlier day wins (an automatic
+ * Start date is each device's first tick, and the first of those is the real one). An automatic Start
+ * date without a ticked Step is ignored on either side (`withStart`).
  * A time more than a day after `now`, on either side, counts as `now` and is saved so: a fast clock
  * or an imported future time cannot win for good. Removal markers are pruned (`pruneMarkers`).
  * Pure, deterministic and idempotent: merging a snapshot with itself returns it unchanged.
@@ -134,8 +136,8 @@ const timeOf = (changed: Record<string, number>, all: Map<string, unknown>, key:
 export function mergeSync(local: SyncData, remote: unknown, now: number): SyncData | null {
   const pulled = readBackup(remote);
   if (!pulled) return null;
-  const mine = entries(local);
-  const theirs = entries({ state: pulled.state, boards: pulled.boards ?? {} });
+  const mine = entries({ ...local, state: withStart(local.state) });
+  const theirs = entries({ state: withStart(pulled.state), boards: pulled.boards ?? {} });
   const myTimes = clamp(local.state.changed, now);
   const theirTimes = clamp(pulled.state.changed, now);
   const out = new Map<string, unknown>();
@@ -149,5 +151,6 @@ export function mergeSync(local: SyncData, remote: unknown, now: number): SyncDa
     if (winner.has(key)) out.set(key, winner.get(key));
     if (time > 0) changed[key] = time;
   }
-  return fromEntries(out, pruneMarkers(changed, out, now));
+  const merged = fromEntries(out, pruneMarkers(changed, out, now));
+  return { ...merged, state: withStart(merged.state) };
 }

@@ -156,13 +156,21 @@ describe("xpToday", () => {
 
 describe("quests", () => {
   it("daily order: Warm-up, NeetCode, Step", () => {
-    expect(quests(state(), WRITTEN, MON).map((q) => q.id)).toEqual(["warmup", "neetcode", "step"]);
+    const s = state({ recall: { [`${L1.id}#a`]: { box: 0, due: MON } } });
+    expect(quests(s, WRITTEN, MON).map((q) => q.id)).toEqual(["warmup", "neetcode", "step"]);
   });
 
-  it("first run: Warm-up free, NeetCode and Step 1 open", () => {
-    const [w, n, l] = quests(state(), WRITTEN, MON);
+  it("no Warm-up quest until a question for it exists; from then on it counts, due or not", () => {
+    expect(quests(state(), WRITTEN, MON).map((q) => q.id)).toEqual(["neetcode", "step"]);
+    const later = state({ recall: { [`${L1.id}#a`]: { box: 0, due: "2026-11-17" } } });
+    expect(quests(later, WRITTEN, MON)[0]).toMatchObject({ id: "warmup", status: "free", xp: 0, progress: { done: 0, total: 0 } });
+    const retired = state({ recall: { [`${L1.id}#a`]: { box: 2, due: null } } });
+    expect(quests(retired, WRITTEN, MON)).toHaveLength(3);
+  });
+
+  it("first run: NeetCode and Step 1 open", () => {
+    const [n, l] = quests(state(), WRITTEN, MON);
     expect(l).toMatchObject({ id: "step", status: "todo", xp: XP_RULES.lesson, step: STEPS[0] });
-    expect(w).toMatchObject({ id: "warmup", status: "free", xp: 0, progress: { done: 0, total: 0 } });
     const picks = todayPicks(state(), MON);
     expect(n).toMatchObject({
       id: "neetcode",
@@ -170,7 +178,7 @@ describe("quests", () => {
       xp: picks.reduce((t, p) => t + XP_RULES.solve[p.difficulty], 0),
       progress: { done: 0, total: picks.length },
     });
-    expect(dayCleared([w, n, l])).toBe(false);
+    expect(dayCleared([n, l])).toBe(false);
   });
 
   it("Step quest: done today names the last Step ticked today and the XP earned", () => {

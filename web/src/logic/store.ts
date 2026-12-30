@@ -3,9 +3,9 @@
 import { STORAGE_KEY, seed, validateV2, type StateV2 } from "./state";
 import { load, save } from "./migrate";
 import { corruptKeys, exportFile, writeSafetyCopy, type ExportFile, type ImportResult } from "./backup";
-import { withStart } from "./videoPlan";
+import { autoStart, withStart } from "./videoPlan";
 import { readKey, removeKey, type StorageLike } from "./storage";
-import { dayOf, type Day } from "./dates";
+import type { Day } from "./dates";
 import { clearBoards, loadBoards, mergeBoards, replaceBoards, saveBoard, type Shape } from "./whiteboard";
 import { mergeSync, stamp, type SyncData } from "./sync";
 
@@ -74,14 +74,13 @@ function parseJson(text: string): unknown {
 
 export function createStore(storage: StorageLike | null, now: () => number = Date.now): Store {
   const loaded = load(storage, now);
-  let snap: Snapshot = { state: loaded.state, storageOk: loaded.storageOk, warning: loaded.warning, external: 0, synced: 0 };
+  let snap: Snapshot = { state: withStart(loaded.state), storageOk: loaded.storageOk, warning: loaded.warning, external: 0, synced: 0 };
   // Initial read failed: stored data may exist. Keep state in memory, never overwrite it.
   const readFailed = loaded.readFailed === true;
   const subs = new Set<() => void>();
 
   const set = (next: StateV2, persist: boolean) => {
-    // A null start (first open, Reset, an old backup) becomes today: Day 1 of the Video plan.
-    const state = persist ? withStart(next, dayOf(new Date(now()))) : next;
+    const state = withStart(next); // after the stamp, so an automatic Start date gets no change time
     const storageOk = persist && !readFailed ? save(storage, state) : snap.storageOk;
     // Not persisted means it came from another tab.
     snap = { ...snap, state, storageOk, external: persist ? snap.external : snap.external + 1 };
@@ -121,8 +120,6 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
     }
   }
 
-  if (snap.state.start === null) set(snap.state, true); // first open: the filled-in start is not a change
-
   const onStorage = (e: Event) => {
     const { key, newValue } = e as Event & { key?: string | null; newValue?: string | null };
     if (key !== STORAGE_KEY || newValue == null) return;
@@ -160,7 +157,13 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
       const { solved, shaky, reviews, lastExport } = result.state;
       // What the import replaces or removes is stamped now, so it sticks through Sync.
       if (result.kind === "v1") change({ ...snap.state, solved, shaky, reviews, lastExport });
-      else change(result.state, () => result.boards && mergeBoards(storage, result.boards));
+      else {
+        const next = withStart(result.state);
+        // The file's automatic Start date stays automatic: taken on before the diff, it gets no change time.
+        // Over one that has a time (set by hand here, or a Reset) it needs a time too, or Sync brings the old one back.
+        if (next.start !== null && autoStart(next) && autoStart(snap.state)) snap = { ...snap, state: { ...snap.state, start: next.start } };
+        change(next, () => result.boards && mergeBoards(storage, result.boards));
+      }
       return { safetyCopy };
     },
     reset() {

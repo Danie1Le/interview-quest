@@ -21,7 +21,7 @@ import {
   xpToday,
   questById,
 } from "../logic/game";
-import { arriveAction, clickIntent, officeQuests, type Intent } from "../logic/office";
+import { PANEL_ID, arriveAction, clickIntent, officeQuests, type Intent } from "../logic/office";
 import { useToday } from "../hooks/useToday";
 import { OfficeScene, type OfficeControl, type StationId } from "../office/OfficeScene";
 import { useSync } from "../syncSession";
@@ -69,7 +69,6 @@ export function Today() {
   }, []);
 
   const qs = quests(state, lessons, today, warmupSkipped);
-  const warmupQ = questById(qs, "warmup");
   const neetcodeQ = questById(qs, "neetcode");
   const stepQ = questById(qs, "step");
   const cleared = dayCleared(qs);
@@ -216,7 +215,7 @@ export function Today() {
           </h1>
         </div>
         <p className="m-0 text-muted tabular-nums">
-          <span className="font-semibold text-text">{qs.filter(questCleared).length} of 3</span> done ·{" "}
+          <span className="font-semibold text-text">{qs.filter(questCleared).length} of {qs.length}</span> done ·{" "}
           <span className="font-semibold text-xp">+{xpToday(state, lessons, today)} XP</span> today
         </p>
       </div>
@@ -233,22 +232,33 @@ export function Today() {
         {status && <span className="mt-2 block">{status}</span>}
       </p>
 
-      <div aria-hidden="true" className="mt-4 grid grid-cols-3 gap-1.5">
+      <div aria-hidden="true" className={`mt-4 grid gap-1.5 ${qs.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
         {qs.map((q) => (
           <span key={q.id} className={`h-1.5 rounded-full ${questCleared(q) ? "bg-text" : "bg-track"}`} />
         ))}
       </div>
-      <ol aria-label="Today's quests" className="mt-5 mb-0 grid list-none grid-cols-1 gap-4 p-0 min-[960px]:grid-cols-3">
-        <WarmupQuest
-          quest={warmupQ}
-          view={warmup}
-          onSkip={() => setWarmupSkipped(true)}
-          onUnskip={() => setWarmupSkipped(false)}
-          onGo={walkThen("warmup")}
-        />
+      <ol
+        aria-label="Today's quests"
+        className={`mt-5 mb-0 grid list-none grid-cols-1 gap-4 p-0 ${qs.length === 2 ? "min-[960px]:grid-cols-2" : "min-[960px]:grid-cols-3"}`}
+      >
+        {warmup.kind !== "never" && (
+          <WarmupQuest
+            quest={questById(qs, "warmup")}
+            view={warmup}
+            onSkip={() => setWarmupSkipped(true)}
+            onUnskip={() => setWarmupSkipped(false)}
+            onGo={walkThen("warmup")}
+          />
+        )}
         <NeetCodeQuest quest={neetcodeQ} today={today} onStatus={setStatus} />
         <StepQuest quest={stepQ} weeks={weeks} today={today} onStatus={setStatus} onGo={walkThen("step")} />
       </ol>
+      {warmup.kind === "never" && (
+        // The flashcard corner of the office still leads here.
+        <p id={PANEL_ID.warmup} tabIndex={-1} className="mt-3 mb-0 text-[13px] text-muted">
+          Nothing to warm up yet. Questions you miss in a Recall check come back here.
+        </p>
+      )}
       <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">
         {subline(state, today)}
       </p>

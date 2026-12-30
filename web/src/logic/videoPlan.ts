@@ -58,15 +58,28 @@ export function videoPace(state: StateV2, today: Day): VideoPace {
   return { due, ticked, ahead: ticked - due };
 }
 
-/** First open: a null `start` becomes today (Day 1). A set start is kept (same state). */
-export function withStart(state: StateV2, today: Day): StateV2 {
-  return state.start === null ? { ...state, start: today } : state;
+/** The Start date is automatic unless it carries a change time: the learner set it, or it replaced one that had a time (ADR 0004). */
+export const autoStart = (state: StateV2) => state.changed.start === undefined;
+
+/**
+ * The Start date rule, applied by the store to every state it takes. A null `start` means today, so an
+ * automatic date is dropped while no Step is ticked (older saves hold the first open's day). The first
+ * ticked Step fixes it: a null `start` becomes the earliest tick's day. Nothing to do: the same state.
+ */
+export function withStart(state: StateV2): StateV2 {
+  const ticks = Object.values(state.videos).sort();
+  if (ticks.length > 0) return state.start === null ? { ...state, start: ticks[0] } : state;
+  return state.start !== null && autoStart(state) ? { ...state, start: null } : state;
 }
 
-/** Backup screen's Start date field: a real date re-dates every Step, ticks kept. Anything else: null (refused). */
-export function setStart(state: StateV2, raw: string): StateV2 | null {
+/**
+ * Backup screen's Start date field: a real date re-dates every Step, ticks kept, and is set by hand from
+ * `now` on, even when it is the automatic date already. Anything else: null (refused).
+ */
+export function setStart(state: StateV2, raw: string, now: number): StateV2 | null {
   if (!isDay(raw)) return null;
-  return raw === state.start ? state : { ...state, start: raw };
+  if (raw === state.start && !autoStart(state)) return state;
+  return { ...state, start: raw, changed: { ...state.changed, start: now } };
 }
 
 /** Where a Step's title goes: its Board, or else its first link (the video), which opens in a new tab. */

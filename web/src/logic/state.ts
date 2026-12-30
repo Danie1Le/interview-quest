@@ -57,7 +57,7 @@ export interface StateV2 {
   shaky: Record<string, true>; // key: NeetCode slug
   reviews: Review[];
   lastExport: Day | null;
-  /** Day 1 of this browser's Video plan; null until the first open sets it (`withStart`). */
+  /** Day 1 of the Video plan; null (today) until the first ticked Step or the learner sets it (`withStart`). */
   start: Day | null;
   videos: Record<string, Day>; // key: Step id, value: the day it was ticked
   /**
