@@ -205,6 +205,39 @@ describe("the store records a change time for every kind of change", () => {
   });
 });
 
+describe("Import solved problems and Sync", () => {
+  const OTHER = "is-anagram";
+  const row = (state: Partial<StateV2>) => ({ ...seed(), ...state, boards: {} });
+
+  it("in an empty browser before its first sync, it keeps the real dates on every device", () => {
+    const { clock, store } = setup();
+    const phone = { ...seed(), solved: { [SLUG]: "2026-11-05" }, changed: { [`solved/${SLUG}`]: 500 } }; // synced long ago
+    clock.now = 2_000;
+    store.update((s) => markSolvedBefore(s, [SLUG, OTHER]));
+    clock.now = 3_000;
+    store.applySync(mergeSync(store.syncData(), row(phone), clock.now)!);
+    const solved = { [SLUG]: "2026-11-05", [OTHER]: "before" };
+    expect(store.getSnapshot().state.solved).toEqual(solved);
+    // The phone's own next sync with what this browser pushed.
+    const pushed = row(store.getSnapshot().state);
+    expect(mergeSync({ state: phone, boards: {} }, pushed, clock.now)!.state.solved).toEqual(solved);
+  });
+
+  it("after an untick: \"before\" stays once the untick has synced, and the date comes back from a copy that has not seen it", () => {
+    const { clock, store } = setup({ solved: { [SLUG]: "2026-11-05" }, changed: { [`solved/${SLUG}`]: 500 } });
+    const old = store.getSnapshot().state;
+    clock.now = 2_000;
+    store.update((s) => setSolved(s, SLUG, false, "2026-11-18"));
+    const synced = mergeSync({ state: old, boards: {} }, row(store.getSnapshot().state), clock.now)!.state; // the other device
+    expect(synced.solved).toEqual({});
+    clock.now = 3_000;
+    store.update((s) => markSolvedBefore(s, [SLUG]));
+    const after = (other: StateV2) => mergeSync(store.syncData(), row(other), clock.now)!.state.solved;
+    expect(after(synced)).toEqual({ [SLUG]: "before" });
+    expect(after(old)).toEqual({ [SLUG]: "2026-11-05" });
+  });
+});
+
 describe("change times in backups", () => {
   it("Export then Import round-trips the change times", () => {
     const { clock, store } = setup();

@@ -98,6 +98,49 @@ describe("mergeSync: newest change wins per entry", () => {
     expect(merge(b, a).state.changed).toEqual({ [`solved/${SLUG}`]: 100 });
   });
 
+  it("a dated solve beats a newer \"before\", both ways round, and takes the newer time", () => {
+    const dated = snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [`solved/${SLUG}`]: 100 } });
+    const before = snap({ solved: { [SLUG]: "before" }, changed: { [`solved/${SLUG}`]: 200 } });
+    for (const m of [merge(dated, before), merge(before, dated)]) {
+      expect(m.state.solved).toEqual({ [SLUG]: "2026-11-05" });
+      expect(m.state.changed).toEqual({ [`solved/${SLUG}`]: 200 });
+      expect(merge(m, before)).toEqual(m); // the other device's next sync changes nothing
+      expect(merge(before, m)).toEqual(m);
+    }
+  });
+
+  it("a dated solve beats \"before\" on equal times too, and when neither has a time", () => {
+    for (const changed of [{ [`solved/${SLUG}`]: 100 }, {}] as Record<string, number>[]) {
+      const dated = snap({ solved: { [SLUG]: "2026-11-05" }, changed });
+      const before = snap({ solved: { [SLUG]: "before" }, changed });
+      expect(merge(dated, before)).toEqual(dated);
+      expect(merge(before, dated)).toEqual(dated);
+    }
+  });
+
+  it("an untick newer than a dated solve and a \"before\" removes the problem, whichever two merge first", () => {
+    const key = `solved/${SLUG}`;
+    const dated = snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [key]: 100 } });
+    const before = snap({ solved: { [SLUG]: "before" }, changed: { [key]: 200 } });
+    const unticked = snap({ changed: { [key]: 300 } });
+    for (const m of [
+      merge(merge(dated, before), unticked),
+      merge(unticked, merge(before, dated)),
+      merge(merge(dated, unticked), before),
+      merge(merge(before, unticked), dated),
+    ]) {
+      expect(m.state.solved).toEqual({});
+      expect(m.state.changed).toEqual({ [key]: 300 });
+    }
+  });
+
+  it("of two dated solves the newer change still wins, even with the later day", () => {
+    const a = snap({ solved: { [SLUG]: "2026-11-05" }, changed: { [`solved/${SLUG}`]: 100 } });
+    const b = snap({ solved: { [SLUG]: "2026-11-09" }, changed: { [`solved/${SLUG}`]: 200 } });
+    expect(merge(a, b).state.solved).toEqual({ [SLUG]: "2026-11-09" });
+    expect(merge(b, a).state.solved).toEqual({ [SLUG]: "2026-11-09" });
+  });
+
   it("the list picked later wins; an unpicked list (the default) loses to a picked one", () => {
     const a = snap({ list: "nc75", changed: { list: 100 } });
     const b = snap({ list: "nc150", changed: { list: 200 } });

@@ -129,6 +129,8 @@ const timeOf = (changed: Record<string, number>, all: Map<string, unknown>, key:
  * or removal; on a tie local wins, except the Start date, where the earlier day wins (an automatic
  * Start date is each device's first tick, and the first of those is the real one). An automatic Start
  * date without a ticked Step is ignored on either side (`withStart`).
+ * A solve with a date wins over "before" whichever is newer, and takes the later of the two times, so
+ * both orders of merging agree and only an untick newer than both removes it.
  * A time more than a day after `now`, on either side, counts as `now` and is saved so: a fast clock
  * or an imported future time cannot win for good. Removal markers are pruned (`pruneMarkers`).
  * Pure, deterministic and idempotent: merging a snapshot with itself returns it unchanged.
@@ -146,8 +148,12 @@ export function mergeSync(local: SyncData, remote: unknown, now: number): SyncDa
     const myTime = timeOf(myTimes, mine, key);
     const theirTime = timeOf(theirTimes, theirs, key);
     const earlierStart = key === "start" && (theirs.get(key) as string) < (mine.get(key) as string);
-    const theirsWin = theirTime > myTime || (theirTime === myTime && earlierStart);
-    const [winner, time] = theirsWin ? [theirs, theirTime] : [mine, myTime];
+    const [a, b] = [mine.get(key), theirs.get(key)];
+    // "before" only says that the day is unknown (Import solved problems), so it never replaces a known one.
+    const oneDated = a !== undefined && b !== undefined && (a === "before") !== (b === "before");
+    const theirsWin = oneDated ? a === "before" : theirTime > myTime || (theirTime === myTime && earlierStart);
+    const winner = theirsWin ? theirs : mine;
+    const time = Math.max(myTime, theirTime);
     if (winner.has(key)) out.set(key, winner.get(key));
     if (time > 0) changed[key] = time;
   }

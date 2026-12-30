@@ -66,7 +66,7 @@ web/
 
 - Root `.gitignore` adds `web/node_modules/` and `web/dist/`.
 - Scripts in `web/package.json`: `dev`, `build` (runs lesson lint, `tsc --noEmit`, then `vite build`), `test` (`vitest run`), `lint:lessons`.
-- Routing: hash routes only, so `file://` works: `#/` (Today), `#/lesson/<id>` (`#/lesson/<id>/recall` opens it at its Recall check), `#/warmup`, `#/roadmap`, `#/neetcode`, `#/backup`. Unknown route shows Today.
+- Routing: hash routes only, so `file://` works: `#/` (Today), `#/lesson/<id>` (`#/lesson/<id>/recall` opens it at its Recall check), `#/warmup`, `#/roadmap`, `#/neetcode` (`#/neetcode/import` opens it with Import solved problems open), `#/backup`. Unknown route shows Today.
 - No runtime `fetch`. Lessons are compiled into the bundle at build time.
 - Fonts are bundled (`@fontsource/*`), never loaded from Google Fonts, so the app works offline.
 - Mermaid renders client-side on the Lesson page only. Its 1-2 MB in the bundle is accepted (#13).
@@ -247,7 +247,7 @@ Optional. Signed-out use is unchanged.
 - **Where it shows:** on http(s) pages only, and only when the Supabase address and public key are set. On `file://` pages and while the keys are empty, no sign-in UI appears.
 - **Signed out:** the Backup screen has **Sign in with Google** (not while storage is unavailable: signing in leaves the page, and the progress is only there; it says "You can't sign in while storage is unavailable: it would lose the progress on this page."), and the top bar has a small **Sync** link to it.
 - **After sign-in:** pull the stored copy, merge it with the local one, save the merge locally, then push it. After that, push after changes (debounced, about 2 s), and pull and merge on load, on tab focus and when the browser comes back online. The local copy is always the working copy.
-- **Merge:** per entry, the newest change wins, removals included. Remote data is checked with the Import rules before merging. The full rules and limits (ties, Reviews, removal markers, clocks, size) are in ADR 0004, "Merge rules and limits".
+- **Merge:** per entry, the newest change wins, removals included. One exception: a solve with a date wins over "before", whichever is newer, so importing solved problems never replaces a real date. Remote data is checked with the Import rules before merging. The full rules and limits (ties, Reviews, removal markers, clocks, size) are in ADR 0004, "Merge rules and limits".
 - **Status line:** Synced (with the account email), Syncing…, Offline (will sync), Sync error (Retry), or "Too much data to sync (over 1 MB). Clear some boards." when the copy is over the stored limit.
 - **Import, Restore and Reset while signed in:** their confirms add "The change reaches every signed-in device."
 - **Sign out:** stops syncing and keeps the local copy.
@@ -711,7 +711,7 @@ seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null; lis
 Export:
 
 - File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving. The file includes the Start date and ticked Steps, the change times (`changed`), plus the saved Boards under `boards` when there are any.
-- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. The one exception is an automatic Start date that replaces an automatic one: it stays unstamped, so it does not become a date set by hand. Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
+- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. There are two exceptions. An automatic Start date that replaces an automatic one stays unstamped, so it does not become a date set by hand. And a "before" that replaces a dated solve is stamped, but gives way in Sync to a copy that has the date (ADR 0004). Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
 
 Import (`parseImport(text, current): {kind, state} | error`). Before an import is applied, write the safety copy (rule 7.6):
 
