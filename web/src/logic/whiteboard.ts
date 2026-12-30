@@ -1,7 +1,7 @@
 // Whiteboard shape model: shapes, a reducer with undo/redo, hit testing, and
 // validated storage under BOARDS_KEY. No React and no DOM, so it is unit-tested.
 import { ID_RE } from "../content/types";
-import { isPlainObject } from "./state";
+import { STORAGE_KEY, isPlainObject } from "./state";
 import { readKey, removeKey, writeKey, type StorageLike } from "./storage";
 
 export type Point = [number, number];
@@ -385,12 +385,14 @@ export function loadBoard(storage: StorageLike | null, id: string): Shape[] {
 }
 
 /**
- * What storage holds for Board `id`; `base` itself when that is the same drawing, or when storage cannot be read.
+ * What storage holds for Board `id`; `base` itself when that is the same drawing, or when storage was cleared or cannot be read.
  * Both sides are compared as `validateShapes` writes them: a shape loaded from storage can have its keys in another order.
  */
 export function storedBoard(storage: StorageLike | null, id: string, base: Shape[]): Shape[] {
   const boards = readBoards(storage);
-  if (!boards) return base;
+  // No Boards and no progress: the site's data was cleared, so keep the canvas. A Reset always leaves saved progress.
+  const cleared = readKey(storage, BOARDS_KEY) === null && readKey(storage, STORAGE_KEY) === null;
+  if (!boards || cleared) return base;
   const theirs = boardOf(boards, id);
   return JSON.stringify(theirs) === JSON.stringify(validateShapes(base)) ? base : theirs;
 }

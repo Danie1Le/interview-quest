@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { exportFile, parseImport } from "../src/logic/backup";
-import { seed } from "../src/logic/state";
+import { STORAGE_KEY, seed } from "../src/logic/state";
 import type { StorageLike } from "../src/logic/storage";
 import { createStore, type Store } from "../src/logic/store";
 import { BOARDS_KEY, FREE_BOARD, loadBoard, type Shape } from "../src/logic/whiteboard";
@@ -124,6 +124,18 @@ const shown = (tab: Tab) =>
 const saved = (id = FREE_BOARD) => loadBoard(shared, id).map((s) => ("points" in s ? s.points[0][0] : s.x));
 
 describe("strokes from both tabs are kept", () => {
+  it("the site's data cleared while a Board is open: the next stroke saves the whole drawing", () => {
+    const a = openTab(FREE_BOARD);
+    draw(a, 200);
+    settle();
+    shared.removeItem(BOARDS_KEY);
+    shared.removeItem(STORAGE_KEY);
+    draw(a, 300);
+    settle();
+    expect(shown(a)).toEqual([10, 200, 300]);
+    expect(saved()).toEqual([10, 200, 300]);
+  });
+
   it.each([
     ["the free Board", FREE_BOARD],
     ["a Step's Board", STEP_BOARD],
