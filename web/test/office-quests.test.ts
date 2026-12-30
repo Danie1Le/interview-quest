@@ -94,6 +94,7 @@ describe("href", () => {
       { name: "today" },
       { name: "lesson", id: "load-balancers" },
       { name: "lesson", id: "a b/c" },
+      { name: "lesson", id: "load-balancers", recall: true },
       { name: "warmup" },
       { name: "roadmap" },
       { name: "neetcode" },

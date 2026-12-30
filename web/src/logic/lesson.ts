@@ -54,6 +54,15 @@ export function nextLesson<L extends LessonRef>(state: StateV2, written: readonl
   return written.find((l) => !isDone(state, l.id)) ?? null;
 }
 
+/**
+ * The first of the Lessons `ids` whose Recall check is not finished: written, with questions (the mock
+ * interview has none) and not done. Null when there is none. For a watched Step's related Lessons.
+ */
+export function openRecall<L extends LessonRef>(state: StateV2, written: readonly L[], ids: readonly string[]): L | null {
+  const related = ids.map((id) => written.find((l) => l.id === id));
+  return related.find((l) => l !== undefined && l.recall.length > 0 && !isDone(state, l.id)) ?? null;
+}
+
 /** Section to reopen a half-read Lesson at, or null when it is done or was never opened. */
 export function resumeSection(state: StateV2, id: string): SectionKey | null {
   const p = state.lessons[id];
