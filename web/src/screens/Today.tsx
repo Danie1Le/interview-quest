@@ -7,7 +7,7 @@ import { CAN_BE_CLEARED } from "../logic/keepData";
 import { needsBackupReminder } from "../logic/reminder";
 import { OFFICE_HIDDEN_KEY, REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
 import { readKey, removeKey, writeKey } from "../logic/storage";
-import { formatDay, isFirstRun, subline, warmupView } from "../logic/today";
+import { formatDay, isFirstRun, nextLine, subline, warmupView } from "../logic/today";
 import { boardHref, tickedSteps } from "../logic/videoPlan";
 import { streak } from "../logic/streak";
 import {
@@ -75,6 +75,7 @@ export function Today() {
   const neetcodeQ = questById(qs, "neetcode");
   const stepQ = questById(qs, "step");
   const cleared = dayCleared(qs);
+  const upNext = nextLine(state, today, cleared);
   const xp = xpBreakdown(state, lessons);
   const weeks = stepWeeks(state, today);
   const here = weeks.flatMap((w) => w.nodes).find((n) => n.here) ?? null;
@@ -225,6 +226,7 @@ export function Today() {
           <span className="font-semibold text-xp">+{xpToday(state, lessons, today)} XP</span> today
         </p>
       </div>
+      {upNext && <p className="mt-2 mb-0 text-muted tabular-nums">{upNext}</p>}
       {storageOk && !signedIn && isFirstRun(state) && (
         <p className="mt-2 mb-0 text-[13px] text-muted">
           Progress is saved in this browser only. {CAN_BE_CLEARED} To keep a copy,{" "}
