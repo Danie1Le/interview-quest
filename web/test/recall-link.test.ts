@@ -107,19 +107,23 @@ describe("the reading position", () => {
 
   // jsdom has no layout: a jump or scroll puts every heading above the fold, the top of the page puts them below it.
   beforeEach(() => {
+    vi.useFakeTimers();
     down = false;
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: down ? 0 : 5000 }) as DOMRect);
     vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => scroll(true));
     vi.spyOn(window, "scrollTo").mockImplementation(() => scroll(false));
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
 
   const scroll = (to: boolean) => {
     down = to;
     window.dispatchEvent(new Event("scroll"));
   };
-  /** Let the jump, the scroll measurement and its save run. */
-  const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 200)));
+  /** Let the jump, the scroll measurement and its save run (at most one save a second). */
+  const settle = () => act(() => vi.advanceTimersByTimeAsync(1500));
   const visit = async (hash: string) => {
     await act(async () => {
       history.replaceState(null, "", hash);
