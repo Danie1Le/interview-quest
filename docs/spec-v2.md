@@ -66,7 +66,7 @@ web/
 
 - Root `.gitignore` adds `web/node_modules/` and `web/dist/`.
 - Scripts in `web/package.json`: `dev`, `build` (runs lesson lint, `tsc --noEmit`, then `vite build`), `test` (`vitest run`), `lint:lessons`.
-- Routing: hash routes only, so `file://` works: `#/` (Today), `#/lesson/<id>` (`#/lesson/<id>/recall` opens it at its Recall check), `#/warmup`, `#/roadmap`, `#/neetcode`, `#/backup`. Unknown route shows Today.
+- Routing: hash routes only, so `file://` works: `#/` (Today), `#/lesson/<id>` (`#/lesson/<id>/recall` opens it at its Recall check), `#/warmup`, `#/roadmap`, `#/neetcode` (`#/neetcode/import` opens it with Import solved problems open), `#/backup`. Unknown route shows Today.
 - No runtime `fetch`. Lessons are compiled into the bundle at build time.
 - Fonts are bundled (`@fontsource/*`), never loaded from Google Fonts, so the app works offline.
 - Mermaid renders client-side on the Lesson page only. Its 1-2 MB in the bundle is accepted (#13).
@@ -135,7 +135,7 @@ Daily order (`quests()` and the Today cards): Warm-up (once a question for it ex
 
 States:
 
-- **First run** (no progress): the Start date is today until the first Step is ticked (7.1) and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, export it from Backup." Where Sync is available the last sentence is "To keep a copy, sign in to Sync on Backup."
+- **First run** (no progress): the Start date is today until the first Step is ticked (7.1) and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. A browser can clear it. Safari may do so after a week without a visit. To keep a copy, export it from Backup." Where Sync is available the last sentence is "To keep a copy, sign in to Sync on Backup." While nothing at all is solved either, not even "solved before", Next unlocks shows three starter goals (First step, 3-day streak, First Hard) under "No trophies yet.", and in place of "0 of 250 solved" the NeetCode quest says "Already practising? Import solved problems or change list.": links to `#/neetcode/import` and `#/neetcode`. All of it goes with the first progress.
 - **Next Step**: the first unticked Step, in order, even when it was due on an earlier date (catch-up). Past Steps are ticked by the learner.
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
@@ -213,7 +213,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
 - **Today** block at the top: the same picks and reviews as the Today panel, each review row with **Reviewed** and a pressed **Shaky** toggle. After an untick here, keyboard focus stays on the row; if the row goes, it moves to the next row, or to the Today heading when none is left. A change elsewhere on the page never moves focus here.
 - Problem list grouped by category in `CATEGORY_ORDER`. Each row: checkbox **Solved** (label = problem name), link "Open" to `https://neetcode.io/problems/<slug>/question`, pill "<Difficulty>", toggle **Shaky** (`aria-pressed`, only enabled when solved). Category header shows "k of n".
 - Ticking Solved sets `solved[slug] = today`; it shows as solved in every list that holds the problem. Unticking deletes the key. Problems solved before v1 (`"before"`) show as solved with no date.
-- **Import solved problems** (collapsed panel): paste one problem per line, as a neetcode.io problem link, a slug or a name (case-insensitive, ignoring a leading number or bullet and a trailing difficulty; whole names only, so "House Robber" never matches "House Robber II"). A preview shows "N problems recognised · M already solved" and lists the lines it could not match. **Mark N as solved before** sets `"before"` for each problem, only where unset: dated solves, Shaky flags and reviews are kept. Rules in `logic/neetcode-list.ts` (`parseSolvedList`, `unmarked`, `markSolvedBefore`).
+- **Import solved problems** (collapsed panel; `#/neetcode/import` shows it open, with focus in the box): paste one problem per line, as a neetcode.io problem link, a slug or a name (case-insensitive, ignoring a leading number or bullet and a trailing difficulty; whole names only, so "House Robber" never matches "House Robber II"). A preview shows "N problems recognised · M already solved" and lists the lines it could not match. **Mark N as solved before** sets `"before"` for each problem, only where unset: dated solves, Shaky flags and reviews are kept. Rules in `logic/neetcode-list.ts` (`parseSolvedList`, `unmarked`, `markSolvedBefore`).
 - Empty state impossible (the list is static). All solved: "<list name> complete." at the top.
 
 ### 4.6 Backup (`#/backup`)
@@ -249,7 +249,7 @@ Optional. Signed-out use is unchanged.
 - **Where it shows:** on http(s) pages only, and only when the Supabase address and public key are set. On `file://` pages and while the keys are empty, no sign-in UI appears.
 - **Signed out:** the Backup screen has **Sign in with Google** (not while storage is unavailable: signing in leaves the page, and the progress is only there; it says "You can't sign in while storage is unavailable: it would lose the progress on this page."), and the top bar has a small **Sync** link to it.
 - **After sign-in:** pull the stored copy, merge it with the local one, save the merge locally, then push it. After that, push after changes (debounced, about 2 s), and pull and merge on load, on tab focus and when the browser comes back online. The local copy is always the working copy.
-- **Merge:** per entry, the newest change wins, removals included. Remote data is checked with the Import rules before merging. The full rules and limits (ties, Reviews, removal markers, clocks, size) are in ADR 0004, "Merge rules and limits".
+- **Merge:** per entry, the newest change wins, removals included. One exception: a solve with a date wins over "before", whichever is newer, so importing solved problems never replaces a real date. On equal times the earlier day wins, and an untick wins over a solve. Remote data is checked with the Import rules before merging. The full rules and limits (ties, Reviews, removal markers, clocks, size) are in ADR 0004, "Merge rules and limits".
 - **Status line:** Synced (with the account email), Syncing…, Offline (will sync), Sync error (Retry), or "Too much data to sync (over 1 MB). Clear some boards." when the copy is over the stored limit.
 - **Import, Restore and Reset while signed in:** their confirms add "The change reaches every signed-in device."
 - **Sign out:** stops syncing and keeps the local copy.
@@ -713,7 +713,7 @@ seed(): empty StateV2 (no solves, lessons, recall, reviews; lastExport null; lis
 Export:
 
 - File `interview-quest-v2-YYYY-MM-DD.json`, content `JSON.stringify(state, null, 2)` after setting `lastExport = today` and saving. The file includes the Start date and ticked Steps, the change times (`changed`), plus the saved Boards under `boards` when there are any.
-- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. The one exception is an automatic Start date that replaces an automatic one: it stays unstamped, so it does not become a date set by hand. Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
+- Change times travel with Import. A v2 file brings its own times. Each entry the import adds, changes or removes is stamped now, so the import holds through Sync. There are two exceptions. An automatic Start date that replaces an automatic one stays unstamped, so it does not become a date set by hand. And a "before" that replaces a dated solve is stamped, but gives way in Sync to a copy that has the date (ADR 0004). Every other entry keeps the later of its two times, never later than now. A v1 file stamps the NeetCode entries it changes.
 
 Import (`parseImport(text, current): {kind, state} | error`). Before an import is applied, write the safety copy (rule 7.6):
 

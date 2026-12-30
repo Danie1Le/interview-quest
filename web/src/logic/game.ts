@@ -312,6 +312,10 @@ export function nextUnlocks(all: readonly Badge[], n = 3): Badge[] {
     .slice(0, n);
 }
 
+/** The first goals of a learner with no progress, when `nextUnlocks` has nothing started to show. */
+export const starterGoals = (all: readonly Badge[]): Badge[] =>
+  ["first-step", "streak-3", "first-hard"].map((id) => all.find((b) => b.id === id)!);
+
 // ---------- World map ----------
 
 export type Boss = "mini" | "final" | null;
