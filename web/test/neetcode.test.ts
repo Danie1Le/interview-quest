@@ -3,13 +3,15 @@ import {
   budgetFor,
   currentList,
   fillBudget,
+  finishDay,
   markReviewed,
   reviewedNotShaky,
   reviewQueue,
   todayPicks,
 } from "../src/logic/neetcode";
 import { PROBLEMS, listById } from "../src/data/neetcode";
-import { setShaky } from "../src/logic/neetcode-list";
+import { addDays } from "../src/logic/dates";
+import { setShaky, setSolved } from "../src/logic/neetcode-list";
 import type { StateV2 } from "../src/logic/state";
 import { state } from "./session";
 
@@ -115,6 +117,39 @@ describe("currentList", () => {
   it("NeetCode 250 picks reach the problems only it holds", () => {
     const nc150 = Object.fromEntries(listById("nc150").problems.map((p) => [p.slug, "2026-11-01"]));
     expect(todayPicks(state({ solved: nc150 }), MON)[0].slug).toBe("concatenation-of-array");
+  });
+});
+
+describe("finishDay (the Finish estimate)", () => {
+  const [m1, m2, m3] = NC75.filter((p) => p.difficulty === "M");
+  const easy = NC75.find((p) => p.difficulty === "E")!;
+  const hard = NC75.find((p) => p.difficulty === "H")!;
+
+  it("spends each day's points: 4 on a weekday, 3 at the weekend", () => {
+    expect(finishDay([m1, m2, m3], {}, MON)).toBe("2026-11-10"); // 2 + 2, then 2
+    expect(finishDay([m1, m2, m3], {}, SAT)).toBe("2026-11-16"); // one Medium a day: Saturday, Sunday, Monday
+    expect(finishDay([hard, easy], {}, MON)).toBe(MON); // 3 + 1
+    expect(finishDay([hard, easy], {}, SAT)).toBe("2026-11-15"); // 3, then 1
+  });
+
+  it("counts what is solved today against today's points, and moves as problems are solved", () => {
+    expect(finishDay([m1, m2, m3], { [m1.slug]: MON, [m2.slug]: MON }, MON)).toBe("2026-11-10");
+    expect(finishDay([m1, m2, m3], { [m1.slug]: "before" }, MON)).toBe(MON);
+  });
+
+  it("is null once every problem is solved", () => {
+    expect(finishDay([m1], { [m1.slug]: "before" }, MON)).toBeNull();
+  });
+
+  it("matches solving every pick Today shows, day after day", () => {
+    let s = seeded();
+    let day = MON;
+    for (;;) {
+      s = todayPicks(s, day).reduce((t, p) => setSolved(t, p.slug, true, day), s);
+      if (NC75.every((p) => s.solved[p.slug])) break;
+      day = addDays(day, 1);
+    }
+    expect(finishDay(NC75, seeded().solved, MON)).toBe(day);
   });
 });
 

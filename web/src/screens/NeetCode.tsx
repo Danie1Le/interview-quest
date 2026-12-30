@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { useToday } from "../hooks/useToday";
 import { dayOf } from "../logic/dates";
-import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../logic/neetcode";
+import { currentList, finishDay, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../logic/neetcode";
 import {
   canShaky,
   groupByCategory,
@@ -13,7 +13,7 @@ import {
   solvedCount,
   unmarked,
 } from "../logic/neetcode-list";
-import { plural } from "../logic/today";
+import { formatDate, plural } from "../logic/today";
 import { LISTS, type Problem } from "../data/neetcode";
 import { ShakyButton } from "../components/ShakyButton";
 import { ProblemRow } from "../components/ProblemRow";
@@ -107,6 +107,10 @@ export function NeetCode() {
   const reviews = reviewQueue(state, today);
   const groups = groupByCategory(list, state);
   const solved = solvedCount(list, state);
+  const finishes = LISTS.flatMap((l) => {
+    const day = finishDay(l.problems, state.solved, today);
+    return day ? [`${l.name} around ${formatDate(day)}`] : [];
+  });
 
   // After unticking a Today row removes it, keep keyboard focus: next row, else the Today heading.
   useEffect(() => {
@@ -168,6 +172,11 @@ export function NeetCode() {
           </button>
         ))}
       </div>
+      {finishes.length > 0 && (
+        <p className="mt-3 mb-0 text-[13px] text-muted tabular-nums">
+          Estimate if you solve each day's problems: {finishes.join(", ")}.
+        </p>
+      )}
 
       <div className="mt-8 rounded-panel bg-surface p-6">
         <h2 ref={todayHeading} tabIndex={-1} className="text-[22px] leading-[1.3] font-medium outline-none">
