@@ -25,6 +25,7 @@ import {
 import { downloadBlob } from "../download";
 import { STEPS } from "../content/videos";
 import { useTheme, type Theme } from "../theme";
+import { StepBrief } from "./whiteboard/StepBrief";
 import {
   COLORS,
   FONT_SIZE,
@@ -522,7 +523,8 @@ export function Whiteboard({ id }: { id: string }) {
   // Only a drag in progress gives a non-zero offset.
   const moving = (s: Shape) => (offset[0] !== 0 || offset[1] !== 0) && live.includes(s.id);
   const cursor = tool === "select" ? undefined : tool === "hand" ? "grab" : tool === "text" ? "text" : "crosshair";
-  const title = id === FREE_BOARD ? "Whiteboard" : (STEPS.find((s) => s.id === id)?.title ?? id);
+  const step = STEPS.find((s) => s.id === id); // the free Board has none
+  const title = id === FREE_BOARD ? "Whiteboard" : (step?.title ?? id);
 
   return (
     <section aria-labelledby="wb-h1" className="flex flex-1 flex-col">
@@ -534,6 +536,7 @@ export function Whiteboard({ id }: { id: string }) {
           {saved ? "Saved in this browser" : "Not saved: this board is only in this tab."}
         </p>
       </div>
+      {step && <StepBrief step={step} />}
 
       <div className="relative min-h-[360px] flex-1 overflow-hidden rounded-panel border border-border bg-ground">
         <div
