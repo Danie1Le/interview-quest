@@ -15,6 +15,7 @@ import {
 } from "../logic/backup";
 import { CORRUPT_PREFIX } from "../logic/state";
 import { dayOf } from "../logic/dates";
+import { CAN_BE_CLEARED } from "../logic/keepData";
 import { formatDay } from "../logic/today";
 import { setStart } from "../logic/videoPlan";
 import { downloadText } from "../download";
@@ -26,8 +27,9 @@ type Pending = { kind: "import"; result: Extract<ImportResult, { ok: true }>; na
 /** Text button for destructive actions: Reset progress, Delete my synced data. */
 const dangerLink = "inline-flex h-10 cursor-pointer items-center border-0 bg-transparent px-2 font-medium text-danger underline";
 
-/** Sign in with Google, or the signed-in email, sync status, Sign out and Delete (spec 4.8). Hidden where Sync is not available. */
-function SyncPanel() {
+/** Sign in with Google, or the signed-in email, sync status, Sign out and Delete (spec 4.8). Hidden where Sync is not available.
+ * No sign-in while storage is unavailable: it leaves the page, and the progress is only on the page. */
+function SyncPanel({ storageOk }: { storageOk: boolean }) {
   const sync = useSync();
   const [confirming, setConfirming] = useState(false);
   const [note, setNote] = useState("");
@@ -48,7 +50,11 @@ function SyncPanel() {
       <h2 id="sync-h2" className="m-0 text-[18px] font-semibold">
         Sync
       </h2>
-      {view.email === null ? (
+      {view.email === null && !storageOk ? (
+        <p className="mt-2 mb-0 text-[13px] text-muted">
+          You can't sign in while storage is unavailable: it would lose the progress on this page.
+        </p>
+      ) : view.email === null ? (
         <>
           <p className="mt-2 mb-0 text-[13px] text-muted">
             Sign in to keep your progress in step across your devices. Your email and a copy of your progress are then
@@ -105,6 +111,15 @@ function SyncPanel() {
       )}
     </section>
   );
+}
+
+/** Where the progress is kept and, signed out, what can happen to it and how to keep a copy (spec 4.6). */
+function WhereKept({ storageOk }: { storageOk: boolean }) {
+  const view = useSync()?.view; // undefined where Sync is not available
+  if (view && view.email !== null) return "Your progress lives in this browser and syncs across your devices.";
+  if (!storageOk) return "Storage is unavailable, so progress will not be saved. Export it below before closing.";
+  if (view?.restoring) return "Your progress lives in this browser."; // probably signed in: no warning until that is known
+  return `Your progress lives only in this browser. ${CAN_BE_CLEARED} To keep a copy, ${view ? "sign in to Sync" : "export it"} below.`;
 }
 
 export function Backup() {
@@ -195,11 +210,11 @@ export function Backup() {
         Backup
       </h1>
       <p className="mt-3 mb-0">
-        {signedIn ? "Your progress lives in this browser and syncs across your devices." : "Your progress lives only in this browser."}
+        <WhereKept storageOk={storageOk} />
       </p>
       <p className="mt-1 text-[13px] text-muted tabular-nums">Last backup: {state.lastExport ?? "Never"}</p>
 
-      <SyncPanel />
+      <SyncPanel storageOk={storageOk} />
 
       <form
         className="mt-6"
