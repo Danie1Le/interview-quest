@@ -126,7 +126,7 @@ export function TopBar({ route }: { route: Route }) {
                 rel="noopener noreferrer"
                 className={IDLE_LINK}
               >
-                Feedback
+                Feedback<span className="sr-only"> (opens in a new tab)</span>
               </a>
             </li>
           </ul>
