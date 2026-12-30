@@ -107,7 +107,7 @@ Global a11y rules:
 - Visible focus ring on every control: 2 px solid `--accent`, 2 px offset.
 - Text contrast at least 4.5:1 and meaningful non-text contrast at least 3:1 in light and dark (section 10.1).
 - Show/hide uses `aria-expanded` on the button and moves no focus.
-- Outbound links (`neetcode.io`, primer) open in a new tab with `rel="noopener noreferrer"`.
+- Outbound links (`neetcode.io`, primer) open in a new tab with `rel="noopener noreferrer"`, and their accessible name ends in "(opens in a new tab)".
 - `prefers-reduced-motion: reduce` turns off all transitions.
 - The app re-renders when the local date changes while open (check once a minute).
 
@@ -484,7 +484,7 @@ Sunday is not special: due cards show on Sunday too. Warm-up is optional every d
 
 ### 6.3 Streak
 
-An **active day** has at least one Step ticked that day (`videos[*]`), one Lesson finished that day (`lessons[*].done`) or at least one NeetCode problem solved that day (`solved[*]`, ignoring `"before"`). Warm-up answers and Shaky reviews do not count.
+An **active day** has at least one Step ticked that day (`videos[*]`), one Lesson finished that day (`lessons[*].done`), one NeetCode problem solved that day (`solved[*]`, ignoring `"before"`) or one Shaky problem reviewed that day (`reviews[*].date`). Warm-up answers do not count.
 
 ```
 streak(state, today):
@@ -506,7 +506,7 @@ streak(state, today):
   - Thu 11-12 A, Fri 11-13 empty, Sat 11-14 A, today Sat → **1**.
   - Nothing ever → **0**.
 
-**Gap filled:** v1 also counted Shaky reviews and timer minutes. #14 names only Lessons and solves, so reviews do not count in v2.
+**Changed (#29):** #14 named only Lessons and solves. Shaky reviews count too, as in v1, including those saved before the change. v1's timer minutes do not.
 
 ### 6.4 NeetCode daily pick
 
@@ -592,12 +592,12 @@ A Start date on a Sunday: Step 1 is due the next Monday, and nothing is due befo
 
 ```
 needsBackupReminder(state, today):
-  since = state.lastExport ?? min(activeDays(state) ∪ { r.date for r in state.reviews })   # activeDays as in 6.3
+  since = state.lastExport ?? min(activeDays(state))   # activeDays as in 6.3
   if since is none: false
   else daysBetween(since, today) >= (state.lastExport ? 8 : 7)
 ```
 
-Hidden for the rest of the day after **Not today**. The minimum is over both sets together: whichever dated thing is oldest wins, whether a Step tick, a Lesson finish, a NeetCode solve or a Shaky review. Example: last export Mon 11-09 → shows from Tue 11-17. Never exported, first solve 11-09 → shows from Mon 11-16. Never exported, solve 11-09 and a Shaky review dated 11-05 (the oldest dated thing) → `since` = 11-05, shows from Thu 11-12.
+Hidden for the rest of the day after **Not today**. Whichever dated thing is oldest wins, whether a Step tick, a Lesson finish, a NeetCode solve or a Shaky review. Example: last export Mon 11-09 → shows from Tue 11-17. Never exported, first solve 11-09 → shows from Mon 11-16. Never exported, solve 11-09 and a Shaky review dated 11-05 (the oldest dated thing) → `since` = 11-05, shows from Thu 11-12.
 
 ## 7. Data model
 
@@ -936,7 +936,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 - [ ] Missed questions appear in the Warm-up the next day; Got it twice retires them; max 5 per day.
 - [ ] Warm-up can be skipped; skipped questions stay due.
 - [ ] NeetCode picks match the v1 rule (budget 4 weekdays, 3 weekends) and up to 3 Shaky reviews show.
-- [ ] Streak counts Lesson or solve days and survives an empty Sunday.
+- [ ] Streak counts Step, Lesson, solve or Shaky review days and survives an empty Sunday.
 - [ ] Export downloads a v2 file; Import accepts v2 and v1 files and rejects junk with "Nothing changed".
 - [ ] Corrupt `interview-quest-v2` data is copied to a `-corrupt-` key and the user is told; one bad entry does not discard the rest.
 - [ ] Import and Reset first keep a safety copy (newest 3 kept).

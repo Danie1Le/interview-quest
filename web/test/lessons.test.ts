@@ -120,16 +120,16 @@ describe("valid fixtures", () => {
     expect(d.svg).not.toContain("<?xml");
   });
 
-  it("outbound links in Markdown open in a new tab", async () => {
+  it("outbound links in Markdown open in a new tab and say so", async () => {
     const text = fixture("valid-concept.md")
       .replace("Clients talk to one address.", "Clients talk to [one address](https://example.com/a).")
       .replace("using health checks.", "using [health checks](https://example.com/b).");
     const r = await lint({ name: LB, text });
     expect(r.lessons[0].sections[0].html).toContain(
-      '<a target="_blank" rel="noopener noreferrer" href="https://example.com/a">one address</a>',
+      '<a target="_blank" rel="noopener noreferrer" href="https://example.com/a">one address<span class="sr-only"> (opens in a new tab)</span></a>',
     );
     expect(r.lessons[0].recall[0].a).toContain(
-      '<a target="_blank" rel="noopener noreferrer" href="https://example.com/b">health checks</a>',
+      '<a target="_blank" rel="noopener noreferrer" href="https://example.com/b">health checks<span class="sr-only"> (opens in a new tab)</span></a>',
     );
   });
 });

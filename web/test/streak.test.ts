@@ -25,11 +25,19 @@ describe("activeDays (spec 6.3)", () => {
     expect(streak(s, "2026-11-16")).toBe(3);
   });
 
-  it("ignores Warm-up answers and Shaky reviews", () => {
+  it("counts Shaky reviews, so a day of review alone keeps the streak", () => {
+    const s = state({
+      solved: { "is-anagram": "2026-11-09", "binary-search": "2026-11-11" },
+      reviews: [{ slug: "two-integer-sum", date: "2026-11-10" }],
+    });
+    expect([...activeDays(s)].sort()).toEqual(["2026-11-09", "2026-11-10", "2026-11-11"]);
+    expect(streak(s, "2026-11-11")).toBe(3);
+  });
+
+  it("ignores Warm-up answers and the Shaky flag itself", () => {
     const s = state({
       recall: { "a#q": { box: 1, due: "2026-11-13", seen: "2026-11-10" } },
       shaky: { "is-anagram": true },
-      reviews: [{ slug: "is-anagram", date: "2026-11-10" }],
     });
     expect(activeDays(s).size).toBe(0);
     expect(streak(s, "2026-11-10")).toBe(0);

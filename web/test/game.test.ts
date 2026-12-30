@@ -313,6 +313,11 @@ describe("longestStreak (rule 6.3 over all time)", () => {
     expect(longestStreak(activeOn("2026-11-12", "2026-11-14"))).toBe(1);
   });
 
+  it("counts a day of Shaky reviews alone", () => {
+    const s = { ...activeOn("2026-11-10", "2026-11-12"), reviews: [{ slug: PROBLEMS[0].slug, date: "2026-11-11" }] };
+    expect(longestStreak(s)).toBe(3);
+  });
+
   it("never below the current streak", () => {
     const s = activeOn("2026-11-12", "2026-11-13", "2026-11-14", "2026-11-16");
     expect(longestStreak(s)).toBe(streak(s, "2026-11-16"));
