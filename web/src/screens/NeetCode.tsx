@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useAppState, useStore } from "../StateProvider";
+import { useToday } from "../hooks/useToday";
 import { dayOf } from "../logic/dates";
 import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../logic/neetcode";
 import {
@@ -97,6 +98,8 @@ function ImportSolved() {
 export function NeetCode() {
   const { state } = useAppState();
   const store = useStore();
+  // The hook re-renders an idle tab; reading the clock here keeps a tick made just after midnight in Today.
+  useToday();
   const today = dayOf(new Date());
   const list = currentList(state);
   const todayHeading = useRef<HTMLHeadingElement>(null);
@@ -115,9 +118,10 @@ export function NeetCode() {
     (id ? document.getElementById(id) : null) ?? todayHeading.current?.focus();
   }, [picks.length]);
 
+  // Writes read the clock at click time: `today` can trail midnight by up to a minute.
   // A review row and its button are gone after the click; keep keyboard focus on the Today heading.
   const review = (mark: typeof markReviewed, slug: string) => {
-    store.update((s) => mark(s, slug, today));
+    store.update((s) => mark(s, slug, dayOf(new Date())));
     todayHeading.current?.focus();
   };
 
@@ -134,7 +138,7 @@ export function NeetCode() {
           const next = picks[picks.findIndex((x) => x.slug === p.slug) + 1];
           focusNext.current = next ? `today-${next.slug}` : "";
         }
-        store.update((s) => setSolved(s, p.slug, v, today));
+        store.update((s) => setSolved(s, p.slug, v, dayOf(new Date())));
       }}
       onShaky={(v) => store.update((s) => setShaky(s, p.slug, v))}
     />
