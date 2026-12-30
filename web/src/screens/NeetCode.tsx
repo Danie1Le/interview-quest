@@ -98,9 +98,7 @@ function ImportSolved() {
 export function NeetCode() {
   const { state } = useAppState();
   const store = useStore();
-  // The hook re-renders an idle tab; reading the clock here keeps a tick made just after midnight in Today.
-  useToday();
-  const today = dayOf(new Date());
+  const today = useToday();
   const list = currentList(state);
   const todayHeading = useRef<HTMLHeadingElement>(null);
   const focusNext = useRef<string | null>(null);
@@ -118,7 +116,6 @@ export function NeetCode() {
     (id ? document.getElementById(id) : null) ?? todayHeading.current?.focus();
   }, [picks.length]);
 
-  // Writes read the clock at click time: `today` can trail midnight by up to a minute.
   // A review row and its button are gone after the click; keep keyboard focus on the Today heading.
   const review = (mark: typeof markReviewed, slug: string) => {
     store.update((s) => mark(s, slug, dayOf(new Date())));

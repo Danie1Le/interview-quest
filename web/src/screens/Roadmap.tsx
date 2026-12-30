@@ -7,6 +7,7 @@ import { MapNode } from "../components/MapNode";
 import { CheckIcon } from "../components/icons";
 import { useToday } from "../hooks/useToday";
 import { useAppState, useStore } from "../StateProvider";
+import { dayOf } from "../logic/dates";
 import { bossLead, formatDay, roadmapSubline } from "../logic/today";
 import { mainLink, otherLinks, tick, untick } from "../logic/videoPlan";
 import { href } from "../router";
@@ -268,7 +269,7 @@ export function Roadmap() {
     rowRef.current?.scrollIntoView({ block: "nearest", behavior: "auto" });
   }, []);
 
-  const onTick = (n: StepNode, done: boolean) => store.update((s) => (done ? tick(s, n.id, today) : untick(s, n.id)));
+  const onTick = (n: StepNode, done: boolean) => store.update((s) => (done ? tick(s, n.id, dayOf(new Date())) : untick(s, n.id)));
 
   return (
     <section aria-labelledby="roadmap-h1">

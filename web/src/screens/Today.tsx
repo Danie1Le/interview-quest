@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useAppState, useStore } from "../StateProvider";
 import { lessons } from "../content/lessons";
+import { dayOf } from "../logic/dates";
 import { needsBackupReminder } from "../logic/reminder";
 import { REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
 import { formatDay, isFirstRun, subline, warmupView } from "../logic/today";
@@ -104,7 +105,7 @@ export function Today() {
   const focusH1 = () => setTimeout(() => h1Ref.current?.focus(), 0);
 
   const doExport = () => {
-    const file = store.exportNow(today);
+    const file = store.exportNow(dayOf(new Date()));
     downloadText(file.filename, file.text);
     setStatus(`Exported ${file.filename}.`);
     focusH1();
