@@ -10,6 +10,6 @@ import type { StateV2 } from "./state";
  */
 export function needsBackupReminder(state: StateV2, today: Day): boolean {
   if (state.lastExport !== null) return daysBetween(state.lastExport, today) >= 8;
-  const dated = [...activeDays(state), ...state.reviews.map((r) => r.date)].sort();
+  const dated = [...activeDays(state)].sort();
   return dated.length > 0 && daysBetween(dated[0], today) >= 7;
 }

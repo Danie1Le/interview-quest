@@ -61,7 +61,7 @@ One day's study: the Warm-up, today's NeetCode problems (about 60 minutes) and o
 _Avoid_: Day, sitting, block
 
 **Streak**:
-The number of consecutive days with at least one ticked Step, finished Lesson or solved NeetCode problem, where a Sunday without study does not break the run.
+The number of consecutive days with at least one ticked Step, finished Lesson, solved NeetCode problem or reviewed Shaky problem, where a Sunday without study does not break the run.
 _Avoid_: Chain, run
 
 **Pace**:

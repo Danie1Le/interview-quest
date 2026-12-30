@@ -9,6 +9,7 @@ import { Roadmap } from "./screens/Roadmap";
 import { NeetCode } from "./screens/NeetCode";
 import { Backup } from "./screens/Backup";
 import { Whiteboard } from "./screens/Whiteboard";
+import { GOATCOUNTER_CODE } from "./logic/counter";
 import { isHostedCopy } from "./logic/hosted";
 import { syncShown } from "./syncSession";
 
@@ -43,9 +44,10 @@ export function App() {
       </main>
       {isHostedCopy(window.location) && (
         <footer className="mt-16 text-center text-[12px] text-muted">
+          {GOATCOUNTER_CODE && "Counts anonymous visits with GoatCounter. "}
           {syncShown()
-            ? "Counts anonymous visits with GoatCounter. Progress stays in this browser unless you sign in to sync; then your email and progress are stored with Supabase."
-            : "Counts anonymous visits with GoatCounter. Your progress never leaves this browser."}
+            ? "Progress stays in this browser unless you sign in to sync; then your email and progress are stored with Supabase."
+            : "Your progress never leaves this browser."}
         </footer>
       )}
       {!board && <BackToTop />}

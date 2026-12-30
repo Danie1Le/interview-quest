@@ -192,7 +192,7 @@ export function NeetCode() {
                     href={p.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`Open ${p.name} on neetcode.io`}
+                    aria-label={`Open ${p.name} on neetcode.io (opens in a new tab)`}
                     className="rounded-sm text-text underline underline-offset-2"
                   >
                     Open

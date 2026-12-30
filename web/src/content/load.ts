@@ -83,14 +83,16 @@ const HEADINGS: Record<LessonKind, readonly (readonly [string, BodySectionKey])[
   mock: [["Model answer", "answer"]],
 };
 
-// Outbound links open in a new tab (spec section 4, global a11y rules).
+// Outbound links open in a new tab and say so (spec section 4, global a11y rules).
 const md = new Marked({
   gfm: true,
   renderer: {
     link(token) {
       const html = Renderer.prototype.link.call(this, token);
       return /^https?:\/\//i.test(token.href)
-        ? html.replace(/^<a /, '<a target="_blank" rel="noopener noreferrer" ')
+        ? html
+            .replace(/^<a /, '<a target="_blank" rel="noopener noreferrer" ')
+            .replace(/<\/a>$/, '<span class="sr-only"> (opens in a new tab)</span></a>')
         : html;
     },
   },
