@@ -133,7 +133,7 @@ Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest sta
 
 States:
 
-- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1: "Progress is saved in this browser only. Export it from Backup."
+- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. Export it from Backup."
 - **Next Step**: the first unticked Step, in order, even when it was due on an earlier date (catch-up). Past Steps are ticked by the learner.
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
@@ -599,6 +599,8 @@ needsBackupReminder(state, today):
 
 Hidden for the rest of the day after **Not today**. Whichever dated thing is oldest wins, whether a Step tick, a Lesson finish, a NeetCode solve or a Shaky review. Example: last export Mon 11-09 → shows from Tue 11-17. Never exported, first solve 11-09 → shows from Mon 11-16. Never exported, solve 11-09 and a Shaky review dated 11-05 (the oldest dated thing) → `since` = 11-05, shows from Thu 11-12.
 
+Hidden while signed in to Sync (section 4.8), because Sync keeps a stored copy. It still shows after a Sync error or when there is too much data to sync, retries included, until a sync succeeds. A first sync that has not finished counts as working. On page load, a browser that was signed in last time hides this and the first-run note until the sign-in is restored or found to be gone, for 5 s at most.
+
 ## 7. Data model
 
 ### 7.1 Types
@@ -641,7 +643,7 @@ interface StateV2 {
 
 **Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times.
 
-Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
+Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-signed-in` (set while signed in to Sync), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
 
 **Video plan fields.** The Start date is set to today the first time the app opens and stays until the learner edits it on Backup. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with the Start date set to today and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
 

@@ -53,6 +53,8 @@ export interface SyncEnv {
 
 export interface SyncEngine {
   status(): SyncStatus;
+  /** True from a failed or too big sync until one succeeds, so also while it retries or is offline. False before the first result. */
+  failing(): boolean;
   subscribe(fn: () => void): () => void;
   /** Pull, merge, save and push now (Retry, focus, back online). */
   sync(): void;
@@ -68,6 +70,7 @@ export interface SyncEngine {
  */
 export function startSync(store: Store, client: SyncClient, env: SyncEnv): SyncEngine {
   let status: SyncStatus = "syncing";
+  let failing = false;
   let stopped = false;
   let running = false;
   let again = false;
@@ -79,6 +82,8 @@ export function startSync(store: Store, client: SyncClient, env: SyncEnv): SyncE
   const show = (next: SyncStatus) => {
     if (stopped || next === status) return;
     status = next;
+    if (next === "error" || next === "tooBig") failing = true;
+    if (next === "synced") failing = false;
     subs.forEach((fn) => fn());
   };
 
@@ -147,6 +152,7 @@ export function startSync(store: Store, client: SyncClient, env: SyncEnv): SyncE
 
   return {
     status: () => status,
+    failing: () => failing,
     subscribe(fn) {
       subs.add(fn);
       return () => void subs.delete(fn);
