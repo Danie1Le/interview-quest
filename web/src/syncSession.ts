@@ -85,7 +85,7 @@ export function createSession(store: Store): SyncSession {
     const id = session?.user.id ?? null;
     if (id) writeKey(store.storage, SIGNED_IN_KEY, "1");
     else removeKey(store.storage, SIGNED_IN_KEY);
-    if (id === userId) return show({ restoring: false }); // a token refresh, or no sign-in to restore
+    if (id && id === userId) return show({ restoring: false }); // a token refresh
     stopEngine();
     userId = id;
     if (!session || !id) return show({ email: null, status: null, restoring: false });
@@ -146,7 +146,9 @@ export function createSession(store: Store): SyncSession {
       show({ error: null });
       stopEngine();
       const sb = await ready;
-      if (!(await leave(sb))) await resume(sb, "Could not sign out. Try again.");
+      if (await leave(sb)) return;
+      await resume(sb, "Could not sign out. Try again.");
+      if (!userId) show({ error: null }); // the sign-in was removed all the same
     },
     retry: () => engine?.sync(),
     async deleteData() {

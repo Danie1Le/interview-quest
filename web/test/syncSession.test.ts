@@ -2,7 +2,7 @@
 // Restoring a sign-in on page load: known at once from this browser's own marker, and never left hanging.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "../src/logic/store";
-import { RESTORE_MS, SIGNED_IN_KEY } from "../src/syncSession";
+import { RESTORE_MS, SIGNED_IN_KEY, type SyncSession } from "../src/syncSession";
 import { FakeStorage } from "./fakeStorage";
 
 type Session = { user: { id: string; email: string } } | null;
@@ -10,6 +10,8 @@ type Session = { user: { id: string; email: string } } | null;
 const auth = vi.hoisted(() => ({
   ready: async () => {},
   emit: (_session: unknown) => {},
+  /** The sign-in left in storage after a sign-out that reports an error. */
+  left: null as unknown,
 }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: () => ({
@@ -21,6 +23,8 @@ vi.mock("@supabase/supabase-js", () => ({
       onAuthStateChange: (fn: (event: string, session: unknown) => void) => {
         auth.emit = (session) => fn("", session);
       },
+      signOut: async () => ({ error: new Error("offline") }),
+      getSession: async () => ({ data: { session: auth.left } }),
     },
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
@@ -32,12 +36,14 @@ vi.mock("@supabase/supabase-js", () => ({
 const LEARNER: Session = { user: { id: "u1", email: "learner@example.com" } };
 
 let st: FakeStorage;
+let sync: SyncSession;
 
 /** Load the page: a fresh copy of the module over the same storage. Returns a reader of what Sync shows. */
 async function load() {
   vi.resetModules();
   const mod = await import("../src/syncSession");
   const session = mod.createSession(createStore(st));
+  sync = session;
   return () => session.getView();
 }
 /** Let the client load and its reports arrive. */
@@ -103,5 +109,26 @@ describe("restoring a sign-in", () => {
     expect(view().restoring).toBe(true);
     await vi.advanceTimersByTimeAsync(1);
     expect(view().restoring).toBe(false);
+  });
+});
+
+describe("a sign-out that reports an error", () => {
+  const signOut = async (left: Session) => {
+    auth.left = left;
+    const view = await load();
+    await settle();
+    await emit(LEARNER);
+    void sync.signOut();
+    await settle();
+    return view();
+  };
+
+  it("shows signed out when the sign-in was removed all the same", async () => {
+    expect(await signOut(null)).toMatchObject({ email: null, status: null, error: null });
+    expect(st.getItem(SIGNED_IN_KEY)).toBeNull();
+  });
+
+  it("keeps syncing and says so when the sign-in is still there", async () => {
+    expect(await signOut(LEARNER)).toMatchObject({ email: "learner@example.com", status: "synced", error: "Could not sign out. Try again." });
   });
 });
