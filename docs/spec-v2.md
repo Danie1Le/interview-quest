@@ -172,7 +172,7 @@ Rules:
 - Finish lesson is disabled until every Recall check question has a mark. Next to it: "Mark all N questions to finish (k left)". For `mock`, it is always enabled.
 - Finish applies rule 6.1, then goes to Today and shows a short status message "Lesson N done." in an `aria-live="polite"` region.
 - Reading position: when a section heading scrolls above 40% of the viewport, set `lessons[id].at` to that section key if it is further than the stored one. Save at most once a second.
-- `#/lesson/<id>/recall` (the link on Today after a watched Step) opens the Lesson at its Recall check, with focus on that heading, instead of the saved position.
+- `#/lesson/<id>/recall` (the link on Today after a watched Step) opens the Lesson at its Recall check, with focus on that heading, instead of the saved position. That visit never changes the saved position, even if the learner reads other sections: the position is where reading from the start got to, and opening the Lesson the normal way tracks it as before. Marks still save.
 - Marks are saved in `lessons[id].marks` as they happen, so a half-done Recall check survives a reload.
 - Any Lesson opens from System Design (soft lock). Opening a Lesson ahead of the next one is allowed and changes nothing until marks or Finish.
 - **Re-reading a done Lesson**: everything is shown. Recall check works for practice but writes nothing to storage. Finish lesson is replaced by "Done on <date>".

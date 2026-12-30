@@ -99,3 +99,64 @@ it("the link opens the Lesson at its Recall check, with the focus there", async 
   expect(host.querySelector("h1")?.textContent).toBe(lessonById("interview-approach")!.title);
   await vi.waitFor(() => expect(document.activeElement?.textContent).toBe("Recall check"));
 });
+
+describe("the reading position", () => {
+  const ID = "interview-approach"; // the first Lesson, so the next one: its position is tracked
+  const progress = () => store.getSnapshot().state.lessons[ID];
+  let down = false;
+
+  // jsdom has no layout: a jump or scroll puts every heading above the fold, the top of the page puts them below it.
+  beforeEach(() => {
+    down = false;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ top: down ? 0 : 5000 }) as DOMRect);
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => scroll(true));
+    vi.spyOn(window, "scrollTo").mockImplementation(() => scroll(false));
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const scroll = (to: boolean) => {
+    down = to;
+    window.dispatchEvent(new Event("scroll"));
+  };
+  /** Let the jump, the scroll measurement and its save run. */
+  const settle = () => act(() => new Promise<void>((done) => setTimeout(done, 200)));
+  const visit = async (hash: string) => {
+    await act(async () => {
+      history.replaceState(null, "", hash);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    await settle();
+  };
+  const click = (label: string) => act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === label)!.click());
+
+  it("is not saved by opening an unread Lesson at its Recall check, but marks are", async () => {
+    history.replaceState(null, "", `#/lesson/${ID}/recall`);
+    mount(App);
+    await settle();
+    expect(down).toBe(true); // it did jump
+    expect(progress()).toBeUndefined();
+    click("Show answer");
+    click("Got it");
+    await settle();
+    expect(progress()).toEqual({ marks: { [lessonById(ID)!.recall[0].id]: "got" } });
+  });
+
+  it("of a half-read Lesson stays where it was", async () => {
+    store.update((s) => ({ ...s, lessons: { [ID]: { at: "picture" } } }));
+    history.replaceState(null, "", `#/lesson/${ID}/recall`);
+    mount(App);
+    await settle();
+    expect(progress()).toEqual({ at: "picture" });
+  });
+
+  it("is tracked again from the start once the Lesson is opened the normal way", async () => {
+    history.replaceState(null, "", `#/lesson/${ID}/recall`);
+    mount(App);
+    await settle();
+    await visit(`#/lesson/${ID}`);
+    expect(progress()).toBeUndefined();
+    act(() => scroll(true));
+    await settle();
+    expect(progress()?.at).toBeDefined();
+  });
+});

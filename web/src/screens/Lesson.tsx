@@ -22,8 +22,8 @@ const SAVE_EVERY_MS = 1000;
 /** `recall`: open at the Recall check (the link on Today after a Step). */
 export function Lesson({ id, recall }: { id: string; recall?: boolean }) {
   const lesson = lessonById(id);
-  // key: a different Lesson starts with fresh reveals, practice marks and scroll tracking.
-  return lesson ? <LessonPage key={lesson.id} lesson={lesson} recall={recall} /> : <NotWritten id={id} />;
+  // key: a different Lesson, or the same one at its other address, starts with fresh reveals, practice marks and scroll tracking.
+  return lesson ? <LessonPage key={`${lesson.id}${recall ? "/recall" : ""}`} lesson={lesson} recall={recall} /> : <NotWritten id={id} />;
 }
 
 function NotWritten({ id }: { id: string }) {
@@ -50,9 +50,10 @@ function NotWritten({ id }: { id: string }) {
 
 /**
  * Tracks the section being read (for the strip) and saves the furthest one reached
- * as `lessons[id].at`, at most once a second (spec 4.2 "Reading position").
+ * as `lessons[id].at`, at most once a second (spec 4.2 "Reading position"). Opened at its Recall check
+ * (`recall`), the Lesson was not read up to there, so that visit saves no position.
  */
-function useReadingPosition(lesson: LessonData, sections: readonly SectionRef[]): number {
+function useReadingPosition(lesson: LessonData, sections: readonly SectionRef[], recall: boolean): number {
   const store = useStore();
   const [current, setCurrent] = useState(0);
 
@@ -91,7 +92,7 @@ function useReadingPosition(lesson: LessonData, sections: readonly SectionRef[])
   };
 
   // Also runs when tracking starts (first mark on a Lesson ahead), to save what was already read.
-  const track = tracksPosition(useAppState().state, lesson, lessons);
+  const track = tracksPosition(useAppState().state, lesson, lessons) && !recall;
   useEffect(() => {
     reached.current = Math.max(reached.current, current);
     if (!track || timer.current !== undefined) return; // a scheduled save will use `reached`
@@ -117,7 +118,7 @@ function LessonPage({ lesson, recall }: { lesson: LessonData; recall?: boolean }
   const store = useStore();
   const { state } = useAppState();
   const sections = useMemo(() => lessonSections(lesson), [lesson]);
-  const current = useReadingPosition(lesson, sections);
+  const current = useReadingPosition(lesson, sections, recall === true);
   const doneOn = state.lessons[lesson.id]?.done;
 
   // Re-reading a done Lesson: the Recall check works for practice but writes nothing.
