@@ -1,5 +1,5 @@
 import { useRef, type MouseEvent } from "react";
-import { useAppState, useStore } from "../../StateProvider";
+import { useAppState } from "../../StateProvider";
 import { lessons } from "../../content/lessons";
 import { dayOf, type Day } from "../../logic/dates";
 import type { Quest, StepNode, Week } from "../../logic/game";
@@ -8,6 +8,7 @@ import { stepWhen } from "../../logic/today";
 import { boardHref, tick } from "../../logic/videoPlan";
 import { href } from "../../router";
 import { PlayIcon } from "../../components/icons";
+import type { WithUndo } from "../../components/Undo";
 import { QuestCard } from "./QuestCard";
 import { KindTag, StepLinks } from "./StepParts";
 import { link, primary, secondary } from "../../components/ui";
@@ -56,24 +57,22 @@ export function StepQuest({
   quest,
   weeks,
   today,
-  onStatus,
+  withUndo,
   onGo,
 }: {
   quest: Quest;
   weeks: Week[];
   today: Day;
-  onStatus: (message: string) => void;
+  withUndo: WithUndo;
   onGo?: (e: MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const store = useStore();
   const { state } = useAppState();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nodes = weeks.flatMap((w) => w.nodes);
   const next = nodes.find((x) => x.here);
 
   const onTick = (n: StepNode) => {
-    store.update((s) => tick(s, n.id, dayOf(new Date())));
-    onStatus(`Step ${n.order} done.`);
+    withUndo("videos", n.id, (s) => tick(s, n.id, dayOf(new Date())), `Step ${n.order} done.`, () => headingRef.current);
     headingRef.current?.focus(); // the button is gone
   };
 

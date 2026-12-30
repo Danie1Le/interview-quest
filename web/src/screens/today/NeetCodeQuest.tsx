@@ -7,6 +7,8 @@ import { canShaky, setShaky, setSolved, solvedCount } from "../../logic/neetcode
 import { DIFFICULTY_NAME, type Problem } from "../../data/neetcode";
 import { CodeIcon } from "../../components/icons";
 import { ShakyButton } from "../../components/ShakyButton";
+import type { WithUndo } from "../../components/Undo";
+import type { StateV2 } from "../../logic/state";
 import { QuestCard } from "./QuestCard";
 import { link, pill, secondary } from "../../components/ui";
 
@@ -34,7 +36,17 @@ function statusText(quest: Quest, listName: string): string {
 const row = "border-t border-border py-2.5 first:border-t-0";
 
 /** NeetCode quest (spec 4.1, rule 6.4): today's picks with Solved checkboxes, then Shaky reviews. */
-export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today: Day; onStatus: (message: string) => void }) {
+export function NeetCodeQuest({
+  quest,
+  today,
+  onStatus,
+  withUndo,
+}: {
+  quest: Quest;
+  today: Day;
+  onStatus: (message: string) => void;
+  withUndo: WithUndo;
+}) {
   const store = useStore();
   const { state } = useAppState();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -72,13 +84,17 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
                 <span className="text-[12px] font-semibold text-xp tabular-nums">+{XP_RULES.solve[p.difficulty]}</span>
                 <label className="inline-flex cursor-pointer items-center gap-1.5 text-[13px]">
                   <input
+                    id={`solved-${p.slug}`}
                     type="checkbox"
                     className="size-4 cursor-pointer accent-[var(--text)]"
                     checked={state.solved[p.slug] !== undefined}
                     aria-label={`Solved: ${p.name}`}
                     onChange={(e) => {
                       const on = e.currentTarget.checked;
-                      store.update((s) => setSolved(s, p.slug, on, dayOf(new Date())));
+                      const change = (s: StateV2) => setSolved(s, p.slug, on, dayOf(new Date()));
+                      if (on) return store.update(change);
+                      const back = () => document.getElementById(`solved-${p.slug}`) ?? headingRef.current;
+                      withUndo("solved", p.slug, change, `${p.name} unticked.`, back);
                     }}
                   />
                   Solved
