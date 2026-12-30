@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "../src/logic/store";
 import { STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { BOARDS_KEY } from "../src/logic/whiteboard";
-import { MAX_SYNC_BYTES, PUSH_DELAY_MS, STATUS_TEXT, startSync, syncSize, type SyncClient } from "../src/logic/syncEngine";
+import { MAX_SYNC_BYTES, PUSH_DELAY_MS, STATUS_TEXT, startSync, syncSize, type SyncClient, type SyncEngine } from "../src/logic/syncEngine";
 import { FakeStorage } from "./fakeStorage";
 
 const STEP = "how-to-prepare";
@@ -296,6 +296,68 @@ describe("sync engine: a push only when it changes the stored copy", () => {
   });
 });
 
+/** Boards of about 0.9 MB as JSON, over 1 MB as Postgres measures them. */
+function bigBoards() {
+  const pen = { id: "p", kind: "pen", points: Array.from({ length: 400 }, (_, i) => [100 + i, 100 + i]) };
+  const shapes = Array.from({ length: 115 }, (_, i) => ({ ...pen, id: `p${i}` }));
+  return Object.fromEntries(Array.from({ length: 2 }, (_, i) => [`b-${i}`, shapes]));
+}
+
+describe("sync engine: failing", () => {
+  /** Each status shown from now on, with whether Sync counted as failing at that moment. */
+  const follow = (engine: SyncEngine) => {
+    const seen: [string, boolean][] = [];
+    engine.subscribe(() => seen.push([engine.status(), engine.failing()]));
+    return seen;
+  };
+
+  it("a first sync that has not finished is not failing", async () => {
+    const { client, start } = setup();
+    client.gate = new Promise(() => {});
+    const engine = start();
+    await settle();
+    expect([engine.status(), engine.failing()]).toEqual(["syncing", false]);
+  });
+
+  it("stays through retries and offline after an error, until a sync succeeds", async () => {
+    const { client, net, start } = setup();
+    client.fail = true;
+    const engine = start();
+    await settle();
+    const seen = follow(engine);
+    engine.sync();
+    await settle();
+    net.online = false;
+    engine.sync();
+    await settle();
+    net.online = true;
+    client.fail = false;
+    engine.sync();
+    await settle();
+    expect(seen).toEqual([
+      ["syncing", true],
+      ["error", true],
+      ["offline", true],
+      ["syncing", true],
+      ["synced", false],
+    ]);
+  });
+
+  it("stays through a retry while there is too much data", async () => {
+    const { st, start } = setup();
+    st.map.set(BOARDS_KEY, JSON.stringify(bigBoards()));
+    const engine = start();
+    await settle();
+    const seen = follow(engine);
+    engine.sync();
+    await settle();
+    expect(seen).toEqual([
+      ["syncing", true],
+      ["tooBig", true],
+    ]);
+  });
+});
+
 describe("sync engine: a copy too big to store", () => {
   it("syncSize measures like Postgres jsonb::text: UTF-8 bytes plus a space after each , and : outside strings", () => {
     const v = { a: [1, 2], "b:,": "x,y é" };
@@ -304,10 +366,7 @@ describe("sync engine: a copy too big to store", () => {
 
   it("is not pushed, and says why", async () => {
     const { st, client, start } = setup();
-    // About 0.9 MB as JSON, over 1 MB as Postgres measures it.
-    const pen = { id: "p", kind: "pen", points: Array.from({ length: 400 }, (_, i) => [100 + i, 100 + i]) };
-    const shapes = Array.from({ length: 115 }, (_, i) => ({ ...pen, id: `p${i}` }));
-    const boards = Object.fromEntries(Array.from({ length: 2 }, (_, i) => [`b-${i}`, shapes]));
+    const boards = bigBoards();
     st.map.set(BOARDS_KEY, JSON.stringify(boards));
     expect(JSON.stringify(boards).length).toBeLessThan(MAX_SYNC_BYTES);
     const engine = start();

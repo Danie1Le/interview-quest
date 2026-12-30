@@ -5,19 +5,18 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createStore } from "../src/logic/store";
 import type { StateV2 } from "../src/logic/state";
-import type { SyncStatus } from "../src/logic/syncEngine";
 import { Today } from "../src/screens/Today";
 import { StateProvider } from "../src/StateProvider";
+import type { SyncView } from "../src/syncSession";
 import { FakeStorage } from "./fakeStorage";
 
-/** `available: false` is a copy without Sync; a null status is signed out. */
-const sync = vi.hoisted(() => ({ available: true, status: null as SyncStatus | null }));
-vi.mock("../src/syncSession", () => ({ useSync: () => (sync.available ? { view: { status: sync.status } } : null) }));
+const sync = vi.hoisted(() => ({ view: null as SyncView | null }));
+vi.mock("../src/syncSession", () => ({ useSync: () => sync.view && { view: sync.view } }));
 vi.mock("../src/office/OfficeScene", () => ({ OfficeScene: () => null }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const NOTE = "Progress is saved in this browser only.";
+const SIGNED_OUT: SyncView = { email: null, status: null, failing: false, restoring: false, error: null };
 
 let host: HTMLDivElement;
 let root: Root;
@@ -35,45 +34,33 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-function open(status: SyncStatus | null, patch: Partial<StateV2> = {}, available = true) {
-  Object.assign(sync, { status, available });
+/** Open Today with this Sync view (null: Sync is not available) and progress. */
+function open(view: Partial<SyncView> | null, patch: Partial<StateV2> = {}) {
+  sync.view = view && { ...SIGNED_OUT, ...view };
   const store = createStore(new FakeStorage());
   store.update((s) => ({ ...s, ...patch }));
   act(() => root.render(createElement(StateProvider, { store, children: createElement(Today) })));
 }
-const reminder = () => host.querySelector('[aria-label="Backup reminder"]');
+const note = () => host.textContent!.includes("Progress is saved in this browser only.");
+const reminder = () => host.querySelector('[aria-label="Backup reminder"]') !== null;
 /** Never exported, first solve 7 days ago: the reminder is due. */
 const DUE = { solved: { "is-anagram": "2026-11-09" } };
 
-describe("the first-run note", () => {
-  it("shows when signed out or without Sync", () => {
-    open(null);
-    expect(host.textContent).toContain(NOTE);
-    open(null, {}, false);
-    expect(host.textContent).toContain(NOTE);
-  });
-
-  it.each<SyncStatus>(["synced", "syncing", "offline", "error", "tooBig"])("is hidden when signed in (%s)", (status) => {
-    open(status);
-    expect(host.textContent).not.toContain(NOTE);
-  });
-});
-
-describe("the backup reminder", () => {
-  it("shows when signed out or without Sync", () => {
-    open(null, DUE);
-    expect(reminder()).not.toBeNull();
-    open(null, DUE, false);
-    expect(reminder()).not.toBeNull();
-  });
-
-  it.each<SyncStatus>(["synced", "syncing", "offline"])("is hidden while Sync works (%s)", (status) => {
-    open(status, DUE);
-    expect(reminder()).toBeNull();
-  });
-
-  it.each<SyncStatus>(["error", "tooBig"])("shows when Sync does not (%s)", (status) => {
-    open(status, DUE);
-    expect(reminder()).not.toBeNull();
+describe("the first-run note and the backup reminder", () => {
+  it.each<[string, Partial<SyncView> | null, boolean, boolean]>([
+    ["Sync not available", null, true, true],
+    ["signed out", {}, true, true],
+    ["restoring a sign-in", { restoring: true }, false, false],
+    ["first sync", { status: "syncing" }, false, false],
+    ["synced", { status: "synced" }, false, false],
+    ["offline", { status: "offline" }, false, false],
+    ["sync error", { status: "error", failing: true }, false, true],
+    ["too much data", { status: "tooBig", failing: true }, false, true],
+    ["retrying after a failure", { status: "syncing", failing: true }, false, true],
+  ])("%s", (_name, view, showsNote, showsReminder) => {
+    open(view);
+    expect(note()).toBe(showsNote);
+    open(view, DUE);
+    expect(reminder()).toBe(showsReminder);
   });
 });

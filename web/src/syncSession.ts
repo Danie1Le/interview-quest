@@ -5,6 +5,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import type { Store } from "./logic/store";
 import { startSync, type SyncClient, type SyncEngine, type SyncStatus } from "./logic/syncEngine";
 import { syncAvailable, withoutSignInParams } from "./logic/hosted";
+import { readKey, removeKey, writeKey } from "./logic/storage";
 import { supabaseAnonKey, supabaseUrl } from "./syncConfig";
 
 export interface SyncView {
@@ -12,6 +13,10 @@ export interface SyncView {
   email: string | null;
   /** Null while signed out. */
   status: SyncStatus | null;
+  /** True from a failed or too big sync until one succeeds, retries included. */
+  failing: boolean;
+  /** True on page load while the sign-in this browser had last time is being restored, for `RESTORE_MS` at most. */
+  restoring: boolean;
   /** The last sign-in or delete failure, for the Backup screen; null when none. */
   error: string | null;
 }
@@ -29,6 +34,10 @@ export interface SyncSession {
 }
 
 const SIGN_IN_FAILED = "Sign-in failed. Try again.";
+
+/** Set while a learner is signed in on this browser, so the next page load knows before the sign-in is restored. */
+export const SIGNED_IN_KEY = "interview-quest-v2-signed-in";
+export const RESTORE_MS = 5000;
 
 /** The `progress` row of one learner; row-level security keeps every other row out of reach. */
 function progressClient(sb: SupabaseClient, userId: string): SyncClient {
@@ -49,8 +58,10 @@ function progressClient(sb: SupabaseClient, userId: string): SyncClient {
   };
 }
 
-function createSession(store: Store): SyncSession {
-  let view: SyncView = { email: null, status: null, error: null };
+/** The Sync session over `store`. Exported for tests; the app calls `startSyncSession`. */
+export function createSession(store: Store): SyncSession {
+  const restoring = readKey(store.storage, SIGNED_IN_KEY) !== null;
+  let view: SyncView = { email: null, status: null, failing: false, restoring, error: null };
   let engine: SyncEngine | null = null;
   let userId: string | null = null;
   const subs = new Set<() => void>();
@@ -58,6 +69,7 @@ function createSession(store: Store): SyncSession {
     view = { ...view, ...patch };
     subs.forEach((fn) => fn());
   };
+  if (restoring) setTimeout(() => show({ restoring: false }), RESTORE_MS);
 
   // A return from Google lands on the bare address (no hash route): open Backup, where the result shows.
   const returned = new URLSearchParams(location.search);
@@ -71,14 +83,16 @@ function createSession(store: Store): SyncSession {
   /** Follow the signed-in learner: one engine per learner, none while signed out. */
   const follow = (sb: SupabaseClient, session: Session | null) => {
     const id = session?.user.id ?? null;
-    if (id === userId) return; // a token refresh: same learner
+    if (id) writeKey(store.storage, SIGNED_IN_KEY, "1");
+    else removeKey(store.storage, SIGNED_IN_KEY);
+    if (id === userId) return show({ restoring: false }); // a token refresh, or no sign-in to restore
     stopEngine();
     userId = id;
-    if (!session || !id) return show({ email: null, status: null });
+    if (!session || !id) return show({ email: null, status: null, restoring: false });
     const e = startSync(store, progressClient(sb, id), { online: () => navigator.onLine, events: window });
-    e.subscribe(() => show({ status: e.status() }));
+    e.subscribe(() => show({ status: e.status(), failing: e.failing() }));
     engine = e;
-    show({ email: session.user.email ?? "", status: e.status(), error: null });
+    show({ email: session.user.email ?? "", status: e.status(), failing: e.failing(), restoring: false, error: null });
   };
 
   const ready = import("@supabase/supabase-js").then(async ({ createClient }) => {
@@ -91,7 +105,7 @@ function createSession(store: Store): SyncSession {
     return sb;
   });
   ready
-    .catch(() => show({ error: "Sync could not start." }))
+    .catch(() => show({ error: "Sync could not start.", restoring: false }))
     // Whatever happened, the code or error leaves the address once read: not kept in history, not retried on reload.
     .finally(() => history.replaceState(history.state, "", withoutSignInParams(location.href)));
 
