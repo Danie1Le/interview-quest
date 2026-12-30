@@ -1,6 +1,6 @@
 import { useRef, type MouseEvent } from "react";
 import { useStore } from "../../StateProvider";
-import type { Day } from "../../logic/dates";
+import { dayOf, type Day } from "../../logic/dates";
 import type { Quest, StepNode, Week } from "../../logic/game";
 import { stepWhen } from "../../logic/today";
 import { boardHref, tick } from "../../logic/videoPlan";
@@ -68,7 +68,7 @@ export function StepQuest({
   const next = nodes.find((x) => x.here);
 
   const onTick = (n: StepNode) => {
-    store.update((s) => tick(s, n.id, today));
+    store.update((s) => tick(s, n.id, dayOf(new Date())));
     onStatus(`Step ${n.order} done.`);
     headingRef.current?.focus(); // the button is gone
   };

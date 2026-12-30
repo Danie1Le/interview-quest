@@ -1,5 +1,5 @@
 import { useReducer } from "react";
-import type { Day } from "../../logic/dates";
+import { dayOf, type Day } from "../../logic/dates";
 import { readKey, writeKey, type StorageLike } from "../../logic/storage";
 
 // Fallback when storage is unavailable: the flag still holds until the page closes.
@@ -14,8 +14,9 @@ export function useDayFlag(storage: StorageLike | null, key: string, today: Day)
   const on = readKey(storage, key) === today || memory.get(key) === today;
   const set = (value: boolean) => {
     if (value) {
-      memory.set(key, today);
-      writeKey(storage, key, today);
+      const day = dayOf(new Date());
+      memory.set(key, day);
+      writeKey(storage, key, day);
     } else {
       memory.delete(key);
       try {

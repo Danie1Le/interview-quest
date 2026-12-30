@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { useAppState, useStore } from "../../StateProvider";
-import type { Day } from "../../logic/dates";
+import { dayOf, type Day } from "../../logic/dates";
 import { XP_RULES, type Quest } from "../../logic/game";
 import { currentList, markReviewed, reviewedNotShaky, reviewQueue, todayPicks } from "../../logic/neetcode";
 import { canShaky, setShaky, setSolved, solvedCount } from "../../logic/neetcode-list";
@@ -44,7 +44,7 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
   const solved = solvedCount(list, state);
 
   const review = (p: Problem, mark: typeof markReviewed, status: string) => {
-    store.update((s) => mark(s, p.slug, today));
+    store.update((s) => mark(s, p.slug, dayOf(new Date())));
     onStatus(status);
     headingRef.current?.focus(); // the row and its button are gone
   };
@@ -78,7 +78,7 @@ export function NeetCodeQuest({ quest, today, onStatus }: { quest: Quest; today:
                     aria-label={`Solved: ${p.name}`}
                     onChange={(e) => {
                       const on = e.currentTarget.checked;
-                      store.update((s) => setSolved(s, p.slug, on, today));
+                      store.update((s) => setSolved(s, p.slug, on, dayOf(new Date())));
                     }}
                   />
                   Solved

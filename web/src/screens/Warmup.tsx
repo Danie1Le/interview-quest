@@ -24,10 +24,7 @@ export function Warmup() {
   const store = useStore();
   const { state } = useAppState();
   // The list is fixed on arrival: answering shrinks `warmupList`, but the session keeps its order.
-  const [session] = useState(() => {
-    const today = dayOf(new Date());
-    return { ...warmupSession(store.getSnapshot().state, lessons, today), today };
-  });
+  const [session] = useState(() => warmupSession(store.getSnapshot().state, lessons, dayOf(new Date())));
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -81,7 +78,7 @@ export function Warmup() {
   }
 
   const mark = (result: Mark) => {
-    store.update((s) => answerWarmup(s, item.key, result, session.today));
+    store.update((s) => answerWarmup(s, item.key, result, dayOf(new Date())));
     setRevealed(false);
     setIndex(index + 1);
   };

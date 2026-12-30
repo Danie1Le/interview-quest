@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { dayOf, type Day } from "../logic/dates";
 
-/** Local date, re-checked once a minute (spec section 4). */
+/**
+ * Local date, read on every render; an idle screen re-renders within a minute of midnight (spec section 4).
+ * For display only: a write reads the clock itself, because the last render can be from before midnight.
+ */
 export function useToday(): Day {
-  const [today, setToday] = useState(() => dayOf(new Date()));
+  const [, setDay] = useState(() => dayOf(new Date()));
   useEffect(() => {
-    const t = setInterval(() => setToday(dayOf(new Date())), 60_000);
+    const t = setInterval(() => setDay(dayOf(new Date())), 60_000);
     return () => clearInterval(t);
   }, []);
-  return today;
+  return dayOf(new Date());
 }
