@@ -2,6 +2,7 @@
 // logic/whiteboard.ts; this file turns pointer and keyboard input into its actions, draws the
 // shapes as SVG in theme-aware colours, and saves the board shortly after each change.
 import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type MouseEvent, type PointerEvent } from "react";
+import type { Store } from "../logic/store";
 import { useStore } from "../StateProvider";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
@@ -47,6 +48,7 @@ import {
   saveWithRebase,
   shapeAt,
   shapesInBox,
+  storedBoard,
   undo,
   type Action,
   type Box,
@@ -235,6 +237,9 @@ async function exportPng(svg: SVGSVGElement, shapes: Shape[], filename: string) 
   }
 }
 
+/** Goes up each time Sync or another tab saved: this Board may have changed. */
+const savesElsewhere = (store: Store) => store.getSnapshot().synced + store.getSnapshot().external;
+
 /** One board, saved under its id. Mount with `key={id}` so each board starts with its own history. */
 export function Whiteboard({ id }: { id: string }) {
   const store = useStore();
@@ -262,26 +267,22 @@ export function Whiteboard({ id }: { id: string }) {
   const act = useCallback((a: Action) => setH((prev) => commit(prev, a)), []);
 
   // Save a moment after the last change, and right away when leaving the board or the page.
-  // `stored` is what storage holds, so undoing back to it needs no save. `seen` is the Sync count
-  // `stored` was read at: a save after a later sync goes on top of the synced copy, never over it.
+  // `stored` is what storage held at the last load or save, so undoing back to it needs no save. A save that
+  // failed leaves it as it was, so a reload keeps the strokes that are only here.
   const latest = useRef({ shapes, dirty: false });
   const stored = useRef(shapes);
-  const synced = useSyncExternalStore(store.subscribe, () => store.getSnapshot().synced);
-  const seen = useRef(synced);
   const flush = useCallback(() => {
     if (!latest.current.dirty) return;
-    latest.current.dirty = false;
     const mine = latest.current.shapes;
-    const stale = seen.current !== store.getSnapshot().synced;
-    seen.current = store.getSnapshot().synced;
-    const r = saveWithRebase(store.storage, id, stored.current, mine, stale, (s) => store.saveBoard(id, s));
-    stored.current = r.shapes;
+    const r = saveWithRebase(store.storage, id, stored.current, mine, (s) => store.saveBoard(id, s));
+    stored.current = r.stored;
+    latest.current = { shapes: r.shapes, dirty: !r.saved };
     setSaved(r.saved);
     if (r.shapes !== mine) setH((prev) => history(rebase(mine, prev.present, r.shapes)));
   }, [store, id]);
   useEffect(() => {
     latest.current = { shapes, dirty: shapes !== stored.current };
-    if (!latest.current.dirty) return;
+    if (!latest.current.dirty) return setSaved(true);
     const t = setTimeout(flush, SAVE_DELAY_MS);
     return () => clearTimeout(t);
   }, [shapes, flush]);
@@ -293,21 +294,25 @@ export function Whiteboard({ id }: { id: string }) {
     };
   }, [flush]);
 
-  // Sync saved a merge: take this Board from storage, with edits not saved yet on top (`rebase`), so a
-  // stale canvas never overwrites another device's drawing. Mid-gesture or mid-text it waits for the
-  // end of it (a save meanwhile rebases the same way, in `flush`). Undo history starts over.
-  const reloadIfSynced = useCallback(() => {
-    if (seen.current === store.getSnapshot().synced) return;
-    seen.current = store.getSnapshot().synced;
-    const theirs = loadBoard(store.storage, id);
-    const base = stored.current;
-    if (JSON.stringify(theirs) === JSON.stringify(base)) return; // this Board did not change
+  // Sync or another tab saved: take this Board from storage, with edits not saved yet on top (`rebase`), so
+  // both drawings are kept. Mid-gesture or mid-text it waits for the end of it (a save meanwhile rebases the
+  // same way, in `flush`). Undo history starts over.
+  const saves = useSyncExternalStore(store.subscribe, () => savesElsewhere(store));
+  const seen = useRef(saves);
+  const reloadIfChanged = useCallback(() => {
+    if (seen.current === savesElsewhere(store)) return;
+    seen.current = savesElsewhere(store);
+    const theirs = storedBoard(store.storage, id, stored.current);
+    if (theirs === stored.current) return; // this Board did not change
+    const mine = latest.current.shapes;
+    const next = rebase(stored.current, mine, theirs);
     stored.current = theirs;
-    setH((prev) => history(rebase(base, prev.present, theirs)));
+    latest.current = { shapes: next, dirty: next !== theirs }; // now: a save can come before the next render
+    setH((prev) => history(rebase(mine, prev.present, next)));
   }, [store, id]);
   useEffect(() => {
-    if (!drag.current && !editingRef.current) reloadIfSynced();
-  }, [synced, reloadIfSynced]);
+    if (!drag.current && !editingRef.current) reloadIfChanged();
+  }, [saves, reloadIfChanged]);
 
   const live = selected.filter((sid) => shapes.some((s) => s.id === sid));
   /** The one selected shape, when exactly one is selected: it shows resize handles. */
@@ -318,7 +323,7 @@ export function Whiteboard({ id }: { id: string }) {
     if (!ed) return;
     editingRef.current = null;
     setEditing(null);
-    reloadIfSynced();
+    reloadIfChanged();
     const text = ed.text.trimEnd();
     const shape: Shape = { id: ed.id, kind: "text", x: ed.x, y: ed.y, text, ...(ed.color && { color: ed.color }) };
     if (text.trim() === "") {
@@ -408,7 +413,7 @@ export function Whiteboard({ id }: { id: string }) {
     const d = drag.current;
     drag.current = null;
     if (!d) return;
-    reloadIfSynced(); // first, so the gesture below lands on the synced Board
+    reloadIfChanged(); // first, so the gesture below lands on the Board as it is now
     if (d.mode === "move") {
       act({ type: "move", ids: d.ids, dx: offset[0], dy: offset[1] });
       setOffset([0, 0]);
@@ -441,7 +446,7 @@ export function Whiteboard({ id }: { id: string }) {
     setMarquee(null);
     setErasing([]);
     setResized(null);
-    reloadIfSynced();
+    reloadIfChanged();
   };
 
   /** New shapes take the pen; a selection takes the change too, as one undo step. */

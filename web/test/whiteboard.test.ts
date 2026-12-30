@@ -131,14 +131,16 @@ describe("rebase: a newer synced copy under unsaved edits", () => {
     const mine = [...editor, pen]; // a stroke not saved yet
     store.applySync({ state: store.getSnapshot().state, boards: { [FREE_BOARD]: [box, line] } }); // another device drew a line
     const save = (s: Shape[]) => store.saveBoard(FREE_BOARD, s);
-    expect(saveWithRebase(st, FREE_BOARD, editor, mine, true, save)).toEqual({ shapes: [box, line, pen], saved: true });
+    const both = [box, line, pen];
+    expect(saveWithRebase(st, FREE_BOARD, editor, mine, save)).toEqual({ shapes: both, saved: true, stored: both });
     expect(loadBoard(st, FREE_BOARD)).toEqual([box, line, pen]);
   });
 
   it("saveWithRebase: no sync since the editor loaded: its shapes are saved as they are", () => {
     const st = new FakeStorage();
+    saveBoard(st, FREE_BOARD, [box]);
     const mine = [box, pen];
-    const r = saveWithRebase(st, FREE_BOARD, [box], mine, false, (s) => saveBoard(st, FREE_BOARD, s));
+    const r = saveWithRebase(st, FREE_BOARD, [box], mine, (s) => saveBoard(st, FREE_BOARD, s));
     expect(r.shapes).toBe(mine);
     expect(loadBoard(st, FREE_BOARD)).toEqual(mine);
   });
