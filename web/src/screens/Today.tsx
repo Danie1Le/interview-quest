@@ -6,6 +6,7 @@ import { dayOf } from "../logic/dates";
 import { needsBackupReminder } from "../logic/reminder";
 import { REMINDER_DISMISSED_KEY, WARMUP_SKIPPED_KEY } from "../logic/state";
 import { formatDay, isFirstRun, subline, warmupView } from "../logic/today";
+import { syncWorking } from "../logic/syncEngine";
 import { boardHref, tickedSteps } from "../logic/videoPlan";
 import { streak } from "../logic/streak";
 import {
@@ -23,6 +24,7 @@ import {
 import { arriveAction, clickIntent, officeQuests, type Intent } from "../logic/office";
 import { useToday } from "../hooks/useToday";
 import { OfficeScene, type OfficeControl, type StationId } from "../office/OfficeScene";
+import { useSync } from "../syncSession";
 import { takeFlash } from "../flash";
 import { downloadText } from "../download";
 import { Banner } from "./today/Banner";
@@ -52,6 +54,7 @@ export function Today() {
   const store = useStore();
   const { state, storageOk, warning } = useAppState();
   const today = useToday();
+  const syncStatus = useSync()?.view.status ?? null; // null: signed out, or Sync is not available
   const [status, setStatus] = useState("");
   const [, setWarningTick] = useState(0);
   const h1Ref = useRef<HTMLHeadingElement>(null);
@@ -72,7 +75,7 @@ export function Today() {
   const xp = xpBreakdown(state, lessons);
   const weeks = stepWeeks(state, today);
   const here = weeks.flatMap((w) => w.nodes).find((n) => n.here) ?? null;
-  const showReminder = needsBackupReminder(state, today) && !reminderDismissed;
+  const showReminder = needsBackupReminder(state, today) && !reminderDismissed && !syncWorking(syncStatus);
   const warmup = warmupView(state, lessons, today, warmupSkipped);
   const lvl = levelOf(xp.total);
   const allBadges = badges(state);
@@ -199,7 +202,7 @@ export function Today() {
           <span className="font-semibold text-xp">+{xpToday(state, lessons, today)} XP</span> today
         </p>
       </div>
-      {storageOk && isFirstRun(state) && (
+      {storageOk && syncStatus === null && isFirstRun(state) && (
         <p className="mt-2 mb-0 text-[13px] text-muted">
           Progress is saved in this browser only. Export it from{" "}
           <a href="#/backup" className="rounded-sm text-muted underline underline-offset-2">

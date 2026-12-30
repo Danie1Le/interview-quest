@@ -133,7 +133,7 @@ Daily order (`quests()` and the Today cards): Warm-up, NeetCode, Step. Quest sta
 
 States:
 
-- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1: "Progress is saved in this browser only. Export it from Backup."
+- **First run** (no progress): the Start date is set to today and the Step quest names Step 1. Warm-up: "Nothing to warm up yet. Questions you miss in a Recall check come back here." Note under the h1, unless signed in to Sync: "Progress is saved in this browser only. Export it from Backup."
 - **Next Step**: the first unticked Step, in order, even when it was due on an earlier date (catch-up). Past Steps are ticked by the learner.
 - **Warm-up empty**: "Nothing due today." No buttons.
 - **Warm-up done today** (5 answered, or none left due): "Warm-up done. Next due <date>." or "Warm-up done."
@@ -598,6 +598,8 @@ needsBackupReminder(state, today):
 ```
 
 Hidden for the rest of the day after **Not today**. The minimum is over both sets together: whichever dated thing is oldest wins, whether a Step tick, a Lesson finish, a NeetCode solve or a Shaky review. Example: last export Mon 11-09 → shows from Tue 11-17. Never exported, first solve 11-09 → shows from Mon 11-16. Never exported, solve 11-09 and a Shaky review dated 11-05 (the oldest dated thing) → `since` = 11-05, shows from Thu 11-12.
+
+Hidden while Sync is working (section 4.8: Synced, Syncing or Offline), because the stored copy is the backup. It still shows when signed out, on a Sync error and when there is too much data to sync.
 
 ## 7. Data model
 

@@ -16,6 +16,10 @@ export const STATUS_TEXT: Record<SyncStatus, string> = {
   tooBig: "Too much data to sync (over 1 MB). Clear some boards.",
 };
 
+/** True while Sync keeps a stored copy, or will once back online. False when signed out (null), failed or over the size limit. */
+export const syncWorking = (status: SyncStatus | null): boolean =>
+  status !== null && status !== "error" && status !== "tooBig";
+
 /** The most a stored copy may hold: the `check` on `progress.data` in docs/supabase.sql. */
 export const MAX_SYNC_BYTES = 1_000_000;
 
