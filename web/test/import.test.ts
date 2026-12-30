@@ -163,7 +163,34 @@ describe("safety copies (spec 7.6)", () => {
       [`${SAFETY_PREFIX}import-10000`]: "{}",
     });
     writeSafetyCopy(st, seed(), "import", () => 300);
-    expect(safetyCopyKeys(st)).toEqual([`${SAFETY_PREFIX}import-10000`, `${SAFETY_PREFIX}reset-9000`, `${SAFETY_PREFIX}import-300`]);
+    expect(safetyCopyKeys(st)).toEqual([`${SAFETY_PREFIX}import-300-10001`, `${SAFETY_PREFIX}import-10000`, `${SAFETY_PREFIX}reset-9000`]);
+  });
+
+  it("copies from a clock that was ahead: a new one is still the newest, is kept, and has its own date", () => {
+    const at = (year: number) => new Date(year, 10, 16, 12).getTime();
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify(current()) });
+    for (const i of [0, 1, 2]) st.map.set(`${SAFETY_PREFIX}import-${at(2027) + i}`, "{}");
+    const store = createStore(st, () => at(2026));
+    for (let i = 0; i < 2; i++) {
+      const { safetyCopy } = store.reset(); // twice at the same time
+      expect(st.map.has(safetyCopy!)).toBe(true);
+      expect(newestSafetyCopy(st)).toMatchObject({ key: safetyCopy, day: "2026-11-16" });
+    }
+    expect(safetyCopyKeys(st)).toHaveLength(3);
+  });
+
+  it("Reset changes nothing when no safety copy can be kept, unless told to go on without one", () => {
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify(current()) });
+    const store = createStore(st, () => 1000);
+    store.saveBoard("free", [box]);
+    const [before, stored] = [store.getSnapshot(), new Map(st.map)];
+    st.failSet = true;
+    expect(store.reset()).toEqual({ safetyCopy: null });
+    expect(store.getSnapshot()).toBe(before);
+    expect(st.map).toEqual(stored);
+    expect(store.reset(true)).toEqual({ safetyCopy: null });
+    expect(store.getSnapshot().state).toEqual({ ...seed(), changed: expect.any(Object) });
+    expect(loadBoards(st)).toEqual({});
   });
 
   it("best effort: a failed write returns null and the import still applies", () => {
@@ -227,18 +254,24 @@ describe("restoring the newest safety copy (spec 7.6)", () => {
     expect(st.map).toEqual(stored);
   });
 
-  it("keeps the restored copy when the restored state could not be saved", () => {
+  it("is undone when the restored state cannot be saved, and the same copy is still offered", () => {
     const { st, store, copy } = setup();
     store.reset();
+    for (const n of [901, 902, 903, 904]) st.map.set(`${SAFETY_PREFIX}import-${n}`, "{}"); // not pruned either
     const c = copy();
+    const [before, stored] = [store.getSnapshot(), new Map(st.map)];
+    let told = 0;
+    store.subscribe(() => told++);
     const setItem = st.setItem.bind(st);
     st.setItem = (k, v) => {
       if (k === STORAGE_KEY) throw new Error("QuotaExceededError");
       setItem(k, v);
     };
-    const { safetyCopy } = store.restore(c);
-    expect(store.getSnapshot().storageOk).toBe(false);
-    expect(safetyCopyKeys(st)).toEqual([safetyCopy, c.key]);
+    expect(store.restore(c)).toEqual({ safetyCopy: null });
+    expect(store.getSnapshot()).toBe(before);
+    expect(st.map).toEqual(stored);
+    expect(copy()).toEqual(c);
+    expect(told).toBe(0);
   });
 
   it("a copy with an invalid entry restores the rest and stays; an unreadable one is not offered", () => {

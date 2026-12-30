@@ -28,7 +28,8 @@ import { STATUS_TEXT } from "../logic/syncEngine";
 type Pending =
   | { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string }
   | { kind: "restore"; copy: SafetyCopy }
-  | { kind: "reset" };
+  /** `noCopyAt`: when it had to ask again, because no safety copy could be kept. */
+  | { kind: "reset"; noCopyAt?: number };
 
 /** Steps and solved problems now, next to what would replace them. `steps` stands in for the Steps of a file that has none. */
 function Compare({ now, next, source, steps }: { now: StateV2; next: StateV2; source: string; steps?: string }) {
@@ -224,8 +225,11 @@ export function Backup() {
     closeDialog(importBtnRef);
   };
 
-  const confirmReset = () => {
-    const { safetyCopy } = store.reset();
+  const confirmReset = ({ noCopyAt }: Extract<Pending, { kind: "reset" }>) => {
+    if (noCopyAt !== undefined && Date.now() - noCopyAt < 500) return; // the second click of a double click on the first confirm
+    const asked = noCopyAt !== undefined;
+    const { safetyCopy } = store.reset(asked);
+    if (!safetyCopy && !asked) return setPending({ kind: "reset", noCopyAt: Date.now() });
     const r = resultMessage("Progress reset.", safetyCopy, store.getSnapshot().storageOk);
     say(r.text, r.error);
     closeDialog(resetBtnRef);
@@ -241,11 +245,7 @@ export function Backup() {
   const confirmRestore = (copy: SafetyCopy) => {
     const { safetyCopy } = store.restore(copy);
     if (!safetyCopy) say(RESTORE_REFUSED, true);
-    else {
-      const what = "Restored the safety copy. What was here before is now the safety copy.";
-      const r = resultMessage(what + skippedText(copy.dropped), safetyCopy, store.getSnapshot().storageOk);
-      say(r.text, r.error);
-    }
+    else say("Restored the safety copy. What was here before is now the safety copy." + skippedText(copy.dropped));
     closeDialog(restoreBtnRef);
   };
 
@@ -374,7 +374,7 @@ export function Backup() {
       {pending?.kind === "restore" && (
         <ConfirmDialog
           title="Restore safety copy"
-          body={`Replace your current progress with the safety copy from ${formatDay(pending.copy.day)}?${everywhere} Your current progress is kept as a safety copy first. Drawings aren't in safety copies: the ones you have now stay.`}
+          body={`Replace your current progress with the ${pending.copy.day > today ? "newest safety copy" : `safety copy from ${formatDay(pending.copy.day)}`}?${everywhere} Your current progress is kept as a safety copy first. Drawings aren't in safety copies: the ones you have now stay.`}
           confirmLabel="Restore"
           onConfirm={() => confirmRestore(pending.copy)}
           onCancel={() => closeDialog(restoreBtnRef)}
@@ -382,12 +382,21 @@ export function Backup() {
           <Compare now={state} next={pending.copy.state} source="In the copy" />
         </ConfirmDialog>
       )}
-      {pending?.kind === "reset" && (
+      {pending?.kind === "reset" && pending.noCopyAt === undefined && (
         <ConfirmDialog
           title="Reset progress"
           body={`Reset all progress and delete all your drawings?${everywhere} A safety copy of your progress is kept, but it doesn't include drawings. Export first to keep them.`}
           confirmLabel="Reset"
-          onConfirm={confirmReset}
+          onConfirm={() => confirmReset(pending)}
+          onCancel={() => closeDialog(resetBtnRef)}
+        />
+      )}
+      {pending?.kind === "reset" && pending.noCopyAt !== undefined && (
+        <ConfirmDialog
+          title="No safety copy could be kept"
+          body={`Nothing is reset yet. If you go on, your progress and all your drawings are deleted without a safety copy.${everywhere} This can't be undone. To keep them, cancel and export first.`}
+          confirmLabel="Reset without a copy"
+          onConfirm={() => confirmReset(pending)}
           onCancel={() => closeDialog(resetBtnRef)}
         />
       )}

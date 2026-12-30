@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { STEPS } from "../src/content/videos";
 import { PROBLEMS } from "../src/data/neetcode";
 import { RESTORE_REFUSED, RESTORE_UNREADABLE, safetyCopyKeys } from "../src/logic/backup";
-import { seed, type StateV2 } from "../src/logic/state";
+import { SAFETY_PREFIX, STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { createStore, type Store } from "../src/logic/store";
 import { Backup } from "../src/screens/Backup";
 import { StateProvider } from "../src/StateProvider";
@@ -104,6 +104,31 @@ describe("Restore safety copy", () => {
     expect(counts()).toEqual([0, 0]);
   });
 
+  it("says so when the restored progress cannot be saved, and still offers the same copy", () => {
+    act(() => void store.reset());
+    const setItem = st.setItem.bind(st);
+    st.setItem = (k, v) => {
+      if (k === STORAGE_KEY) throw new Error("QuotaExceededError");
+      setItem(k, v);
+    };
+    press(button("Restore safety copy"));
+    press(button("Restore", dialog()!));
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe(RESTORE_REFUSED);
+    expect(counts()).toEqual([0, 0]);
+    press(button("Restore safety copy"));
+    expect(rows()).toEqual([
+      ["Steps ticked", "0", "3"],
+      ["Problems solved", "0", "5"],
+    ]);
+  });
+
+  it("gives no date for a copy made while the clock was ahead", () => {
+    st.map.set(`${SAFETY_PREFIX}reset-${new Date(2027, 10, 16, 12).getTime()}`, JSON.stringify(seed()));
+    act(() => store.update((s) => ({ ...s, list: "nc75" }))); // renders the button
+    press(button("Restore safety copy"));
+    expect(dialog()!.textContent).toContain("Replace your current progress with the newest safety copy?");
+  });
+
   it("says so when the copy cannot be read", () => {
     act(() => void store.reset());
     st.map.set(safetyCopyKeys(st)[0], "{junk");
@@ -117,6 +142,30 @@ it("the Reset warning says drawings go too and that the safety copy leaves them 
   press(button("Reset progress"));
   expect(dialog()!.textContent).toContain("delete all your drawings");
   expect(dialog()!.textContent).toContain("A safety copy of your progress is kept, but it doesn't include drawings.");
+});
+
+it("Reset asks again when no safety copy can be kept, and only a second confirm resets", () => {
+  st.failSet = true;
+  const ask = () => {
+    press(button("Reset progress"));
+    press(button("Reset", dialog()!));
+    expect(dialog()!.textContent).toContain("No safety copy could be kept");
+    expect(dialog()!.textContent).toContain("This can't be undone. To keep them, cancel and export first.");
+    expect(document.activeElement).toBe(button("Cancel", dialog()!));
+    expect(counts()).toEqual([3, 5]);
+  };
+  ask();
+  press(button("Cancel", dialog()!));
+  expect(dialog()).toBeNull();
+  expect(counts()).toEqual([3, 5]);
+
+  ask();
+  press(button("Reset without a copy", dialog()!)); // too soon: a double click on the first confirm
+  expect(counts()).toEqual([3, 5]);
+  act(() => vi.advanceTimersByTime(500));
+  press(button("Reset without a copy", dialog()!));
+  expect(dialog()).toBeNull();
+  expect(counts()).toEqual([0, 0]);
 });
 
 describe("the Import confirm shows Steps and solved problems now, next to those in the file", () => {

@@ -2,7 +2,8 @@
 // offline and errors. The store is the real one over fake storage.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "../src/logic/store";
-import { STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
+import { newestSafetyCopy } from "../src/logic/backup";
+import { SAFETY_PREFIX, STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { BOARDS_KEY } from "../src/logic/whiteboard";
 import { tick } from "../src/logic/videoPlan";
 import { MAX_SYNC_BYTES, PUSH_DELAY_MS, STATUS_TEXT, startSync, syncSize, type SyncClient, type SyncEngine } from "../src/logic/syncEngine";
@@ -75,6 +76,31 @@ describe("sync engine: pull, merge, save, push", () => {
     expect(store.getSnapshot().state.videos).toEqual({ [STEP]: "2026-11-03" });
     expect(client.row).toMatchObject({ shaky: { [SLUG]: true }, videos: { [STEP]: "2026-11-03" }, boards: {} });
     expect(engine.status()).toBe("synced");
+  });
+
+  it("a Restore that could not be saved is never pushed", async () => {
+    const { st, store, client, events, start } = setup({ shaky: { [SLUG]: true } });
+    start();
+    await settle();
+    const pushed = client.row;
+    client.log = [];
+    st.map.set(`${SAFETY_PREFIX}import-900`, JSON.stringify({ ...seed(), shaky: { "is-anagram": true } }));
+    const setItem = st.setItem.bind(st);
+    let fail = true;
+    st.setItem = (k, v) => {
+      if (k === STORAGE_KEY && fail) {
+        fail = false; // the next save works again
+        throw new Error("QuotaExceededError");
+      }
+      setItem(k, v);
+    };
+    store.restore(newestSafetyCopy(st)!);
+    expect(fail).toBe(false);
+    await settle();
+    expect(client.log).toEqual([]);
+    events.dispatchEvent(new Event("focus"));
+    await settle();
+    expect(client.row).toEqual(pushed);
   });
 
   it("with nothing stored yet it pushes the local copy", async () => {
