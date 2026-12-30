@@ -1,8 +1,9 @@
 // What the Today screen shows (spec 4.1), as pure functions of the state, the written Lessons and today.
 import { addDays, weekday, type Day } from "./dates";
 import type { LessonRef } from "./lesson";
-import { streak } from "./streak";
-import { MAIN_STEPS, tickedSteps, videoPace } from "./videoPlan";
+import { todayPicks } from "./neetcode";
+import { activeDays, streak } from "./streak";
+import { MAIN_STEPS, nextStep, tickedSteps, videoPace } from "./videoPlan";
 import { STEPS } from "../content/videos";
 import { nextWarmupDue, warmupDue, warmupList, type WarmupItem } from "./warmup";
 import type { StateV2 } from "./state";
@@ -48,6 +49,28 @@ export function subline(state: StateV2, today: Day): string {
   const parts = [paceLine(state, today), `${streak(state, today)}-day streak.`];
   if (weekday(today) === 0) parts.push("Sunday is a rest day.");
   return parts.join(" ");
+}
+
+/**
+ * The line under Today's h1. Day cleared: the next study day's Step and how many problems it has (Sunday is a rest
+ * day, so Saturday looks to Monday). Not cleared: what keeps a running Streak, until something counts for it today.
+ * Null when that does not apply: nothing left to name, no Streak, or a Sunday, which cannot break one.
+ */
+export function nextLine(state: StateV2, today: Day, cleared: boolean): string | null {
+  const next = nextStep(state);
+  const step = next && !next.extra ? next : null; // an extra: every main Step is done
+  if (cleared) {
+    const saturday = weekday(today) === 6;
+    const problems = todayPicks(state, addDays(today, saturday ? 2 : 1)).length;
+    if (!step || problems === 0) return null;
+    return `${saturday ? "Monday" : "Tomorrow"} · Step ${STEPS.indexOf(step) + 1}: ${step.title} · ${plural(problems, "NeetCode problem")}`;
+  }
+  const days = streak(state, today);
+  if (days === 0 || weekday(today) === 0 || activeDays(state).has(today)) return null;
+  const problem = todayPicks(state, today).length > 0;
+  if (!step && !problem) return null;
+  const either = step && problem ? "A Step or a NeetCode problem" : step ? "A Step" : "A NeetCode problem";
+  return `${either} today keeps your ${days}-day streak.`;
 }
 
 /** Roadmap subline: Steps done and the pace line. */
