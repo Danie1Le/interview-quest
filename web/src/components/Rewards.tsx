@@ -1,7 +1,7 @@
 // Rewards (#57): a +XP pop, a level-up toast and a Day-cleared toast, fired when XP, the level or the
 // day-cleared state goes up during this session. Lives at app level, so finishing a Lesson on the Lesson
 // page still shows them on the way back to Today. Never fires on first load, when the date rolls over,
-// or when another tab replaces the state (an import or reset there is not a reward here).
+// or when another tab or a sync replaces the state (an import, a reset or work done elsewhere is not a reward here).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAppState } from "../StateProvider";
 import { lessons } from "../content/lessons";
@@ -18,7 +18,7 @@ let seq = 0;
 
 /** `quiet` (Backup screen): an import or reset replaces the state; that is not a reward. */
 export function Rewards({ quiet }: { quiet: boolean }) {
-  const { state, external } = useAppState();
+  const { state, external, synced } = useAppState();
   const today = useToday();
   const xp = xpBreakdown(state, lessons).total;
   const lvl = levelOf(xp);
@@ -27,7 +27,7 @@ export function Rewards({ quiet }: { quiet: boolean }) {
 
   const [pop, setPop] = useState<{ id: number; xp: number } | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const mark: RewardMark = { today, external, xp, level: lvl.level, cleared };
+  const mark: RewardMark = { today, external, synced, xp, level: lvl.level, cleared };
   const prev = useRef(mark);
 
   // Runs when any field of `mark` changes (the object itself is rebuilt every render).
@@ -39,7 +39,7 @@ export function Rewards({ quiet }: { quiet: boolean }) {
     if (r.levelUp) add.push({ id: ++seq, kind: "level", level: lvl.level, title: lvl.title });
     if (r.dayCleared) add.push({ id: ++seq, kind: "day" });
     if (add.length > 0) setToasts((t) => [...t, ...add]);
-  }, [today, external, xp, lvl.level, lvl.title, cleared, quiet]);
+  }, [today, external, synced, xp, lvl.level, lvl.title, cleared, quiet]);
 
   // The pop leaves by itself.
   useEffect(() => {
