@@ -36,6 +36,17 @@ const open = (id: string) =>
 const brief = () => host.querySelector('section[aria-label="What to design"]');
 const button = (label: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === label);
 const items = () => [...(brief()?.querySelectorAll("li") ?? [])].map((li) => li.textContent);
+/** A real click on a focused button: from the keyboard `pointerType` is "" and `detail` 0. jsdom's click moves no focus. */
+const press = (b: HTMLElement, pointerType: string, detail = 1) => {
+  b.focus();
+  act(() => void b.dispatchEvent(new PointerEvent("click", { bubbles: true, detail, pointerType })));
+};
+/** Press Space where the focus is: true when the Board takes it for panning, so it presses no button. */
+const spacePans = () => {
+  const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+  act(() => void document.activeElement!.dispatchEvent(space));
+  return space.defaultPrevented;
+};
 /** The text of a Lesson's inline HTML. */
 const text = (html: string) => Object.assign(document.createElement("div"), { innerHTML: html }).textContent;
 
@@ -62,13 +73,10 @@ describe("what to design", () => {
   ])("after Show checklist with %s", (_how, pointerType, detail, pans) => {
     open("bitly-your-turn");
     const toggle = button("Show checklist")!;
-    toggle.focus(); // jsdom's click does not move the focus; a real one does
-    act(() => void toggle.dispatchEvent(new PointerEvent("click", { bubbles: true, detail, pointerType })));
+    press(toggle, pointerType, detail);
     expect(items().length).toBeGreaterThan(0);
     expect(document.activeElement === toggle).toBe(!pans);
-    const space = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
-    act(() => void document.activeElement!.dispatchEvent(space));
-    expect(space.defaultPrevented).toBe(pans); // taken for panning, so it presses no button
+    expect(spacePans()).toBe(pans);
   });
 
   it.each([
@@ -89,12 +97,39 @@ describe("what to design", () => {
   });
 });
 
+describe("Space after a toolbar button, on the free Board", () => {
+  const tool = (label: string) => host.querySelector<HTMLElement>(`[role="toolbar"] button[aria-label="${label}"]`)!;
+
+  it.each(["Rectangle", "Light fill"])("%s: pans after a mouse click, presses the button again after a tap or a key", (label) => {
+    open(FREE_BOARD);
+    press(tool(label), "mouse");
+    expect(tool(label).getAttribute("aria-pressed")).toBe("true");
+    expect(spacePans()).toBe(true);
+    for (const [pointerType, detail] of [["touch", 1], ["", 0]] as const) {
+      press(tool(label), pointerType, detail);
+      expect(document.activeElement).toBe(tool(label));
+      expect(spacePans()).toBe(false);
+      act(() => tool(label).blur());
+    }
+  });
+
+  it("Clear board still opens its dialog with the focus on Cancel", () => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true; // missing in jsdom
+    };
+    store.saveBoard(FREE_BOARD, [{ id: "a", kind: "rect", x: 10, y: 20, w: 100, h: 50 }]);
+    open(FREE_BOARD);
+    press(tool("Clear board"), "mouse");
+    expect(document.activeElement).toBe(button("Cancel"));
+  });
+});
+
 describe("Mark done", () => {
   it("ticks the Step with the day of the click, says so, and keeps the focus there", () => {
     open("yelp-your-turn");
     expect(button("Mark done")).toBeDefined();
     vi.setSystemTime(new Date(2026, 10, 17, 0, 0, 10)); // clock only: the screen is from before midnight
-    act(() => button("Mark done")!.click());
+    press(button("Mark done")!, "mouse");
     expect(store.getSnapshot().state.videos).toEqual({ "yelp-your-turn": "2026-11-17" });
     expect(button("Mark done")).toBeUndefined();
     expect(document.activeElement?.textContent).toBe("Step done today.");

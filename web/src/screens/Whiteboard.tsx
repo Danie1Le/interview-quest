@@ -526,8 +526,15 @@ export function Whiteboard({ id }: { id: string }) {
   const step = STEPS.find((s) => s.id === id); // the free Board has none
   const title = id === FREE_BOARD ? "Whiteboard" : (step?.title ?? id);
 
+  // A button clicked with the mouse gives the focus back, so holding Space pans the Board instead of pressing it again.
+  // Taps, keys and screen readers keep it, and so do browsers whose click has no `pointerType` (Safari before 18.2,
+  // Firefox before 129). A button that moved the focus elsewhere no longer has it to give.
+  const releaseFocus = (e: MouseEvent) => {
+    if ((e.nativeEvent as globalThis.PointerEvent).pointerType === "mouse") (e.target as HTMLElement).closest("button")?.blur();
+  };
+
   return (
-    <section aria-labelledby="wb-h1" className="flex flex-1 flex-col">
+    <section aria-labelledby="wb-h1" className="flex flex-1 flex-col" onClick={releaseFocus}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
         <h1 id="wb-h1" className="m-0 text-[20px] leading-[1.3] font-semibold">
           {title}
