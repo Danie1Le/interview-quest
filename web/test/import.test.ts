@@ -4,11 +4,15 @@ import {
   CONFIRM_V2,
   IMPORT_FAILED,
   exportFile,
+  newestSafetyCopy,
   parseImport,
   safetyCopyKeys,
   writeSafetyCopy,
 } from "../src/logic/backup";
 import { createStore } from "../src/logic/store";
+import { mergeSync } from "../src/logic/sync";
+import { tick } from "../src/logic/videoPlan";
+import { loadBoards, type Shape } from "../src/logic/whiteboard";
 import { SAFETY_PREFIX, STORAGE_KEY, seed, type StateV2 } from "../src/logic/state";
 import { FakeStorage, V1_SOLVED, v1State } from "./fakeStorage";
 
@@ -24,6 +28,7 @@ function current(): StateV2 {
   };
 }
 
+const box: Shape = { id: "a", kind: "rect", x: 10, y: 20, w: 100, h: 50 };
 const v2 = (state: StateV2) => ({ ok: true as const, kind: "v2" as const, state, dropped: 0, confirm: CONFIRM_V2 });
 
 describe("export", () => {
@@ -158,7 +163,34 @@ describe("safety copies (spec 7.6)", () => {
       [`${SAFETY_PREFIX}import-10000`]: "{}",
     });
     writeSafetyCopy(st, seed(), "import", () => 300);
-    expect(safetyCopyKeys(st)).toEqual([`${SAFETY_PREFIX}import-10000`, `${SAFETY_PREFIX}reset-9000`, `${SAFETY_PREFIX}import-300`]);
+    expect(safetyCopyKeys(st)).toEqual([`${SAFETY_PREFIX}import-300-10001`, `${SAFETY_PREFIX}import-10000`, `${SAFETY_PREFIX}reset-9000`]);
+  });
+
+  it("copies from a clock that was ahead: a new one is still the newest, is kept, and has its own date", () => {
+    const at = (year: number) => new Date(year, 10, 16, 12).getTime();
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify(current()) });
+    for (const i of [0, 1, 2]) st.map.set(`${SAFETY_PREFIX}import-${at(2027) + i}`, "{}");
+    const store = createStore(st, () => at(2026));
+    for (let i = 0; i < 2; i++) {
+      const { safetyCopy } = store.reset(); // twice at the same time
+      expect(st.map.has(safetyCopy!)).toBe(true);
+      expect(newestSafetyCopy(st)).toMatchObject({ key: safetyCopy, day: "2026-11-16" });
+    }
+    expect(safetyCopyKeys(st)).toHaveLength(3);
+  });
+
+  it("Reset changes nothing when no safety copy can be kept, unless told to go on without one", () => {
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify(current()) });
+    const store = createStore(st, () => 1000);
+    store.saveBoard("free", [box]);
+    const [before, stored] = [store.getSnapshot(), new Map(st.map)];
+    st.failSet = true;
+    expect(store.reset()).toEqual({ safetyCopy: null });
+    expect(store.getSnapshot()).toBe(before);
+    expect(st.map).toEqual(stored);
+    expect(store.reset(true)).toEqual({ safetyCopy: null });
+    expect(store.getSnapshot().state).toEqual({ ...seed(), changed: expect.any(Object) });
+    expect(loadBoards(st)).toEqual({});
   });
 
   it("best effort: a failed write returns null and the import still applies", () => {
@@ -169,6 +201,130 @@ describe("safety copies (spec 7.6)", () => {
     expect(store.applyImport(v2(next))).toEqual({ safetyCopy: null });
     expect(store.getSnapshot().state).toEqual({ ...next, changed: expect.any(Object) });
     expect(writeSafetyCopy(null, seed(), "reset")).toBeNull();
+  });
+});
+
+describe("restoring the newest safety copy (spec 7.6)", () => {
+  /** A store over `current()`, with a clock that moves on 100 ms per reading. */
+  function setup() {
+    const st = new FakeStorage({ [STORAGE_KEY]: JSON.stringify(current()) });
+    let t = 1000;
+    const store = createStore(st, () => (t += 100));
+    const state = () => store.getSnapshot().state;
+    const copy = () => newestSafetyCopy(st)!;
+    return { st, store, state, copy };
+  }
+  /** A state without its change times, which every replacement stamps. */
+  const plain = ({ changed: _c, ...s }: StateV2) => s;
+
+  it("after a Reset it brings the progress back; restoring again returns to what was there", () => {
+    const { st, store, state, copy } = setup();
+    store.reset();
+    const afterReset = plain(state());
+    expect(store.restore(copy()).safetyCopy).toContain(`${SAFETY_PREFIX}restore-`);
+    expect(plain(state())).toEqual(plain(current()));
+    expect(JSON.parse(st.map.get(STORAGE_KEY)!)).toEqual(state());
+    store.restore(copy());
+    expect(plain(state())).toEqual(afterReset);
+  });
+
+  it("keeps a copy of what it replaces, and pushes no older copy out", () => {
+    const { st, store, state, copy } = setup();
+    for (const list of ["nc75", "nc150"] as const) {
+      store.applyImport(v2({ ...current(), list }));
+    }
+    store.reset();
+    const [, middle, oldest] = safetyCopyKeys(st);
+    for (let i = 0; i < 4; i++) {
+      const replaced = state();
+      const { safetyCopy } = store.restore(copy());
+      expect(JSON.parse(st.map.get(safetyCopy!)!)).toEqual(replaced);
+      expect(safetyCopyKeys(st)).toEqual([safetyCopy, middle, oldest]);
+    }
+  });
+
+  it("changes nothing when the current progress cannot be kept", () => {
+    const { st, store, state, copy } = setup();
+    store.reset();
+    store.update((s) => ({ ...s, shaky: { "is-anagram": true } }));
+    const [before, stored, c] = [state(), new Map(st.map), copy()];
+    st.failSet = true;
+    expect(store.restore(c)).toEqual({ safetyCopy: null });
+    expect(state()).toBe(before);
+    expect(st.map).toEqual(stored);
+  });
+
+  it("is undone when the restored state cannot be saved, and the same copy is still offered", () => {
+    const { st, store, copy } = setup();
+    store.reset();
+    for (const n of [901, 902, 903, 904]) st.map.set(`${SAFETY_PREFIX}import-${n}`, "{}"); // not pruned either
+    const c = copy();
+    const [before, stored] = [store.getSnapshot(), new Map(st.map)];
+    let told = 0;
+    store.subscribe(() => told++);
+    const setItem = st.setItem.bind(st);
+    st.setItem = (k, v) => {
+      if (k === STORAGE_KEY) throw new Error("QuotaExceededError");
+      setItem(k, v);
+    };
+    expect(store.restore(c)).toEqual({ safetyCopy: null });
+    expect(store.getSnapshot()).toBe(before);
+    expect(st.map).toEqual(stored);
+    expect(copy()).toEqual(c);
+    expect(told).toBe(0);
+  });
+
+  it("a copy with an invalid entry restores the rest and stays; an unreadable one is not offered", () => {
+    const { st, store, state } = setup();
+    const key = `${SAFETY_PREFIX}reset-900`;
+    st.map.set(key, JSON.stringify({ ...current(), videos: { "how-to-prepare": "2026-11-02", "api-design": 5 } }));
+    const c = newestSafetyCopy(st)!;
+    expect(c).toMatchObject({ key, dropped: 1 });
+    store.restore(c);
+    expect(state().videos).toEqual({ "how-to-prepare": "2026-11-02" });
+    expect(st.map.has(key)).toBe(true);
+
+    for (const bad of ["{junk", "{}", '{"version":9,"solved":{}}']) {
+      expect(newestSafetyCopy(new FakeStorage({ [key]: bad }))).toBeNull();
+    }
+    expect(newestSafetyCopy(new FakeStorage())).toBeNull();
+    expect(newestSafetyCopy(null)).toBeNull();
+  });
+
+  it("leaves the drawings saved now alone", () => {
+    const { st, store, copy } = setup();
+    store.reset();
+    store.saveBoard("free", [box]);
+    store.restore(copy());
+    expect(loadBoards(st)).toEqual({ free: [box] });
+  });
+
+  it("an old copy with no ticked Step: its first open's date does not become set by hand", () => {
+    const old = JSON.stringify({ ...seed(), start: "2026-11-01", shaky: { "is-anagram": true } });
+    const st = new FakeStorage({ [`${SAFETY_PREFIX}import-900`]: old });
+    const store = createStore(st, () => 1000);
+    store.restore(newestSafetyCopy(st)!);
+    expect(store.getSnapshot().state).toMatchObject({ start: null, shaky: { "is-anagram": true } });
+    store.update((s) => tick(s, "how-to-prepare", "2026-11-20"));
+    expect(store.getSnapshot().state.start).toBe("2026-11-20");
+    expect(store.getSnapshot().state.changed.start).toBeUndefined();
+  });
+
+  it("a copy with ticked Steps brings its automatic date back over another one, still automatic", () => {
+    const { st, store, state } = setup(); // an automatic 2026-11-02
+    st.map.set(`${SAFETY_PREFIX}import-900`, JSON.stringify({ ...current(), start: "2026-11-05" }));
+    store.restore(newestSafetyCopy(st)!);
+    expect(state().start).toBe("2026-11-05");
+    expect(state().changed.start).toBeUndefined();
+  });
+
+  it("sticks through Sync: another device that still has the Reset takes the restored progress", () => {
+    const { store, state, copy } = setup();
+    store.reset();
+    const otherDevice = JSON.parse(JSON.stringify({ ...store.syncData().state, boards: {} }));
+    store.restore(copy());
+    const merged = mergeSync(store.syncData(), otherDevice, 10_000)!.state;
+    expect(merged).toEqual(state());
   });
 });
 

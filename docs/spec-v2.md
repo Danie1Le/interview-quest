@@ -221,12 +221,12 @@ Contents:
 - **Sync** (section 4.8): shown only where Sync is available.
 - **Start date**: a date field showing the learner's Start date (today while it is automatic and no Step is ticked), editable. Setting it, even to the date shown, keeps that date, ticked Steps or not. Changing it re-dates every Step; ticks are kept. An invalid date is refused with a message.
 - **Export** (primary): downloads `interview-quest-v2-YYYY-MM-DD.json` (rule 7.4) and sets `lastExport = today`.
-- **Import** (secondary): file picker (`.json`). Applies rule 7.4. Shows result in an `aria-live` region.
-- **Reset progress** (text button, danger colour): confirm dialog "Reset all progress? This can't be undone. Export first if unsure." (signed in to Sync, it adds "The change reaches every signed-in device.") Then state = first-run seed (rule 7.5, without v1 carry-over).
+- **Import** (secondary): file picker (`.json`). Applies rule 7.4. The confirm shows Steps ticked and problems solved now, next to those in the file (a v1 file has no Steps: "None, yours stay"). When the file holds drawings it adds "Drawings in the file replace yours on the same Boards, and the safety copy doesn't include drawings." Shows result in an `aria-live` region.
+- **Reset progress** (text button, danger colour): confirm dialog "Reset all progress and delete all your drawings? A safety copy of your progress is kept, but it doesn't include drawings. Export first to keep them." (signed in to Sync, it adds "The change reaches every signed-in device.") Then state = first-run seed (rule 7.5, without v1 carry-over). When no safety copy can be kept, nothing is reset and a second confirm asks, titled "No safety copy could be kept": "Nothing is reset yet. If you go on, your progress and all your drawings are deleted without a safety copy. This can't be undone. To keep them, cancel and export first." Only its **Reset without a copy** button resets; Cancel has focus, and a click within half a second is ignored (a double click on the first confirm).
 - Storage status: "Saved in this browser" or "Storage unavailable".
 - If any `interview-quest-v2-corrupt-*` keys exist: "N unreadable backups kept in browser storage under interview-quest-v2-corrupt-…".
 - Note: "Your v1 data (interview-quest-v1) is kept untouched."
-- Safety copies: if `interview-quest-v2-before-*` keys exist (rule 7.6), a line lists them: "Before your last import or reset a copy was kept under <key>."
+- Safety copies: if `interview-quest-v2-before-*` keys exist (rule 7.6), a line lists them: "Before your last import, reset or restore a safety copy was kept under <key>." **Restore safety copy** (secondary) restores the newest one (rule 7.6) after a confirm with its date (left out when it is after today, from a clock that was ahead), that drawings aren't in it, and the same counts as Import, now next to those in the copy.
 
 ### 4.7 Whiteboard (`#/whiteboard`, `#/whiteboard/<step>`)
 
@@ -248,7 +248,7 @@ Optional. Signed-out use is unchanged.
 - **After sign-in:** pull the stored copy, merge it with the local one, save the merge locally, then push it. After that, push after changes (debounced, about 2 s), and pull and merge on load, on tab focus and when the browser comes back online. The local copy is always the working copy.
 - **Merge:** per entry, the newest change wins, removals included. Remote data is checked with the Import rules before merging. The full rules and limits (ties, Reviews, removal markers, clocks, size) are in ADR 0004, "Merge rules and limits".
 - **Status line:** Synced (with the account email), Syncing…, Offline (will sync), Sync error (Retry), or "Too much data to sync (over 1 MB). Clear some boards." when the copy is over the stored limit.
-- **Import and Reset while signed in:** their confirms add "The change reaches every signed-in device."
+- **Import, Restore and Reset while signed in:** their confirms add "The change reaches every signed-in device."
 - **Sign out:** stops syncing and keeps the local copy.
 - **Delete my synced data:** with a confirm. Deletes the learner's stored progress and their account (so the email too), then signs out. The local copy stays.
 - **Privacy line:** the footer line on hosted copies says what sign-in stores: the email and a copy of the progress.
@@ -652,7 +652,7 @@ interface StateV2 {
 
 **Change times (Sync, ADR 0004).** The store stamps `changed` on every save: each entry that differs from before gets the current time, removals included, and no time is recorded later than now. Keys are entry keys: `start`, `lastExport`, `list`, `videos/<Step id>`, `solved/<slug>`, `shaky/<slug>`, `lessons/<id>`, `recall/<lesson id>#<question id>`, `boards/<Board id>`, `reviews/<slug>/<day>`. A key without its entry is a removal marker, kept while the key can name an entry (Review markers for 365 days). Old saves without `changed` load with no times. An automatic Start date is not stamped (see Video plan fields).
 
-Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-signed-in` (set while signed in to Sync), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset>-<epoch ms>` (safety copy, rule 7.6).
+Other `localStorage` keys (not part of the state, not exported): `interview-quest-v2-reminder-dismissed`, `interview-quest-v2-warmup-skipped` (both hold a `Day`), `interview-quest-v2-signed-in` (set while signed in to Sync), `interview-quest-v2-corrupt-<epoch ms>` (raw text of unreadable or partly dropped data) and `interview-quest-v2-before-<import|reset|restore>-<epoch ms>` (safety copy, rule 7.6).
 
 **Video plan fields.** The Start date is automatic until the learner sets it on Backup; only a date set there gets a change time of its own, and it is kept, ticked Steps or not. An automatic Start date is always today while no Step is ticked (`start` is null), and the first ticked Step fixes it to that day. An automatic date saved by an older version is kept when a Step is ticked and dropped when none is. Unticking every Step makes an automatic date today again. An invalid Start date or Step tick is dropped on load (counts as dropped, rule 7.2); Boards are validated separately (section 4.7). Old saves without these fields load with an automatic Start date and no ticks. The Start date is stored only in the browser and in exports; the repo holds no learner dates.
 
@@ -724,11 +724,13 @@ Import (`parseImport(text, current): {kind, state} | error`). Before an import i
 
 ### 7.5 Reset
 
-Reset first writes the safety copy (rule 7.6), then sets the state to `seed()` (not `firstRun()`: v1 is not re-imported) and saves.
+Reset first writes the safety copy (rule 7.6; if that fails it changes nothing until the learner confirms again), then sets the state to `seed()` (not `firstRun()`: v1 is not re-imported) and saves.
 
-### 7.6 Safety copy before Import and Reset
+### 7.6 Safety copy before Import, Reset and Restore
 
-Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. Best effort: if `setItem` throws, continue and tell the user "Could not keep a safety copy." Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest epoch ms). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule. One exception, on load: a version 3 `-corrupt-` copy that validates with nothing dropped (a new save the old app set aside, ADR 0005) is merged back per entry. The copy is removed only after the merged state is saved (with storage unavailable it stays for the next load), and only version 3 copies are merged; any other `-corrupt-` copy stays.
+Before Import applies or Reset runs, write the current state (`JSON.stringify`) to `interview-quest-v2-before-<import|reset>-<epoch ms>`. If `setItem` throws, Import continues and tells the user "Could not keep a safety copy."; Reset changes nothing and asks again (section 4.6), because someone with full storage may need it to free space. A new copy is always the newest: when an existing copy has the same or a later time (the clock was once ahead), the key gets a second number, one more than that time, as in `-before-reset-<epoch ms>-<later number>`. Copies sort by the last number; the date shown comes from the first. Then delete all but the newest 3 keys that start with `interview-quest-v2-before-` (newest = largest last number). The Backup screen lists the key (section 4.6). The `-corrupt-` keys are not pruned by this rule. One exception, on load: a version 3 `-corrupt-` copy that validates with nothing dropped (a new save the old app set aside, ADR 0005) is merged back per entry. The copy is removed only after the merged state is saved (with storage unavailable it stays for the next load), and only version 3 copies are merged; any other `-corrupt-` copy stays.
+
+**Restore** swaps the current state with the newest safety copy, checked with `validateV2` (one that cannot be read changes nothing). First the current state is written to `interview-quest-v2-before-restore-<epoch ms>`; when that fails nothing is restored. Then the copy replaces the whole state and every entry it changes is stamped now, as in an import. If that state cannot be saved, the restore is undone: the state and its change times go back, the copy just written is removed, Sync sees no change, and the same copy is still offered. Both failures say "This browser could not save the change, so nothing was restored. Your progress is as it was." The restored copy is removed once the state is saved and nothing in it was dropped, so a swap never pushes an older copy out, and restoring again goes back. Boards are not in safety copies: Restore leaves the saved Boards as they are.
 
 ## 8. NeetCode data
 
@@ -927,6 +929,9 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
   - `neetcode`: `todayPicks` examples in 6.4 (weekday, Saturday, solved-today stays listed, first pick over budget), `currentList` (no auto-advance), `reviewQueue` (2-day and 3-day gaps, max 3, `"before"` counts as old).
   - `validate`: accepts a full valid state; rejects the whole value only for a bad top level (not an object, wrong `version`, missing `solved`); for every other wrong type drops just the bad entry, including the 7.2 worked example (`dropped = 3`); drops unknown slugs; keeps unknown Lesson ids and recall keys.
   - `migrate`: v1 carry-over copies the 4 fields and ignores malformed XP fields; malformed carried field → null; bad top level → copy saved under `-corrupt-` key and `firstRun` used (with a fake `localStorage`); partly bad state → rest kept and raw original saved under `-corrupt-`; `getItem` that always throws → `load()` returns a seed with `storageOk = false`; v1 key unchanged. `storage`: a dispatched `storage` event for `interview-quest-v2` replaces state; an invalid value is ignored.
+  - `restore`: the newest safety copy and the current state swap places, older copies stay, and nothing changes when the current state cannot be kept or the restored one cannot be saved.
+  - `reset`: changes nothing when no safety copy can be kept, until a second confirm.
+  - safety copies: a new one is the newest and is kept, even when older ones have a later time.
   - `import`: v2 file replaces all; v1 file keeps `lessons` and `recall`; junk rejected; a `-before-import-` safety copy is written first, and only the newest 3 `-before-` keys remain (also for Reset).
   - `needsBackupReminder`: all three examples in 6.7 (including the one where a review is the oldest dated thing).
   - `neetcode data`: counts in section 8.
@@ -950,7 +955,7 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 - [ ] Streak counts Step, Lesson, solve or Shaky review days and survives an empty Sunday.
 - [ ] Export downloads a v2 file; Import accepts v2 and v1 files and rejects junk with "Nothing changed".
 - [ ] Corrupt `interview-quest-v2` data is copied to a `-corrupt-` key and the user is told; one bad entry does not discard the rest.
-- [ ] Import and Reset first keep a safety copy (newest 3 kept).
+- [ ] Import and Reset first keep a safety copy (newest 3 kept). Reset asks again when it can't.
 - [ ] Backup reminder shows after 7 days without export and hides on Not today.
 - [ ] All 31 Lessons written and lint-clean; every Stage PR passed the accuracy checklist.
 - [ ] Light and dark modes meet 4.5:1 text contrast and 3:1 for progress marks, focus ring and control borders (section 10.1); no gradients; teal used only in the six places listed in 10.1.

@@ -7,22 +7,69 @@ import { useToday } from "../hooks/useToday";
 import {
   corruptKeys,
   IMPORT_FAILED,
+  newestSafetyCopy,
   parseImport,
+  RESTORE_REFUSED,
+  RESTORE_UNREADABLE,
   resultMessage,
   safetyCopyKeys,
   tooLarge,
   type ImportResult,
+  type SafetyCopy,
 } from "../logic/backup";
-import { CORRUPT_PREFIX } from "../logic/state";
+import { CORRUPT_PREFIX, type StateV2 } from "../logic/state";
 import { dayOf } from "../logic/dates";
 import { CAN_BE_CLEARED } from "../logic/keepData";
 import { formatDay } from "../logic/today";
-import { setStart } from "../logic/videoPlan";
+import { setStart, tickedSteps } from "../logic/videoPlan";
 import { downloadText } from "../download";
 import { useSync } from "../syncSession";
 import { STATUS_TEXT } from "../logic/syncEngine";
 
-type Pending = { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string } | { kind: "reset" };
+type Pending =
+  | { kind: "import"; result: Extract<ImportResult, { ok: true }>; name: string }
+  | { kind: "restore"; copy: SafetyCopy }
+  /** `noCopyAt`: when it had to ask again, because no safety copy could be kept. */
+  | { kind: "reset"; noCopyAt?: number };
+
+/** Steps and solved problems now, next to what would replace them. `steps` stands in for the Steps of a file that has none. */
+function Compare({ now, next, source, steps }: { now: StateV2; next: StateV2; source: string; steps?: string }) {
+  const solved = (s: StateV2) => Object.keys(s.solved).length;
+  const cell = "border-t border-border py-2 pr-4 text-left font-normal last:pr-0";
+  return (
+    <table className="mt-4 w-full border-collapse tabular-nums">
+      <thead>
+        <tr className="text-[13px] text-muted">
+          <td className="pr-4" />
+          <th scope="col" className="pr-4 pb-1 text-left font-normal">
+            Now
+          </th>
+          <th scope="col" className="pb-1 text-left font-normal">
+            {source}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" className={cell}>
+            Steps ticked
+          </th>
+          <td className={cell}>{tickedSteps(now).length}</td>
+          <td className={cell}>{steps ?? tickedSteps(next).length}</td>
+        </tr>
+        <tr>
+          <th scope="row" className={cell}>
+            Problems solved
+          </th>
+          <td className={cell}>{solved(now)}</td>
+          <td className={cell}>{solved(next)}</td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+const skippedText = (n: number) => (n > 0 ? ` ${n} invalid ${n === 1 ? "entry was" : "entries were"} skipped.` : "");
 
 /** Text button for destructive actions: Reset progress, Delete my synced data. */
 const dangerLink = "inline-flex h-10 cursor-pointer items-center border-0 bg-transparent px-2 font-medium text-danger underline";
@@ -128,7 +175,7 @@ export function Backup() {
   const today = useToday();
   const start = state.start ?? today;
   const signedIn = (useSync()?.view.email ?? null) !== null;
-  // Sync carries Import and Reset, removals included, to every device signed in to the same account.
+  // Sync carries Import, Restore and Reset, removals included, to every device signed in to the same account.
   const everywhere = signedIn ? " The change reaches every signed-in device." : "";
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
@@ -136,6 +183,7 @@ export function Backup() {
   const fileRef = useRef<HTMLInputElement>(null);
   const importBtnRef = useRef<HTMLButtonElement>(null);
   const resetBtnRef = useRef<HTMLButtonElement>(null);
+  const restoreBtnRef = useRef<HTMLButtonElement>(null);
   const fileId = useId();
   const startId = useId();
 
@@ -183,23 +231,44 @@ export function Backup() {
 
   const confirmImport = (p: Extract<Pending, { kind: "import" }>) => {
     const { safetyCopy } = store.applyImport(p.result);
-    const dropped = p.result.dropped;
     const what =
       p.result.kind === "v1"
         ? "Imported NeetCode progress from the v1 file. Lesson progress kept."
         : "Imported progress from the v2 file.";
-    const skipped = dropped > 0 ? ` ${dropped} invalid ${dropped === 1 ? "entry was" : "entries were"} skipped.` : "";
-    const r = resultMessage(what + skipped, safetyCopy, store.getSnapshot().storageOk);
+    const r = resultMessage(what + skippedText(p.result.dropped), safetyCopy, store.getSnapshot().storageOk);
     say(r.text, r.error);
     closeDialog(importBtnRef);
   };
 
-  const confirmReset = () => {
-    const { safetyCopy } = store.reset();
+  const confirmReset = ({ noCopyAt }: Extract<Pending, { kind: "reset" }>) => {
+    if (noCopyAt !== undefined && Date.now() - noCopyAt < 500) return; // the second click of a double click on the first confirm
+    const asked = noCopyAt !== undefined;
+    const { safetyCopy } = store.reset(asked);
+    if (!safetyCopy && !asked) return setPending({ kind: "reset", noCopyAt: Date.now() });
     const r = resultMessage("Progress reset.", safetyCopy, store.getSnapshot().storageOk);
     say(r.text, r.error);
     closeDialog(resetBtnRef);
   };
+
+  const askRestore = () => {
+    const copy = newestSafetyCopy(store.storage);
+    if (!copy) return say(RESTORE_UNREADABLE, true);
+    say("");
+    setPending({ kind: "restore", copy });
+  };
+
+  const confirmRestore = (copy: SafetyCopy) => {
+    const { safetyCopy } = store.restore(copy);
+    if (!safetyCopy) say(RESTORE_REFUSED, true);
+    else say("Restored the safety copy. What was here before is now the safety copy." + skippedText(copy.dropped));
+    closeDialog(restoreBtnRef);
+  };
+
+  /** Added to the Import confirm when the file holds drawings. */
+  const drawings = (r: Extract<ImportResult, { ok: true }>) =>
+    r.kind === "v2" && Object.keys(r.boards ?? {}).length > 0
+      ? " Drawings in the file replace yours on the same Boards, and the safety copy doesn't include drawings."
+      : "";
 
   const corrupt = corruptKeys(store.storage);
   const safety = safetyCopyKeys(store.storage);
@@ -287,11 +356,16 @@ export function Backup() {
           </p>
         )}
         {safety.length > 0 && (
-          <p className="mt-3 mb-0 text-[13px] text-muted">
-            Before your last import or reset a copy was kept under <code className="break-all">{safety[0]}</code>.
-            {safety.length > 1 &&
-              ` ${safety.length - 1} older ${safety.length === 2 ? "copy is" : "copies are"} also kept.`}
-          </p>
+          <>
+            <p className="mt-3 mb-0 text-[13px] text-muted">
+              Before your last import, reset or restore a safety copy was kept under <code className="break-all">{safety[0]}</code>.
+              {safety.length > 1 &&
+                ` ${safety.length - 1} older ${safety.length === 2 ? "copy is" : "copies are"} also kept.`}
+            </p>
+            <button type="button" ref={restoreBtnRef} className={`${secondary} mt-3`} onClick={askRestore}>
+              Restore safety copy
+            </button>
+          </>
         )}
         <p className="mt-3 mb-0 text-[13px] text-muted">Your v1 data (interview-quest-v1) is kept untouched.</p>
       </div>
@@ -299,18 +373,45 @@ export function Backup() {
       {pending?.kind === "import" && (
         <ConfirmDialog
           title="Import progress"
-          body={`${pending.result.confirm} (${pending.name})${everywhere}`}
+          body={`${pending.result.confirm} (${pending.name})${everywhere}${drawings(pending.result)}`}
           confirmLabel="Import"
           onConfirm={() => confirmImport(pending)}
           onCancel={() => closeDialog(importBtnRef)}
-        />
+        >
+          <Compare
+            now={state}
+            next={pending.result.state}
+            source="In the file"
+            steps={pending.result.kind === "v1" ? "None, yours stay" : undefined}
+          />
+        </ConfirmDialog>
       )}
-      {pending?.kind === "reset" && (
+      {pending?.kind === "restore" && (
+        <ConfirmDialog
+          title="Restore safety copy"
+          body={`Replace your current progress with the ${pending.copy.day > today ? "newest safety copy" : `safety copy from ${formatDay(pending.copy.day)}`}?${everywhere} Your current progress is kept as a safety copy first. Drawings aren't in safety copies: the ones you have now stay.`}
+          confirmLabel="Restore"
+          onConfirm={() => confirmRestore(pending.copy)}
+          onCancel={() => closeDialog(restoreBtnRef)}
+        >
+          <Compare now={state} next={pending.copy.state} source="In the copy" />
+        </ConfirmDialog>
+      )}
+      {pending?.kind === "reset" && pending.noCopyAt === undefined && (
         <ConfirmDialog
           title="Reset progress"
-          body={`Reset all progress?${everywhere} This can't be undone. Export first if unsure.`}
+          body={`Reset all progress and delete all your drawings?${everywhere} A safety copy of your progress is kept, but it doesn't include drawings. Export first to keep them.`}
           confirmLabel="Reset"
-          onConfirm={confirmReset}
+          onConfirm={() => confirmReset(pending)}
+          onCancel={() => closeDialog(resetBtnRef)}
+        />
+      )}
+      {pending?.kind === "reset" && pending.noCopyAt !== undefined && (
+        <ConfirmDialog
+          title="No safety copy could be kept"
+          body={`Nothing is reset yet. If you go on, your progress and all your drawings are deleted without a safety copy.${everywhere} This can't be undone. To keep them, cancel and export first.`}
+          confirmLabel="Reset without a copy"
+          onConfirm={() => confirmReset(pending)}
           onCancel={() => closeDialog(resetBtnRef)}
         />
       )}

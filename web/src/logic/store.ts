@@ -2,7 +2,7 @@
 // No React and no DOM globals: storage and the event target are passed in, so tests use fakes.
 import { STORAGE_KEY, seed, validateV2, type StateV2 } from "./state";
 import { load, save } from "./migrate";
-import { corruptKeys, exportFile, writeSafetyCopy, type ExportFile, type ImportResult } from "./backup";
+import { SAFETY_KEEP, corruptKeys, exportFile, pruneSafetyCopies, writeSafetyCopy, type ExportFile, type ImportResult, type SafetyCopy } from "./backup";
 import { autoStart, withStart } from "./videoPlan";
 import { readKey, removeKey, type StorageLike } from "./storage";
 import type { Day } from "./dates";
@@ -24,7 +24,7 @@ export interface Snapshot {
   readonly synced: number;
 }
 
-/** Result of Import or Reset: the safety copy key, or null when it could not be written. */
+/** Result of Import, Reset or Restore: the safety copy key, or null when none was kept. */
 export interface ReplaceResult {
   safetyCopy: string | null;
 }
@@ -55,8 +55,17 @@ export interface Store {
    * A v1 import merges its NeetCode fields onto the state as it is now, not as it was when parsed.
    */
   applyImport(result: Extract<ImportResult, { ok: true }>): ReplaceResult;
-  /** Keep a safety copy, then reset to the seed (spec 7.5, 7.6). Every removal is recorded. */
-  reset(): ReplaceResult;
+  /**
+   * Keep a safety copy, then reset to the seed (spec 7.5, 7.6). Every removal is recorded.
+   * When no copy can be kept (null), it changes nothing unless `withoutCopy`.
+   */
+  reset(withoutCopy?: boolean): ReplaceResult;
+  /**
+   * Swap the current state with a safety copy (spec 7.6): keep a safety copy of the current state, apply `copy`,
+   * then remove `copy`, which is now the current state. Changes nothing (null) when the current state could not
+   * be kept or the restored one could not be saved. Boards are not in safety copies and stay as they are.
+   */
+  restore(copy: SafetyCopy): ReplaceResult;
   /** Set `lastExport = today`, save, and return the file to download. */
   exportNow(today: Day): ExportFile;
   /** Follow `storage` events from other tabs. Returns a function that stops listening. */
@@ -79,9 +88,14 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
   const readFailed = loaded.readFailed === true;
   const subs = new Set<() => void>();
 
-  const set = (next: StateV2, persist: boolean) => {
+  /** With `undoTo`, a failed save puts that snapshot back and tells no subscriber, so Sync never sees the change. */
+  const set = (next: StateV2, persist: boolean, undoTo?: Snapshot) => {
     const state = withStart(next); // after the stamp, so an automatic Start date gets no change time
     const storageOk = persist && !readFailed ? save(storage, state) : snap.storageOk;
+    if (undoTo && !storageOk) {
+      snap = undoTo;
+      return;
+    }
     // Not persisted means it came from another tab.
     snap = { ...snap, state, storageOk, external: persist ? snap.external : snap.external + 1 };
     subs.forEach((fn) => fn());
@@ -93,12 +107,21 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
    * records nothing. Returns what `writeBoards` returned.
    * shortcut: reads and diffs every Board on each save; keep Boards in memory if big Boards make saves slow.
    */
-  const change = <T>(next: StateV2, writeBoards?: () => T): T | undefined => {
+  const change = <T>(next: StateV2, writeBoards?: () => T, undoTo?: Snapshot): T | undefined => {
     const before = loadBoards(storage);
     const written = writeBoards?.();
     const after = writeBoards ? loadBoards(storage) : before;
-    set(stamp({ state: snap.state, boards: before }, { state: next, boards: after }, now()), true);
+    set(stamp({ state: snap.state, boards: before }, { state: next, boards: after }, now()), true, undoTo);
     return written;
+  };
+
+  /** Replace the whole state with one from a file or a safety copy, stamped like any change, so it sticks through Sync. */
+  const replaceState = (raw: StateV2, writeBoards?: () => unknown, undoTo?: Snapshot) => {
+    const next = withStart(raw);
+    // Its automatic Start date stays automatic: taken on before the diff, it gets no change time.
+    // Over one that has a time (set by hand here, or a Reset) it needs a time too, or Sync brings the old one back.
+    if (next.start !== null && autoStart(next) && autoStart(snap.state)) snap = { ...snap, state: { ...snap.state, start: next.start } };
+    change(next, writeBoards, undoTo);
   };
 
   /** Merge a save per entry into the state and save it, so the newer change of each entry stays. False when not saved. */
@@ -157,18 +180,27 @@ export function createStore(storage: StorageLike | null, now: () => number = Dat
       const { solved, shaky, reviews, lastExport } = result.state;
       // What the import replaces or removes is stamped now, so it sticks through Sync.
       if (result.kind === "v1") change({ ...snap.state, solved, shaky, reviews, lastExport });
-      else {
-        const next = withStart(result.state);
-        // The file's automatic Start date stays automatic: taken on before the diff, it gets no change time.
-        // Over one that has a time (set by hand here, or a Reset) it needs a time too, or Sync brings the old one back.
-        if (next.start !== null && autoStart(next) && autoStart(snap.state)) snap = { ...snap, state: { ...snap.state, start: next.start } };
-        change(next, () => result.boards && mergeBoards(storage, result.boards));
-      }
+      else replaceState(result.state, () => result.boards && mergeBoards(storage, result.boards));
       return { safetyCopy };
     },
-    reset() {
+    reset(withoutCopy = false) {
       const safetyCopy = writeSafetyCopy(storage, snap.state, "reset", now);
+      if (safetyCopy === null && !withoutCopy) return { safetyCopy };
       change(seed(), () => clearBoards(storage));
+      return { safetyCopy };
+    },
+    restore(copy) {
+      const before = snap;
+      const safetyCopy = writeSafetyCopy(storage, before.state, "restore", now, Infinity); // pruned once it is saved
+      if (safetyCopy === null) return { safetyCopy };
+      replaceState(copy.state, undefined, before);
+      if (snap === before) {
+        removeKey(storage, safetyCopy); // not saved: `copy` is the newest again
+        return { safetyCopy: null };
+      }
+      // One more than usual for a moment, so the swap never pushes an older copy out.
+      pruneSafetyCopies(storage, SAFETY_KEEP + 1);
+      if (copy.dropped === 0) removeKey(storage, copy.key);
       return { safetyCopy };
     },
     exportNow(today) {

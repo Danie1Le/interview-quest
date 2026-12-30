@@ -72,6 +72,10 @@ _Avoid_: Chain, run
 How far ahead or behind a learner is, comparing Steps ticked with Steps due by today on their own dates. Shown in every copy.
 _Avoid_: Schedule, deadline status, progress
 
+**Safety copy**:
+The progress kept in the browser just before an Import, a Reset or a Restore replaces it. Backup can restore the newest one. Boards are not in it.
+_Avoid_: Backup (that is Export and Import by hand), snapshot, undo
+
 ## Hosted site
 
 **Hosted copy**:
