@@ -54,6 +54,9 @@ const box = (id: string) => document.getElementById(id) as HTMLInputElement;
 const line = () => button("Undo")?.closest('[role="status"]')?.textContent;
 /** Let a second pass, so the next change has a later time. */
 const later = () => vi.advanceTimersByTime(1000);
+/** What this tab does when another one saves `saved`. */
+const otherTab = (saved: StateV2) =>
+  act(() => void window.dispatchEvent(Object.assign(new Event("storage"), { key: STORAGE_KEY, newValue: JSON.stringify(saved) })));
 const press = (el: Element, init: KeyboardEventInit) =>
   act(() => void el.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init })));
 
@@ -99,6 +102,49 @@ describe("Undo after unticking a problem", () => {
   });
 });
 
+describe("a later change on the same screen ends the offer", () => {
+  const ctrlZ = () => press(document.body, { key: "z", ctrlKey: true });
+
+  it.each<[string, StateV2["solved"], () => void]>([
+    ["ticking another problem", {}, () => click(box(`list-${OTHER.slug}`))],
+    ["marking another problem Shaky", { [OTHER.slug]: OLD }, () => click(host.querySelector<HTMLElement>(`button[aria-label="Shaky: ${OTHER.name}"]`)!)],
+  ])("NeetCode: %s", (_name, others, next) => {
+    store.update((s) => ({ ...s, solved: { ...others, [P.slug]: OLD } }));
+    mount(NeetCode);
+    click(box(`list-${P.slug}`));
+    expect(line()).toContain(`${P.name} unticked.`);
+    next();
+    const after = now();
+    expect(line()).toBeUndefined();
+    ctrlZ();
+    expect(now()).toBe(after);
+    expect(after.solved[P.slug]).toBeUndefined();
+  });
+
+  it("System Design: ticking another Step; unticking that one is offered as usual", () => {
+    store.update((s) => tick(s, STEP, OLD));
+    mount(Roadmap);
+    click(box(`step-${STEP}`));
+    expect(line()).toContain("Step 1 unticked.");
+    click(box(`step-${STEPS[1].id}`));
+    expect(line()).toBeUndefined();
+    ctrlZ();
+    expect(now().videos).toEqual({ [STEPS[1].id]: DAY });
+    click(box(`step-${STEPS[1].id}`));
+    expect(line()).toContain("Step 2 unticked.");
+  });
+
+  it("Today: ticking a problem after marking a Step watched", () => {
+    mount(Today);
+    click(button("Mark watched")!);
+    expect(line()).toContain("Step 1 done.");
+    click(box(`solved-${P.slug}`));
+    expect(line()).toBeUndefined();
+    ctrlZ();
+    expect(now()).toMatchObject({ videos: { [STEP]: DAY }, solved: { [P.slug]: DAY } });
+  });
+});
+
 describe("Undo and the Start date", () => {
   it("unticking the only Step: its day and the automatic Start date come back, still automatic", () => {
     store.update((s) => tick(s, STEP, OLD));
@@ -134,12 +180,12 @@ describe("Undo and the Start date", () => {
     expect(now()).toMatchObject({ videos: {}, start: null });
   });
 
-  it("a Start date set by hand before the Undo stays", () => {
+  it("a Start date set by hand in another tab before the Undo stays", () => {
     store.update((s) => tick(s, STEP, OLD));
     mount(Roadmap);
     click(box(`step-${STEP}`));
     later();
-    act(() => store.update((s) => setStart(s, "2026-11-23", Date.now())!));
+    otherTab(setStart(now(), "2026-11-23", Date.now())!);
     click(button("Undo")!);
     expect(now()).toMatchObject({ videos: { [STEP]: OLD }, start: "2026-11-23" });
   });
@@ -187,8 +233,7 @@ describe("Undo when progress changes elsewhere first", () => {
     expect(line()).toContain(`${P.name} unticked.`);
     const tab = copy();
     later();
-    const newValue = JSON.stringify({ ...tab, solved: { [OTHER.slug]: DAY }, changed: { ...tab.changed, [`solved/${OTHER.slug}`]: Date.now() } });
-    act(() => void window.dispatchEvent(Object.assign(new Event("storage"), { key: STORAGE_KEY, newValue })));
+    otherTab({ ...tab, solved: { [OTHER.slug]: DAY }, changed: { ...tab.changed, [`solved/${OTHER.slug}`]: Date.now() } });
     click(button("Undo")!);
     expect(now().solved).toEqual({ [P.slug]: OLD, [OTHER.slug]: DAY });
   });

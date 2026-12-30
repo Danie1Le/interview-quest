@@ -21,7 +21,7 @@ export type WithUndo = (
 
 /**
  * Undo for one screen: `withUndo` makes the change, `undoLine` shows the message. No timer: the offer stays until
- * the next one, a newer change of the same entry, or leaving the screen.
+ * the learner's next change here, a newer change of the same entry elsewhere, or leaving the screen.
  */
 export function useUndo(): { withUndo: WithUndo; undoLine: ReactNode } {
   const store = useStore();
@@ -29,6 +29,17 @@ export function useUndo(): { withUndo: WithUndo; undoLine: ReactNode } {
   const [last, setLast] = useState<Offer | null>(null);
   const focusNext = useRef<Offer["back"] | null>(null);
   const offer = last && canUndo(state, last) ? last : null;
+
+  // Undo is for the last change only, so any other one made here ends the offer: Ctrl+Z must not skip over it.
+  // Another tab's save and Sync raise a counter; those keep it. `withUndo` sets its offer after its own change.
+  useEffect(() => {
+    let seen = store.getSnapshot();
+    return store.subscribe(() => {
+      const { external, synced } = seen;
+      seen = store.getSnapshot();
+      if (seen.external === external && seen.synced === synced) setLast(null);
+    });
+  }, [store]);
 
   const withUndo: WithUndo = (kind, id, change, message, back) => {
     const was = store.getSnapshot().state;
@@ -41,6 +52,12 @@ export function useUndo(): { withUndo: WithUndo; undoLine: ReactNode } {
     setLast(null);
     focusNext.current = o.back;
   };
+
+  // The line can open over the row it is about: bring keyboard focus above it (the room is in styles.css).
+  useEffect(() => {
+    const el = document.activeElement;
+    if (last && el?.matches(":focus-visible")) el.scrollIntoView?.({ block: "nearest" }); // missing in jsdom
+  }, [last]);
 
   // The Undo button is gone after it is used: once what it brought back has rendered, focus that.
   useEffect(() => {
@@ -66,7 +83,7 @@ export function useUndo(): { withUndo: WithUndo; undoLine: ReactNode } {
     // Always mounted, so screen readers hear the message when it appears. Narrow screens: above Back to top.
     <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[72px] z-30 flex justify-center px-4 min-[820px]:bottom-6">
       {offer && (
-        <p className="pointer-events-auto m-0 flex max-w-[480px] flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-control-border bg-surface px-4 py-2 shadow-sm">
+        <p data-undo className="pointer-events-auto m-0 flex max-w-[480px] flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-control-border bg-surface px-4 py-2 shadow-sm">
           <span>{offer.message}</span>{" "}
           <button type="button" className={secondary} aria-keyshortcuts="Control+Z Meta+Z" onClick={() => takeBack(offer)}>
             Undo
