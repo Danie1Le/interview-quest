@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import type { Route } from "../router";
 import { useTheme } from "../theme";
 import { switchTheme } from "../themeTransition";
@@ -20,6 +20,15 @@ const FEEDBACK_URL = "https://github.com/Danie1Le/interview-quest/issues/new?tit
 
 /** Nav link in its idle (non-current) state; the Feedback link shares it. */
 const IDLE_LINK = "rounded-sm text-muted no-underline hover:text-text";
+
+/** A plain click on the link to the page already open changes no hash, so scroll to the top here; focus stays on the link. */
+function toTop(e: MouseEvent<HTMLAnchorElement>) {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  if (e.currentTarget.getAttribute("href") !== window.location.hash) return;
+  e.preventDefault();
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+}
 
 /** Sun in dark theme (switch to light), moon in light theme (switch to dark). Remembered per browser. */
 function ThemeToggle() {
@@ -47,13 +56,13 @@ function SyncLink() {
   const { status } = sync.view;
   if (!status)
     return (
-      <a href="#/backup" className={IDLE_LINK}>
+      <a href="#/backup" onClick={toTop} className={IDLE_LINK}>
         Sync
       </a>
     );
   const label = `Sync: ${STATUS_TEXT[status]}`;
   return (
-    <a href="#/backup" aria-label={label} title={label} className="inline-flex size-10 items-center justify-center rounded-full">
+    <a href="#/backup" onClick={toTop} aria-label={label} title={label} className="inline-flex size-10 items-center justify-center rounded-full">
       <span className={`size-2.5 rounded-full ${DOT[status]}`} />
     </a>
   );
@@ -99,7 +108,7 @@ export function TopBar({ route }: { route: Route }) {
         scrolled ? "border-border" : "border-transparent"
       } ${hidden && !focused ? "max-md:-translate-y-full" : ""}`}
     >
-      <a href="#/" className="rounded-sm font-semibold text-text no-underline">
+      <a href="#/" onClick={toTop} className="rounded-sm font-semibold text-text no-underline">
         Interview Quest
       </a>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -111,6 +120,7 @@ export function TopBar({ route }: { route: Route }) {
                 <li key={item.name}>
                   <a
                     href={item.href}
+                    onClick={toTop}
                     aria-current={current ? "page" : undefined}
                     className={current ? "rounded-sm font-semibold text-text no-underline" : IDLE_LINK}
                   >
