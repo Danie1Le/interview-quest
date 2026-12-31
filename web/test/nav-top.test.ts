@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 const open = (hash: string) => {
-  history.replaceState(null, "", hash);
+  history.replaceState(null, "", hash || "/");
   act(() => root.render(createElement(StateProvider, { store: createStore(new FakeStorage()), children: createElement(App) })));
 };
 /** Click the top-bar link with this text or label; false when the app prevented the browser's own action. */
@@ -53,6 +53,7 @@ const click = (name: string, keys: MouseEventInit = {}) => {
 
 it.each([
   ["#/", "Today"],
+  ["", "Today"], // opened without a hash
   ["#/", "Interview Quest"],
   ["#/neetcode", "NeetCode"],
   ["#/roadmap", "System Design"],

@@ -24,7 +24,7 @@ const IDLE_LINK = "rounded-sm text-muted no-underline hover:text-text";
 /** A plain click on the link to the page already open changes no hash, so scroll to the top here; focus stays on the link. */
 function toTop(e: MouseEvent<HTMLAnchorElement>) {
   if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-  if (e.currentTarget.getAttribute("href") !== window.location.hash) return;
+  if (e.currentTarget.getAttribute("href") !== (window.location.hash || "#/")) return; // no hash is Today
   e.preventDefault();
   const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
