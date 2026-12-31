@@ -1,6 +1,3 @@
-/** Back to top shows once the reader is more than one screen down. */
-export const showBackToTop = (scrollY: number, viewportH: number): boolean => scrollY > viewportH;
-
 /** How far the reader must scroll up from the lowest point before the narrow-screen bar returns. */
 const REVEAL_DELTA = 10;
 

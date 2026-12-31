@@ -80,8 +80,8 @@ export function useUndo(): { withUndo: WithUndo; undoLine: ReactNode } {
   });
 
   const undoLine = (
-    // Always mounted, so screen readers hear the message when it appears. Narrow screens: above Back to top.
-    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[72px] z-30 flex justify-center px-4 min-[820px]:bottom-6">
+    // Always mounted, so screen readers hear the message when it appears.
+    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-30 flex justify-center px-4">
       {offer && (
         <p data-undo className="pointer-events-auto m-0 flex max-w-[480px] flex-wrap items-center gap-x-3 gap-y-1 rounded-card border border-control-border bg-surface px-4 py-2 shadow-sm">
           <span>{offer.message}</span>{" "}

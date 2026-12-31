@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barHidden, nextPeak, showBackToTop } from "../src/logic/scrollChrome";
-
-describe("showBackToTop", () => {
-  it("shows only past one screen", () => {
-    expect(showBackToTop(0, 800)).toBe(false);
-    expect(showBackToTop(800, 800)).toBe(false);
-    expect(showBackToTop(801, 800)).toBe(true);
-  });
-});
+import { barHidden, nextPeak } from "../src/logic/scrollChrome";
 
 describe("barHidden", () => {
   it("stays shown near the top, even when scrolling down", () => {

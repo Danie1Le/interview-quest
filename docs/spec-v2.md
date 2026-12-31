@@ -98,7 +98,7 @@ The scaffold ticket must confirm `npm install` resolves these with no peer confl
 
 ## 4. Screens
 
-All screens share a top bar: app name left, nav right: **Today**, **NeetCode**, **System Design** (`#/roadmap`), **Whiteboard**, **Backup**. The current item has `aria-current="page"`. Nav is a `<nav>` with links, so Tab and Enter work. Content sits in a centred 1100 px column (Lesson: 680 px).
+All screens share a top bar: app name left, nav right: **Today**, **NeetCode**, **System Design** (`#/roadmap`), **Whiteboard**, **Backup**. The current item has `aria-current="page"`. Nav is a `<nav>` with links, so Tab and Enter work. A plain click on a top-bar link to the page already open (the app name and Sync link too) scrolls to the top, smoothly, or at once under `prefers-reduced-motion: reduce`; focus stays on the link. Content sits in a centred 1100 px column (Lesson: 680 px).
 
 Global a11y rules:
 

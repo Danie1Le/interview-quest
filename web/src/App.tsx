@@ -1,5 +1,4 @@
 import { TopBar } from "./components/TopBar";
-import { BackToTop } from "./components/BackToTop";
 import { Rewards } from "./components/Rewards";
 import { useRoute, type Route } from "./router";
 import { Today } from "./screens/Today";
@@ -50,7 +49,6 @@ export function App() {
             : "Your progress never leaves this browser."}
         </footer>
       )}
-      {!board && <BackToTop />}
       <Rewards quiet={route.name === "backup"} />
     </div>
   );
