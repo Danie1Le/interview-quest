@@ -4,7 +4,7 @@
 
 Status: v2 is built and live at https://danie1le.github.io/interview-quest/. This file describes how the app works now. Specs and tickets are [issues in this repo](https://github.com/Danie1Le/interview-quest/issues), so look there for what is open.
 
-A ticket number with a link is an issue in this repo. A number without a link is from an earlier tracker, used before this repo was public. In that tracker this spec was part of #15, with the map in #9 and the decisions in #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
+A ticket number with a link is an issue in this repo. A number without a link is from an earlier tracker, used before the tickets moved to this repo. In that tracker this spec was part of #15, with the map in #9 and the decisions in #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
 
 This spec is for builder agents. Every rule here is meant to be testable. Domain terms (System Design, Stage, Lesson, Recall check, Warm-up, Session, NeetCode list, Streak, Shaky problem, Pace) follow `GLOSSARY.md`. Where this spec fills a gap the decisions left open, it says **Gap filled:**.
 
@@ -56,7 +56,7 @@ web/
   index.html
   src/
     main.tsx, App.tsx     # hash router + shell
-    screens/              # Today, Lesson, Warmup, Roadmap, NeetCode, Backup
+    screens/              # Today, Lesson, Warmup, Roadmap, NeetCode, Whiteboard, Backup
     components/
     logic/                # pure TS, no React, no DOM: dates, warmup, streak, pace, neetcode, state, migrate
     data/neetcode.ts      # the NeetCode 250 list, in neetcode.io's order
@@ -67,12 +67,12 @@ web/
 
 - Root `.gitignore` adds `web/node_modules/` and `web/dist/`.
 - Scripts in `web/package.json`: `dev`, `build` (runs lesson lint, `tsc --noEmit`, then `vite build`), `test` (`vitest run`), `lint:lessons`.
-- Routing: hash routes only, so `file://` works: `#/` (Today), `#/lesson/<id>` (`#/lesson/<id>/recall` opens it at its Recall check), `#/warmup`, `#/roadmap`, `#/neetcode` (`#/neetcode/import` opens it with Import solved problems open), `#/backup`. Unknown route shows Today.
-- No runtime `fetch`. Lessons are compiled into the bundle at build time.
+- Routing: hash routes only, so `file://` works: `#/` (Today), `#/lesson/<id>` (`#/lesson/<id>/recall` opens it at its Recall check), `#/warmup`, `#/roadmap`, `#/whiteboard` (the free Board; `#/whiteboard/<step>` opens a Step's Board), `#/neetcode` (`#/neetcode/import` opens it with Import solved problems open), `#/backup`. Unknown route shows Today.
+- Lessons are compiled into the bundle at build time, so the app fetches no content at runtime. The only requests are the ones listed in section 2.
 - Fonts are bundled (`@fontsource/*`), never loaded from Google Fonts, so the app works offline.
 - Mermaid renders client-side on the Lesson page only. Its 1-2 MB in the bundle is accepted (#13).
 
-Pinned dependency versions (latest stable on npm at 2026-11-09; write them without `^` or `~`):
+Pinned dependency versions (latest stable on npm at 2026-11-09, except `three` and `@types/three`, which are one minor version older; write them without `^` or `~`):
 
 | Package | Version | Kind |
 |---|---|---|
@@ -991,7 +991,7 @@ A ticked box is shown by the code, the content, a test or a check in a browser. 
 
 ## 13. The 20 tickets that built v2
 
-All 20 are done. A ticket whose result changed later says so and names the section that is true now. Later work is in the [issues](https://github.com/Danie1Le/interview-quest/issues), for example the spec [#26](https://github.com/Danie1Le/interview-quest/issues/26), "progress you can trust, and a better first two days".
+All 20 are done. A ticket whose result was mostly replaced later names the section that is true now. Smaller later changes are not marked here: sections 1 to 11 say how the app works now. Later work is in the [issues](https://github.com/Danie1Le/interview-quest/issues), for example the spec [#26](https://github.com/Danie1Le/interview-quest/issues/26), "progress you can trust, and a better first two days".
 
 1. **Scaffold the v2 web app** — Done. Create `web/` with the pinned stack, `engines.node` `>=22.12.0`, `web/.nvmrc`, `web/.npmrc` with `engine-strict=true` (if Node is older than 22.12.0, tell the user to update Node), the `rollup` peer check, `vite-plugin-singlefile`, bundled fonts, CSS tokens (light + dark, section 10, with the contrast ratios checked), Tailwind theme mapping, shell with top bar and hash router, empty screens for all 6 routes, Vitest set up with one smoke test, root `.gitignore` entries, and `content/roadmap.json` with all 8 Stages and 31 Lesson ids and titles (section 9). Also update the `CLAUDE.md` "Decisions locked" tracker line to say v2 opens from `web/dist/index.html` (`cd web && npm run build`; spec `docs/spec-v2.md`) and v1 from `app/index.html` until removed; this PR does not touch that line, because `web/` does not exist until this ticket. Done when `npm run build` gives a single `index.html` that opens by double-click and shows the shell. Depends on: none.
 
@@ -1011,7 +1011,7 @@ All 20 are done. A ticket whose result changed later says so and names the secti
 
 9. **Roadmap screen** — Done, then replaced by the map of Steps (4.4); the Stages are now its optional reading. Section 4.4: 8 Stage blocks, Lesson node states, soft lock, not-written state. Depends on: 3, 5.
 
-10. **NeetCode tab** — Done. Section 4.5: list selector, Today block, grouped list with Solved and Shaky, links. Depends on: 2, 5.
+10. **NeetCode tab** — Done; its Phase switch was later replaced by the list selector (4.5, ADR 0005). Section 4.5: Today block, grouped list with Solved and Shaky, links. Depends on: 2, 5.
 
 11. **Backup screen** — Done. Section 4.6: Export, Import (v1 and v2) with confirm and result messages, Reset, storage, corrupt-key and safety-copy status. Depends on: 2.
 
