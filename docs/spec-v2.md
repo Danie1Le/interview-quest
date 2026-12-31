@@ -2,7 +2,9 @@
 
 > **Video plan (#74, ADR 0003).** System design is now the Video plan: 40 Steps replace the Lesson quest, the Lesson-based Roadmap and Pace. Lessons stay as optional reading. A built-in Whiteboard is added (section 4.7). Where this note and sections 4.1, 4.4, 4.6, 4.7, 6.3, 6.5, 6.7, 7.1 and 7.4 say something different from the older Lesson text, they win.
 
-Status: draft for approval. Part of #15. Map: #9. Decisions: #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
+Status: v2 is built and live at https://danie1le.github.io/interview-quest/. This file describes how the app works now. Specs and tickets are [issues in this repo](https://github.com/Danie1Le/interview-quest/issues), so look there for what is open.
+
+A ticket number with a link is an issue in this repo. A number without a link is from an earlier tracker, used before this repo was public. In that tracker this spec was part of #15, with the map in #9 and the decisions in #10 (product), #11 (primer split), #12 (visual style), #13 (Lesson format), #14 (Session flow and data).
 
 This spec is for builder agents. Every rule here is meant to be testable. Domain terms (System Design, Stage, Lesson, Recall check, Warm-up, Session, NeetCode list, Streak, Shaky problem, Pace) follow `GLOSSARY.md`. Where this spec fills a gap the decisions left open, it says **Gap filled:**.
 
@@ -110,7 +112,7 @@ Global a11y rules:
 - `prefers-reduced-motion: reduce` turns off all transitions.
 - The app re-renders when the local date changes while open (check once a minute).
 
-**Undo** (#30). Unticking a problem (Today, NeetCode) or a Step (System Design), and marking a Step done or watched on Today, shows one line at the bottom of the screen in a `role=status` region: "<name> unticked.", "Step N unticked." or "Step N done.", with **Undo**. Ctrl+Z (Cmd+Z) does the same, except in a text field. There is no timer: the line stays until the learner's next change on that screen (a tick, Shaky, Reviewed and so on), a newer change of the same entry in another tab or from Sync, or leaving the screen. While it shows, the page leaves room at its end, and keyboard focus scrolls clear of it. Undo puts that entry back exactly, "before" included, with a change time of now, so it holds through Sync; progress that changed elsewhere meanwhile stays. It also puts back the Start date when the change moved it: an automatic date comes back automatic (no change time), and one set by hand in another tab or on another device since then stays. Focus goes to what came back: the checkbox, or the Step quest's heading. Without Undo, unticking removes the entry as before.
+**Undo** ([#30](https://github.com/Danie1Le/interview-quest/issues/30)). Unticking a problem (Today, NeetCode) or a Step (System Design), and marking a Step done or watched on Today, shows one line at the bottom of the screen in a `role=status` region: "<name> unticked.", "Step N unticked." or "Step N done.", with **Undo**. Ctrl+Z (Cmd+Z) does the same, except in a text field. There is no timer: the line stays until the learner's next change on that screen (a tick, Shaky, Reviewed and so on), a newer change of the same entry in another tab or from Sync, or leaving the screen. While it shows, the page leaves room at its end, and keyboard focus scrolls clear of it. Undo puts that entry back exactly, "before" included, with a change time of now, so it holds through Sync; progress that changed elsewhere meanwhile stays. It also puts back the Start date when the change moved it: an automatic date comes back automatic (no change time), and one set by hand in another tab or on another device since then stays. Focus goes to what came back: the checkbox, or the Step quest's heading. Without Undo, unticking removes the entry as before.
 
 ### 4.1 Today (`#/`)
 
@@ -142,7 +144,7 @@ States:
 - **All Steps done**: h2 "All main Steps done" once every main Step is ticked (a free clear), "Video plan complete. Open any Lesson from System Design to re-read it." When extras are left it says "Main plan complete. The extras are optional." and offers the next extra under "Optional · Step N: <title>" with its usual buttons. Warm-up and NeetCode keep working.
 - **All NeetCode done** (the picked list complete): NeetCode quest says "All 250 solved." (the list's size). Reviews still show.
 - **Sunday**: subline adds "Sunday is a rest day."
-- **What comes next** (#22): one muted line under the h1 (`nextLine`). After Day cleared: "Tomorrow · Step N: <title> · K NeetCode problems", with the next unticked main Step and the number of picks for that day; on a Saturday it looks to "Monday". It hides once every main Step is done or the picked list is complete. Before that, with a Streak above 0 and nothing yet today that counts for it (6.3): "A Step or a NeetCode problem today keeps your N-day streak." It names only what is left ("A Step today …", "A NeetCode problem today …") and hides when neither is, and on a Sunday, because an empty Sunday does not break a Streak. The two never show together.
+- **What comes next** ([#22](https://github.com/Danie1Le/interview-quest/issues/22)): one muted line under the h1 (`nextLine`). After Day cleared: "Tomorrow · Step N: <title> · K NeetCode problems", with the next unticked main Step and the number of picks for that day; on a Saturday it looks to "Monday". It hides once every main Step is done or the picked list is complete. Before that, with a Streak above 0 and nothing yet today that counts for it (6.3): "A Step or a NeetCode problem today keeps your N-day streak." It names only what is left ("A Step today …", "A NeetCode problem today …") and hides when neither is, and on a Sunday, because an empty Sunday does not break a Streak. The two never show together.
 - **Storage unavailable**: banner "Storage is unavailable, so progress will not be saved. Export from Backup before closing."
 
 **Rewards** (app level, `Rewards` in `App`): a "+N XP" pop, a level-up toast ("Level n", "You are now <title>.") and a Day-cleared toast ("All three quests done · +N XP today.", or "Both quests done" while there is no Warm-up Quest), only when XP, level or Day cleared goes up in this tab during the session, including after ticking a Step. Never on first load, on a date change, on the Backup screen (import, reset), or when another tab or a sync writes the state. Toasts sit in a polite `role=status` region, close with **Nice**, Escape or after 6 s, and do not take focus. Reduced motion removes the animation.
@@ -235,10 +237,10 @@ Contents:
 A built-in drawing space for mock design practice, with a toolbar like Excalidraw's. No new dependency.
 
 - **Boards.** Each `your-turn` and `redo` Step has its own Board, opened by **Open whiteboard** on the Step. The top-bar **Whiteboard** tab opens one free Board that is not tied to a Step. Boards are independent. `#/whiteboard/<id>` for any other id shows Today.
-- **What to design** (#23), above a Step's Board; the free Board has none. It shows the interview prompt of the Step's first related `design` Lesson, labelled "Interview prompt · <Lesson title>" because the Lesson can be on a similar system (Pastebin for Bitly), with that Lesson's points behind **Show checklist** (closed at first). A Step without a design Lesson shows the five headings of the Delivery Framework instead: Requirements, Core entities, API, High-level design, Deep dives. There is no timer. **Mark done** ticks the Step with today's date; then "Step done today." (or "Step done on <date>.") takes the button's place and gets the focus. Unticking stays on System Design.
+- **What to design** ([#23](https://github.com/Danie1Le/interview-quest/issues/23)), above a Step's Board; the free Board has none. It shows the interview prompt of the Step's first related `design` Lesson, labelled "Interview prompt · <Lesson title>" because the Lesson can be on a similar system (Pastebin for Bitly), with that Lesson's points behind **Show checklist** (closed at first). A Step without a design Lesson shows the five headings of the Delivery Framework instead: Requirements, Core entities, API, High-level design, Deep dives. There is no timer. **Mark done** ticks the Step with today's date; then "Step done today." (or "Step done on <date>.") takes the button's place and gets the focus. Unticking stays on System Design.
 - **Toolbar.** Select, rectangle, diamond, ellipse, arrow, line, pen, text, eraser and hand (pan), with number shortcuts 1-9; stroke colour (5 swatches that read in light and dark) and fill (none or light); Undo / Redo / Delete / Clear / Export PNG. Colour and fill apply to new shapes and to the selection. Shapes can be moved, resized (corner handles on one selected box or text; line and arrow ends drag) and deleted.
 - **Saving.** Boards save shortly after each change, as shape data (not images), in this browser under their own key `interview-quest-v2-boards` (Board id -> shapes), not inside `StateV2`, so the main state stays small. Export and Import include them (7.4); Reset clears them. Invalid shapes are dropped on load, and points per stroke and shapes per Board are capped.
-- **The same Board in two tabs** (#60). When another tab saves this Board, or Sync does, the open Board reloads it. Edits not saved yet go on top, so strokes from both tabs are kept, and a gesture or text in progress finishes first. For a shape changed in both, the last save wins, a delete included. A Board imported or reset in another tab stays so: only edits not saved yet and later strokes go on top.
+- **The same Board in two tabs** ([#60](https://github.com/Danie1Le/interview-quest/issues/60)). When another tab saves this Board, or Sync does, the open Board reloads it. Edits not saved yet go on top, so strokes from both tabs are kept, and a gesture or text in progress finishes first. For a shape changed in both, the last save wins, a delete included. A Board imported or reset in another tab stays so: only edits not saved yet and later strokes go on top.
 - **Undo and redo** cover add, move, resize and delete, and are cleared when the Board is closed, or when it reloads another tab's or Sync's changes.
 - A Step with a Board can be opened and edited again at any time, including after it is ticked.
 - Keyboard: tools and Undo / Redo are buttons in Tab order. Delete removes the selected shape. Holding Space pans while dragging, except when a button has the focus: then Space presses it. A button on this screen clicked with the mouse gives the focus back, so Space pans after that; after a tap, a key or a screen reader click it keeps it.
@@ -512,7 +514,7 @@ streak(state, today):
   - Thu 11-12 A, Fri 11-13 empty, Sat 11-14 A, today Sat → **1**.
   - Nothing ever → **0**.
 
-**Changed (#29):** #14 named only Lessons and solves. Shaky reviews count too, as in v1, including those saved before the change. v1's timer minutes do not.
+**Changed ([#29](https://github.com/Danie1Le/interview-quest/issues/29)):** #14 named only Lessons and solves. Shaky reviews count too, as in v1, including those saved before the change. v1's timer minutes do not.
 
 ### 6.4 NeetCode daily pick
 
@@ -857,7 +859,7 @@ Game layer (#57): `--xp` is a warm gold (`#e8b85a` dark, `#765300` light) used o
 | Danger | `--danger` | `#c4242a` | `#f0706b` | diagram failure path, Reset text |
 | On ink | `--on-ink` | `#ffffff` | `#161615` | text on the primary button |
 
-- Teal is the only accent. This list is complete; teal appears nowhere else (acceptance criterion 12 checks it):
+- Teal is the only accent. This list is complete; teal appears nowhere else outside the 3D office scene (the colour criterion in section 12 checks it):
   1. Section strip filled segments (Lesson page).
   2. The next Step on System Design: the world map's next node ring (pulsing) and current world badge ring, and the System Design strip's "next" cell and boss icon on Today.
   3. **Show answer** and **Show model answer** text buttons.
@@ -959,70 +961,71 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 
 ## 12. Acceptance criteria
 
-- [ ] `cd web && npm ci && npm run build` produces one file `web/dist/index.html` with no other files needed.
-- [ ] Double-clicking `web/dist/index.html` opens the app with no network access and no console errors.
-- [ ] `npm test` passes, covering every worked example in section 6.
-- [ ] Build fails on a Lesson file with a missing required field, missing heading or duplicate question id; warns on length limits.
-- [ ] First run with v1 data present: NeetCode solved, Shaky and reviews match v1; `interview-quest-v1` unchanged.
-- [ ] First run with no v1 data: NeetCode 250 shows 0 solved, Level 1, 0 XP.
-- [ ] Today opens on the next action: the Step quest names the first unticked Step; pace line, streak, XP and level are correct.
-- [ ] Half-read Lesson shows Resume and reopens at the saved section with marks kept.
-- [ ] Finish lesson is disabled until all questions are marked; after Finish the System Design node shows done.
-- [ ] Missed questions appear in the Warm-up the next day; Got it twice retires them; max 5 per day.
-- [ ] Warm-up can be skipped; skipped questions stay due.
-- [ ] NeetCode picks match the v1 rule (budget 4 weekdays, 3 weekends) and up to 3 Shaky reviews show.
-- [ ] Streak counts Step, Lesson, solve or Shaky review days and survives an empty Sunday.
-- [ ] Export downloads a v2 file; Import accepts v2 and v1 files and rejects junk with "Nothing changed".
-- [ ] Corrupt `interview-quest-v2` data is copied to a `-corrupt-` key and the user is told; one bad entry does not discard the rest.
-- [ ] Import and Reset first keep a safety copy (newest 3 kept). Both ask again when they can't.
-- [ ] Backup reminder shows after 7 days without export and hides on Not today.
-- [ ] All 31 Lessons written and lint-clean; every Stage PR passed the accuracy checklist.
-- [ ] Light and dark modes meet 4.5:1 text contrast and 3:1 for progress marks, focus ring and control borders (section 10.1); no gradients; teal used only in the six places listed in 10.1.
-- [ ] Every screen works by keyboard alone with visible focus; works at 375 px with no horizontal scroll.
-- [ ] v1 `app/` deleted; README and CLAUDE.md point to `web/`.
+A ticked box is shown by the code, the content or a test. An unticked box says what is missing.
 
-## 13. Proposed implementation tickets
+- [x] `cd web && npm ci && npm run build` produces `web/dist/index.html`, which needs no other files. (The link preview image `og.jpg` is copied next to it, for the hosted site only.)
+- [ ] Double-clicking `web/dist/index.html` opens the app with no network access and no console errors. Not shown by a test: someone has to open the built file in a browser.
+- [x] `npm test` passes, covering every worked example in section 6.
+- [x] Build fails on a Lesson file with a missing required field, missing heading or duplicate question id; warns on length limits.
+- [x] First run with v1 data present: NeetCode solved, Shaky and reviews match v1; `interview-quest-v1` unchanged.
+- [x] First run with no v1 data: NeetCode 250 shows 0 solved, Level 1, 0 XP.
+- [x] Today opens on the next action: the Step quest names the first unticked Step; pace line, streak, XP and level are correct.
+- [x] Half-read Lesson shows Resume in the Lessons list on System Design and reopens at the saved section with marks kept.
+- [x] Finish lesson is disabled until all questions are marked; after Finish the Lesson's node in that list shows done. (The main map on System Design shows Steps, ADR 0003.)
+- [x] Missed questions appear in the Warm-up the next day; Got it twice retires them; max 5 per day.
+- [x] Warm-up can be skipped; skipped questions stay due.
+- [x] NeetCode picks come from the picked list (ADR 0005) and follow rule 6.4 (budget 4 weekdays, 3 weekends), and up to 3 Shaky reviews show.
+- [x] Streak counts Step, Lesson, solve or Shaky review days and survives an empty Sunday.
+- [x] Export downloads a v2 file; Import accepts v2 and v1 files and rejects junk with "Nothing changed".
+- [x] Corrupt `interview-quest-v2` data is copied to a `-corrupt-` key and the user is told; one bad entry does not discard the rest.
+- [x] Import and Reset first keep a safety copy (newest 3 kept). Both ask again when they can't.
+- [x] Backup reminder shows after 7 days without export and hides on Not today. It stays hidden while Sync works (rule 6.7).
+- [x] All 31 Lessons written and lint-clean.
+- [ ] Every Stage PR passed the accuracy checklist. Not shown here: those PRs are in the earlier tracker.
+- [x] Light and dark modes meet 4.5:1 text contrast and 3:1 for progress marks, focus ring and control borders (section 10.1); no gradients; teal used only in the six places listed in 10.1 and in the 3D office scene.
+- [ ] Every screen works by keyboard alone with visible focus; works at 375 px with no horizontal scroll. Tests cover only parts of this: someone has to go through every screen in a browser.
+- [x] v1 `app/` deleted; README and CLAUDE.md point to `web/`.
 
-In order. Model and effort follow `CLAUDE.md` (docs/small: Sonnet low-medium; large UI/logic: Opus high). Each ticket is one PR through the builder → reviewer → fixer → merge flow.
+## 13. The 20 tickets that built v2
 
-1. **Scaffold the v2 web app** — Opus, high. Create `web/` with the pinned stack, `engines.node` `>=22.12.0`, `web/.nvmrc`, `web/.npmrc` with `engine-strict=true` (if Node is older than 22.12.0, tell the user to update Node), the `rollup` peer check, `vite-plugin-singlefile`, bundled fonts, CSS tokens (light + dark, section 10, with the contrast ratios checked), Tailwind theme mapping, shell with top bar and hash router, empty screens for all 6 routes, Vitest set up with one smoke test, root `.gitignore` entries, and `content/roadmap.json` with all 8 Stages and 31 Lesson ids and titles (section 9). Also update the `CLAUDE.md` "Decisions locked" tracker line to say v2 opens from `web/dist/index.html` (`cd web && npm run build`; spec `docs/spec-v2.md`) and v1 from `app/index.html` until removed; this PR does not touch that line, because `web/` does not exist until this ticket. Done when `npm run build` gives a single `index.html` that opens by double-click and shows the shell. Depends on: none.
+All 20 are done. A ticket whose result changed later says so and names the section that is true now. Later work is in the [issues](https://github.com/Danie1Le/interview-quest/issues), for example the spec [#26](https://github.com/Danie1Le/interview-quest/issues/26), "progress you can trust, and a better first two days".
 
-2. **State, storage and v1 migration** — Opus, high. `logic/dates.ts`, `logic/state.ts` (types 7.1, `seed`, per-entry `validateV2` with the 7.2 worked example), `logic/migrate.ts` (`load`, `firstRun` with guarded v1 read, `carryV1`, corrupt backup), export/import parsing (7.4), reset, safety copies before Import and Reset (7.6), a React state provider that saves on every change and listens to the `storage` event (section 7.1), and the NeetCode data port (section 8). Unit tests per section 11, except the session rules. Depends on: 1.
+1. **Scaffold the v2 web app** — Done. Create `web/` with the pinned stack, `engines.node` `>=22.12.0`, `web/.nvmrc`, `web/.npmrc` with `engine-strict=true` (if Node is older than 22.12.0, tell the user to update Node), the `rollup` peer check, `vite-plugin-singlefile`, bundled fonts, CSS tokens (light + dark, section 10, with the contrast ratios checked), Tailwind theme mapping, shell with top bar and hash router, empty screens for all 6 routes, Vitest set up with one smoke test, root `.gitignore` entries, and `content/roadmap.json` with all 8 Stages and 31 Lesson ids and titles (section 9). Also update the `CLAUDE.md` "Decisions locked" tracker line to say v2 opens from `web/dist/index.html` (`cd web && npm run build`; spec `docs/spec-v2.md`) and v1 from `app/index.html` until removed; this PR does not touch that line, because `web/` does not exist until this ticket. Done when `npm run build` gives a single `index.html` that opens by double-click and shows the shell. Depends on: none.
 
-3. **Lesson loader and linter** — Opus, high. Build-time Vite plugin that reads `content/lessons/*.md`, parses frontmatter (`yaml`) and body (`marked`), splits sections by kind, inlines escape-hatch SVGs, and exposes typed Lesson objects (including `recall` and roadmap `order`); lint rules in 5.4 wired into `build` and `lint:lessons` (jsdom for `mermaid.parse`); fixture tests; the sample Lesson from 5.5 as a fixture. Depends on: 1.
+2. **State, storage and v1 migration** — Done. `logic/dates.ts`, `logic/state.ts` (types 7.1, `seed`, per-entry `validateV2` with the 7.2 worked example), `logic/migrate.ts` (`load`, `firstRun` with guarded v1 read, `carryV1`, corrupt backup), export/import parsing (7.4), reset, safety copies before Import and Reset (7.6), a React state provider that saves on every change and listens to the `storage` event (section 7.1), and the NeetCode data port (section 8). Unit tests per section 11, except the session rules. Depends on: 1.
 
-4. **MermaidDiagram component** — Opus, medium. `MermaidDiagram` with the theme and class defs in 10.5, `%% alt:` to `aria-label`, re-render on colour-scheme change, render-error fallback to the alt text. Manual check by rendering the 5.5 sample diagram on a throwaway route. Depends on: 1, 3.
+3. **Lesson loader and linter** — Done. Build-time Vite plugin that reads `content/lessons/*.md`, parses frontmatter (`yaml`) and body (`marked`), splits sections by kind, inlines escape-hatch SVGs, and exposes typed Lesson objects (including `recall` and roadmap `order`); lint rules in 5.4 wired into `build` and `lint:lessons` (jsdom for `mermaid.parse`); fixture tests; the sample Lesson from 5.5 as a fixture. Depends on: 1.
 
-5. **Session rules** — Opus, high. Pure functions and tests for `finishLesson`, `nextLesson` (with the "all written done" case), Warm-up (6.2), streak and the active-day set (6.3), NeetCode picks and reviews (6.4), pace (6.5), and the backup reminder (6.7, which uses the active-day set). No UI. Depends on: 2, 3.
+4. **MermaidDiagram component** — Done. `MermaidDiagram` with the theme and class defs in 10.5, `%% alt:` to `aria-label`, re-render on colour-scheme change, render-error fallback to the alt text. Manual check by rendering the 5.5 sample diagram on a throwaway route. Depends on: 1, 3.
 
-6. **Today screen** — Opus, high. Section 4.1: greeting, pace line, all four panels, every listed state, backup and storage banners, phone layout. Depends on: 2, 3, 5.
+5. **Session rules** — Done; Pace now counts Steps (6.5). Pure functions and tests for `finishLesson`, `nextLesson` (with the "all written done" case), Warm-up (6.2), streak and the active-day set (6.3), NeetCode picks and reviews (6.4), pace (6.5), and the backup reminder (6.7, which uses the active-day set). No UI. Depends on: 2, 3.
 
-7. **Lesson page** — Opus, high. Section 4.2: section strip, kind-specific sections, Recall check cards with marks saved, Say it reveal, mock layout, Finish rule, reading position, re-read mode. Depends on: 2, 3, 4, 5.
+6. **Today screen** — Done, then replaced by the quest board (4.1). Section 4.1: greeting, pace line, all four panels, every listed state, backup and storage banners, phone layout. Depends on: 2, 3, 5.
 
-8. **Warm-up screen** — Sonnet, medium. Section 4.3: one question at a time, marking per rule 6.2, end and empty screens. Depends on: 2, 3, 5.
+7. **Lesson page** — Done. Section 4.2: section strip, kind-specific sections, Recall check cards with marks saved, Say it reveal, mock layout, Finish rule, reading position, re-read mode. Depends on: 2, 3, 4, 5.
 
-9. **Roadmap screen** — Sonnet, medium. Section 4.4: 8 Stage blocks, Lesson node states, soft lock, not-written state. Depends on: 3, 5.
+8. **Warm-up screen** — Done. Section 4.3: one question at a time, marking per rule 6.2, end and empty screens. Depends on: 2, 3, 5.
 
-10. **NeetCode tab** — Sonnet, medium. Section 4.5: list selector, Today block, grouped list with Solved and Shaky, links. Depends on: 2, 5.
+9. **Roadmap screen** — Done, then replaced by the map of Steps (4.4); the Stages are now its optional reading. Section 4.4: 8 Stage blocks, Lesson node states, soft lock, not-written state. Depends on: 3, 5.
 
-11. **Backup screen** — Sonnet, medium. Section 4.6: Export, Import (v1 and v2) with confirm and result messages, Reset, storage, corrupt-key and safety-copy status. Depends on: 2.
+10. **NeetCode tab** — Done. Section 4.5: list selector, Today block, grouped list with Solved and Shaky, links. Depends on: 2, 5.
 
-12. **Content: Stage 1, Foundations and interview method (L1-5)** — Sonnet, medium. Five `concept` Lessons per section 5 and 9, lint-clean, with the accuracy checklist in the PR body. Depends on: 3.
+11. **Backup screen** — Done. Section 4.6: Export, Import (v1 and v2) with confirm and result messages, Reset, storage, corrupt-key and safety-copy status. Depends on: 2.
 
-13. **Content: Stage 2, Edge and application tier (L6-10)** — Sonnet, medium. Includes the sample `load-balancers` Lesson, re-checked against the primer, and the NGINX link opened or removed. Depends on: 3.
+12. **Content: Stage 1, Foundations and interview method (L1-5)** — Done. Five `concept` Lessons per section 5 and 9, lint-clean, with the accuracy checklist in the PR body. Depends on: 3.
 
-14. **Content: Stage 3, Databases (L11-16)** — Sonnet, medium. Depends on: 3.
+13. **Content: Stage 2, Edge and application tier (L6-10)** — Done. Includes the sample `load-balancers` Lesson, re-checked against the primer, and the NGINX link opened or removed. Depends on: 3.
 
-15. **Content: Stage 4, Caching (L17-18)** — Sonnet, medium. Depends on: 3.
+14. **Content: Stage 3, Databases (L11-16)** — Done. Depends on: 3.
 
-16. **Content: Stage 5, Asynchronism (L19)** — Sonnet, low. Depends on: 3.
+15. **Content: Stage 4, Caching (L17-18)** — Done. Depends on: 3.
 
-17. **Content: Stage 6, Communication and security (L20-22)** — Sonnet, medium. Depends on: 3.
+16. **Content: Stage 5, Asynchronism (L19)** — Done. Depends on: 3.
 
-18. **Content: Stage 7, Interview problems I (L23-26)** — Opus, high. Four `design` Lessons with `## The problem` and `## Estimates`; estimates checked against the primer solutions. Depends on: 3.
+17. **Content: Stage 6, Communication and security (L20-22)** — Done. Depends on: 3.
 
-19. **Content: Stage 8, Interview problems II and capstone (L27-31)** — Opus, high. Four `design` Lessons and the `mock` Lesson 31. Depends on: 3.
+18. **Content: Stage 7, Interview problems I (L23-26)** — Done. Four `design` Lessons with `## The problem` and `## Estimates`; estimates checked against the primer solutions. Depends on: 3.
 
-20. **Delete v1 and update docs** — Sonnet, low. Delete `app/`, `scripts/selfcheck.js`, `scripts/build-schedule.js` and `docs/schedule.md` (all depend on `app/`; the System Design and NeetCode tabs replace the schedule). Update `README.md` (how to build and open v2) and remove the v1 mention from the `CLAUDE.md` "Decisions locked" line (ticket 1 already added the v2 opener). Depends on: 6-11 merged and the user confirming v2 works on real data.
+19. **Content: Stage 8, Interview problems II and capstone (L27-31)** — Done. Four `design` Lessons and the `mock` Lesson 31. Depends on: 3.
 
-Content tickets 12-19 can run in parallel after ticket 3. UI tickets 6-11 can run in parallel after their dependencies. Tickets 4 and 5 can run in parallel after tickets 2 and 3.
+20. **Delete v1 and update docs** — Done. Delete `app/`, `scripts/selfcheck.js`, `scripts/build-schedule.js` and `docs/schedule.md` (all depend on `app/`; the System Design and NeetCode tabs replace the schedule). Update `README.md` (how to build and open v2) and remove the v1 mention from the `CLAUDE.md` "Decisions locked" line (ticket 1 already added the v2 opener). Depends on: 6-11 merged and the user confirming v2 works on real data.
