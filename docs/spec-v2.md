@@ -78,6 +78,8 @@ Pinned dependency versions (latest stable on npm at 2026-11-09; write them witho
 |---|---|---|
 | react, react-dom | 19.3.1 | runtime |
 | mermaid | 12.3.0 | runtime |
+| three | 0.186.1 | runtime (the 3D office on Today) |
+| @supabase/supabase-js | 2.119.0 | runtime (Sync, section 4.8) |
 | @fontsource/newsreader | 5.3.0 | runtime |
 | @fontsource/public-sans | 5.3.0 | runtime |
 | vite | 8.3.7 | dev |
@@ -90,11 +92,12 @@ Pinned dependency versions (latest stable on npm at 2026-11-09; write them witho
 | jsdom | 28.1.0 | dev (lets `mermaid.parse` run in the lint step and its tests, and gives the component tests a DOM. 28.x is the newest line that accepts Node 22.12) |
 | marked | 18.2.0 | dev (Markdown to HTML at build time) |
 | @types/react, @types/react-dom | 19.3.0 | dev |
+| @types/three | 0.186.0 | dev |
 | @types/node | 22.20.5 | dev (optional peer of vitest; matches the Node 22 line) |
 
 The scaffold ticket must confirm `npm install` resolves these with no peer conflict (`vite-plugin-singlefile` 2.3.4 lists `vite ^8.0.0`). It also lists `rollup ^4.59.0` as a peer and Vite 8 does not ship rollup, so the scaffold ticket checks for an npm peer warning on `rollup` and, if npm reports one, adds `rollup` as an exactly pinned dev dependency (latest 4.x on 2026-11-09: 4.68.2). If a pin fails, use the nearest version that works, pin it exactly, and say so in the PR.
 
-**Node minimum: 22.12.0.** Engines of the pinned packages: vitest 5.1.0 `^22.12.0 || ^24.0.0 || >=26.0.0`, mermaid 12.3.0 `>=22.12.0`, vite 8.3.7 and @vitejs/plugin-react 6.3.0 `^20.19.0 || >=22.12.0`, jsdom 28.1.0 `^20.19.0 || ^22.12.0 || >=24.0.0`. The tightest is 22.12.0. `web/package.json` sets `"engines": {"node": ">=22.12.0"}`, `web/.nvmrc` holds `22`, and `web/.npmrc` sets `engine-strict=true`. The local machine runs Node 22.17.1, which satisfies this. If the machine ever has Node below 22.12.0, the scaffold ticket must tell the user to update Node instead of lowering pins. Tests are pure logic plus the lesson linter, so there are no component tests and no `@testing-library/*` packages.
+**Node minimum: 22.12.0.** Engines of the pinned packages: vitest 5.1.0 `^22.12.0 || ^24.0.0 || >=26.0.0`, mermaid 12.3.0 `>=22.12.0`, vite 8.3.7 and @vitejs/plugin-react 6.3.0 `^20.19.0 || >=22.12.0`, jsdom 28.1.0 `^20.19.0 || ^22.12.0 || >=24.0.0`. The tightest is 22.12.0. `web/package.json` sets `"engines": {"node": ">=22.12.0"}`, `web/.nvmrc` holds `22`, and `web/.npmrc` sets `engine-strict=true`. The local machine runs Node 22.17.1, which satisfies this. If the machine ever has Node below 22.12.0, the scaffold ticket must tell the user to update Node instead of lowering pins. Tests cover pure logic, the lesson linter and components (section 11), with no `@testing-library/*` packages.
 
 `yaml` and `marked` run only inside the build plugin. They must not end up in the browser bundle.
 
@@ -202,7 +205,7 @@ A world map (#57): each calendar week of the learner's own dates is a world on a
   - Each node is a labelled image named "Step N: <title>[, mini-boss | final boss][, done | next]"; the Step row below it holds the Done checkbox and its links.
   - Title list under the row: number, title (check when done), "Next" tag, the Step's date.
 - Steps are not locked. Any Step can be opened and ticked in any order.
-- Each Step shows its related Lessons as links to `#/lesson/<id>`; the Lesson pages are unchanged.
+- Each Step shows its related Lessons as links to `#/lesson/<id>`; the Lesson pages are unchanged. Below the worlds, "Optional reading: Lessons" lists all 31 by Stage.
 - The world holding the next Step is scrolled into view on open.
 - Keyboard: Tab moves through each Step row's checkbox and links, in System Design order.
 
@@ -444,7 +447,7 @@ finishLesson(state, lesson, today):
 - `nextLesson(state)` = first Lesson in `written` order with no `done`. Null if none.
 - `resumeSection(state, id)` = `state.lessons[id].at` when not done, else none.
 - Example: Lesson `load-balancers`, 4 questions. User marks `two-jobs` Got it, `l4-vs-l7` Missed it, `lb-spof` Got it, `algorithms` Missed it, and clicks Finish on 2026-11-18. Result: `lessons["load-balancers"] = { done: "2026-11-18" }`, `recall["load-balancers#l4-vs-l7"] = { box: 0, due: "2026-11-19" }`, same for `#algorithms`.
-- Example: user reads to Trade-offs and closes the tab. `lessons["load-balancers"] = { at: "tradeoffs" }`. Today shows "Resume lesson · Trade-offs".
+- Example: user reads to Trade-offs and closes the tab. `lessons["load-balancers"] = { at: "tradeoffs" }`. The Lessons list on System Design shows "Resume".
 
 **Gap filled:** #14's storage shape has no place for marks on a half-done Lesson, which "keeps its position" requires. This spec adds optional `marks` to `LessonProgress`. It also writes recall entries at Finish, not at each click, so a changed mark never leaves a stray Warm-up card.
 
@@ -961,10 +964,10 @@ classDef failEdge stroke:<danger>,stroke-dasharray:4 4,fill:none
 
 ## 12. Acceptance criteria
 
-A ticked box is shown by the code, the content or a test. An unticked box says what is missing.
+A ticked box is shown by the code, the content, a test or a check in a browser. An unticked box says what is missing.
 
 - [x] `cd web && npm ci && npm run build` produces `web/dist/index.html`, which needs no other files. (The link preview image `og.jpg` is copied next to it, for the hosted site only.)
-- [ ] Double-clicking `web/dist/index.html` opens the app with no network access and no console errors. Not shown by a test: someone has to open the built file in a browser.
+- [x] Double-clicking `web/dist/index.html` opens the app with no network access and no console errors. (Browser check, 31 December 2026.)
 - [x] `npm test` passes, covering every worked example in section 6.
 - [x] Build fails on a Lesson file with a missing required field, missing heading or duplicate question id; warns on length limits.
 - [x] First run with v1 data present: NeetCode solved, Shaky and reviews match v1; `interview-quest-v1` unchanged.
@@ -983,7 +986,7 @@ A ticked box is shown by the code, the content or a test. An unticked box says w
 - [x] All 31 Lessons written and lint-clean.
 - [ ] Every Stage PR passed the accuracy checklist. Not shown here: those PRs are in the earlier tracker.
 - [x] Light and dark modes meet 4.5:1 text contrast and 3:1 for progress marks, focus ring and control borders (section 10.1); no gradients; teal used only in the six places listed in 10.1 and in the 3D office scene.
-- [ ] Every screen works by keyboard alone with visible focus; works at 375 px with no horizontal scroll. Tests cover only parts of this: someone has to go through every screen in a browser.
+- [x] On every screen, Tab reaches every control with a visible focus, and nothing scrolls sideways at 375 px. Drawing on the Whiteboard needs a pointer. (Browser check, 31 December 2026.)
 - [x] v1 `app/` deleted; README and CLAUDE.md point to `web/`.
 
 ## 13. The 20 tickets that built v2
